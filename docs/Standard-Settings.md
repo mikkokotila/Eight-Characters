@@ -73,12 +73,12 @@ buttons:
   to pair with your chart.
 
 On a plan that caps how many couples a chart may be in (none does for now), a chart at
-the cap has no Pair with… and is offered to none, and the page says why. A partner's
-chart kept from before accounts kept charts is marked as waiting to pair, and pairs
-with your chart once you mark one; marking it, or saving a new birth as yours, then
-says with whom it paired, or, with your chart at its plan's cap, that it did not and
-waits no longer. A chart the engine no longer charts says why, and can still be renamed
-or removed.
+the cap has no Pair with… and is offered to none (its choices, open when it reaches the
+cap elsewhere, close), and the page says why. A partner's chart kept from before
+accounts kept charts is marked as waiting to pair, and pairs with your chart once you
+mark one; marking it, or saving a new birth as yours, then says with whom it paired,
+or, with your chart at its plan's cap, that it did not and waits no longer. A chart the
+engine no longer charts says why, and can still be renamed or removed.
 
 **Add your own birth**, **A new birth** (under Pair with…) and **Correct the birth** open
 the birth form at `#save?as=mine`, `#save?as=partner&with=<id>` or

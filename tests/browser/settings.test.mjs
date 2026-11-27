@@ -682,6 +682,32 @@ for (const profile of profiles) {
       assert.equal(await page.locator('.toast').textContent(), 'Your chart is marked. It is in as many couples as your plan allows, so Third did not pair with it and waits no longer.');
     });
 
+    check('under a plan’s cap a chart that reaches it elsewhere closes its open pair choices', async (page) => {
+      await reset(page);
+      const second = await saveElsewhere(page, partnerNamed('Second', '1981-01-02'));
+      const third = await saveElsewhere(page, partnerNamed('Third', '1982-01-02'));
+      const fourth = await saveElsewhere(page, partnerNamed('Fourth', '1983-01-02'));
+      // A plan that keeps one couple per chart: given to the page's reads.
+      await page.route('**/api/account/settings', async (route) => {
+        if (route.request().method() !== 'GET') return route.fallback();
+        const response = await route.fetch();
+        return route.fulfill({ response, json: { ...(await response.json()), couples_per_chart: 1 } });
+      });
+      await openSettings(page, 'charts');
+      await page.locator(`[data-settings-action="pair-start"][data-chart="${second}"]`).click();
+      // Paired with Third in another tab, Second is at its cap: the pairing chosen here is
+      // refused, the settings are read again, and Second's choices close with nothing
+      // left to offer; the focus goes to Second itself.
+      await changeElsewhere(page, 'POST', '/api/account/couples', { charts: [second, third] });
+      await page.locator(`[data-settings-action="pair"][data-chart="${second}"][data-with="${fourth}"]`).focus();
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(() => document.getElementById('settings-status').textContent.startsWith('Your settings changed elsewhere.'));
+      assert.equal(await page.locator('.settings-pair-choices').count(), 0);
+      assert.equal(await page.locator(`[data-settings-action="pair-start"][data-chart="${second}"]`).count(), 0);
+      assert.deepEqual(await page.evaluate(() => ['settingsAction', 'chart'].map((key) => document.activeElement?.dataset[key] ?? null)), ['open', second]);
+      assert.deepEqual((await read(page)).couples.map((couple) => couple.charts), [[second, third]]);
+    });
+
     check('two marks in turn: the second is read from the settings the first left, and says no cap where there is none', async (page) => {
       await reset(page);
       const first = await saveElsewhere(page, { ...SCREEN, name: 'First' });
