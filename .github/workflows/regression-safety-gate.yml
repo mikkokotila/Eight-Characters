@@ -28,7 +28,8 @@ jobs:
           python -m unittest \
             tests.test_phase5_verification_harness \
             tests.test_production_python \
-            tests.test_run_checks
+            tests.test_run_checks \
+            tests.test_full_suite_report
 
       - name: Ensure fixtures remain unchanged
         run: |
