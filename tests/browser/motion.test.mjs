@@ -1,6 +1,6 @@
 // Natural flow is exercised through real controls, not a second copy of its solver.
 import {
-  assert, describe, it, engineName, profiles, openChart, settled, showDisplay, withPage,
+  assert, describe, it, engineName, profiles, openChart, settled, resize, showDisplay, withPage,
 } from './chart-helpers.mjs';
 import { stubTurnstile } from './account-helpers.mjs';
 
@@ -28,7 +28,7 @@ for (const profile of profiles) {
     check('a disclosure starts a resize from its current responsive height', async (page) => {
       await openChart(page);
       await showDisplay(page, 'hidden-stems');
-      await page.setViewportSize({ width: profile.name === 'desktop' ? 800 : 320, height: 900 });
+      await resize(page, { width: profile.name === 'desktop' ? 800 : 320, height: 900 });
       const height = await page.locator('#hidden-stems-hour').evaluate((panel) => {
         const before = panel.getBoundingClientRect().height;
         document.querySelector('[data-display="characters"]').click();
@@ -84,8 +84,12 @@ for (const profile of profiles) {
 
     check('measuring a global flip preserves the page scroll position', async (page) => {
       await openChart(page);
-      await page.setViewportSize({ width: profile.viewport.width, height: 500 });
+      await resize(page, { width: profile.viewport.width, height: 500 });
       const position = await page.evaluate(async () => {
+        // The page holds its own position here. Scroll anchoring would move it with what is
+        // in view as the cards above it take their first step (Chromium by a whole pixel for
+        // a sixteenth's), which is no measuring.
+        document.documentElement.style.overflowAnchor = 'none';
         scrollTo(0, document.documentElement.scrollHeight - innerHeight - 10);
         const before = scrollY;
         document.querySelector('[data-display="ten-gods"]').click();

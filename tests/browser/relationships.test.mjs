@@ -1,5 +1,5 @@
 import {
-  assert, describe, it, settled, engineName, profiles, openChart, fillChart, count,
+  assert, describe, it, settled, resize, engineName, profiles, openChart, fillChart, count,
   geometry, natalColors, longPress, screenshot, withPage, showDisplay, openRelationships, press,
 } from './chart-helpers.mjs';
 
@@ -181,10 +181,10 @@ for (const profile of profiles) {
       assert.match(await page.locator('#relationship-detail').innerText(), /Muuntumista ei ole arvioitu/);
       assert.doesNotMatch(await page.locator('#chart-view').innerText(), /relationship_|ten_god_|qi_/);
       for (const width of [320, 390, 768]) {
-        await page.setViewportSize({ width, height: 900 });
+        await resize(page, { width, height: 900 });
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `overflow at ${width}`);
       }
-      await page.setViewportSize(profile.viewport);
+      await resize(page, profile.viewport);
       await showDisplay(page, 'ten-gods');
       await count(page, '.card.is-flipped', 8);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
