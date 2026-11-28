@@ -200,7 +200,9 @@ for (const profile of profiles) {
       await page.goto(baseURL);
       await page.locator('[data-lang="en"]').click();
       await page.evaluate(() => {
-        // Every list the page shows, with the text it was shown under.
+        // Every list the page shows, with the text it was shown under. A list is shown as its
+        // options are written and its `hidden` class goes. Its entrance (motion.js) then
+        // writes its style and its motion attributes on every frame, which shows no list.
         window.shownLists = [];
         const list = document.getElementById('location-suggestions');
         new MutationObserver(() => {
@@ -208,7 +210,7 @@ for (const profile of profiles) {
           if (!list.classList.contains('hidden') && first) {
             window.shownLists.push([document.getElementById('location').value, first.textContent]);
           }
-        }).observe(list, { childList: true, attributes: true, subtree: true });
+        }).observe(list, { childList: true, attributes: true, attributeFilter: ['class'], subtree: true });
       });
       const partial = page.waitForRequest((request) => request.url().endsWith('/api/location_suggest')
         && request.postDataJSON().query === 'Cheng');
