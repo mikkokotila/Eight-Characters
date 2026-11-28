@@ -24,6 +24,16 @@ const chartLink = (parts = {}) => `/#chart?${new URLSearchParams({
 })}`;
 
 const read = (page) => page.evaluate(async () => (await fetch('/api/account/settings')).json());
+// A school chosen on the page (`choose` presses its preset): the settings the server answered
+// the page's change with, once it has.
+async function schoolsSaved(page, choose) {
+  const answer = page.waitForResponse((response) => response.request().method() === 'PATCH'
+    && new URL(response.url()).pathname === '/api/account/schools');
+  await choose();
+  const response = await answer;
+  assert.equal(response.status(), 200, await response.text());
+  return response.json();
+}
 // A change made elsewhere, as another tab makes it, from the settings as they are now:
 // its answer.
 async function changeElsewhere(page, method, path, body) {
@@ -345,10 +355,10 @@ for (const profile of profiles) {
     check('a school is chosen, and choosing the default follows it again', async (page) => {
       await reset(page);
       await openSettings(page);
-      await page.locator('#settings-favourable-climate').check();
-      await page.waitForFunction(async () => (await (await fetch('/api/account/settings')).json()).chosen.favourable === 'climate');
-      await page.locator('#settings-favourable-support').check();
-      await page.waitForFunction(async () => (await (await fetch('/api/account/settings')).json()).chosen.favourable === null);
+      const climate = await schoolsSaved(page, () => page.locator('#settings-favourable-climate').check());
+      assert.equal(climate.chosen.favourable, 'climate');
+      const support = await schoolsSaved(page, () => page.locator('#settings-favourable-support').check());
+      assert.equal(support.chosen.favourable, null);
       assert.equal((await read(page)).schools.favourable, 'support');
     });
 
@@ -396,8 +406,8 @@ for (const profile of profiles) {
       assert.equal(await page.locator('input[name="settings-transits"]:checked').getAttribute('value'), 'whole');
       assert.equal(await page.locator('input[name="settings-season"]:checked').getAttribute('value'), 'eighteen');
       // Chosen again, the change is made from the settings now shown, and keeps the other's.
-      await page.locator('#settings-season-months').click();
-      await page.waitForFunction(async () => (await (await fetch('/api/account/settings')).json()).chosen.season === 'months');
+      const months = await schoolsSaved(page, () => page.locator('#settings-season-months').click());
+      assert.equal(months.chosen.season, 'months');
       assert.equal((await read(page)).chosen.transits, 'whole');
       await page.waitForFunction(() => document.getElementById('settings-status').classList.contains('hidden'));
     });
