@@ -70,8 +70,16 @@ for (const profile of profiles) {
       await bothDrawn(page);
       await settled(page);
       await press(page, '#compare-swap');
-      await page.waitForFunction(() => document.querySelector('.compare-frame[data-flow-key="a"][data-flow-layout]'));
-      await page.waitForTimeout(100);
+      // Chart a on its way right, pressed again once it carries momentum: some 10px on, a
+      // frame or two, and long before its spring turns (about 350 ms on), whatever the check
+      // of the session before each swap takes.
+      await page.waitForFunction(() => {
+        const frame = document.querySelector('.compare-frame[data-flow-key="a"][data-flow-layout]');
+        const moving = frame && window.EC_MOTION.value(frame, 'layout');
+        if (!moving) return false;
+        window.__ecSwapFrom ??= moving.x;
+        return moving.x - window.__ecSwapFrom > 10;
+      });
       const drift = await page.evaluate(() => new Promise((resolve) => {
         const charts = document.querySelector('#compare-charts');
         const observer = new MutationObserver(() => {
