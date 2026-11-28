@@ -847,14 +847,18 @@
     }
 
     const stripRect = strip.getBoundingClientRect();
+    // The cards' places along the strip, in its own laid-out pixels, as the bands are
+    // drawn: on screen the column is scaled while it moves (laidOut). A hidden strip has
+    // no places.
+    const scale = stripRect.width === 0 ? 1 : stripRect.width / laidOut(strip).width;
     const spanByPillar = new Map();
     Array.from(strip.querySelectorAll('.pillar-card')).forEach((card) => {
       const pillarIndex = Number(card.dataset.pillarIndex || 0);
       if (pillarIndex < 1 || pillarIndex > 4) return;
       const rect = card.getBoundingClientRect();
       spanByPillar.set(pillarIndex, {
-        left: rect.left - stripRect.left,
-        right: rect.right - stripRect.left,
+        left: (rect.left - stripRect.left) / scale,
+        right: (rect.right - stripRect.left) / scale,
       });
     });
 
@@ -1091,8 +1095,18 @@
     `;
   }
 
+  // An element's size as laid out, or none while it is not shown. Not its box on screen:
+  // while the natural flow moves the column it stands in (the parameter pane opening or
+  // closing, motion.js), that box is scaled on its way, and what is measured from it
+  // would be drawn for a size the column only passes through.
+  function laidOut(element) {
+    if (!element.getClientRects().length) return { width: 0, height: 0 };
+    const style = getComputedStyle(element);
+    return { width: Number.parseFloat(style.width), height: Number.parseFloat(style.height) };
+  }
+
   function canvasSize() {
-    const box = document.querySelector('.canvas-wrap').getBoundingClientRect();
+    const box = laidOut(document.querySelector('.canvas-wrap'));
     width = Math.max(100, box.width);
     height = Math.max(100, box.height);
   }
@@ -2147,7 +2161,7 @@
     new ResizeObserver(() => {
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => {
-        const box = canvas.getBoundingClientRect();
+        const box = laidOut(canvas);
         if (box.width === 0 || box.height === 0) return;
         if (Math.max(100, box.width) === width && Math.max(100, box.height) === height) return;
         renderPillarStrip();
