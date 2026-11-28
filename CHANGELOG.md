@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.80.5
+
+### Fixed
+- **A motion reversed between two frames keeps its momentum.** The natural flow timed a
+  motion's start by the clock and moved it on each frame's time, which is when that frame
+  began and can come before. A motion aimed anew in that moment (a comparison's second swap
+  in quick succession, say) then sat out a frame where it stood, holding still for a frame
+  before it carried on. It now moves from the next frame on; a delayed start (the pillars'
+  staggered entrance) still counts its delay from when it was set.
+
+### Tests
+- Browser: unchanged. The comparison's rapid second swap found it: the chart held still
+  for a frame in about half of its runs.
+- Version bumped to `0.80.5`; the regression fixture changes only in `engine.version`.
+
 ## 0.80.4
 
 ### Fixed
