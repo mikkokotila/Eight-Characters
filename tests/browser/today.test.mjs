@@ -107,10 +107,11 @@ async function keepSecondCouple(page, { problem = null } = {}) {
   });
   return ids;
 }
-// Waits until `ready()` holds, for what reaches the server rather than what the page draws.
-async function until(page, ready) {
+// Waits until `ready()` holds, for what reaches the server rather than what the page draws;
+// if it never does, `seen()` says what had come by then.
+async function until(page, ready, seen = null) {
   for (let tries = 0; tries < 200 && !ready(); tries += 1) await page.waitForTimeout(25);
-  assert.ok(ready(), 'still not so after 5 s');
+  assert.ok(ready(), `still not so after 5 s${seen === null ? '' : `: ${seen()}`}`);
 }
 // Every answer to POST /api/today, the day's own (requests for days are recordDays'),
 // with what the page asked; `hold` keeps back the next answer for a day, and with
@@ -178,6 +179,10 @@ async function recordDays(page) {
   });
   return {
     asked,
+    // The requests so far, each by the days it asked for and whether it is answered.
+    seen: () => JSON.stringify(asked.map(({ request, payload }) => ({
+      after: request.after ?? null, before: request.before ?? null, answered: payload !== undefined,
+    }))),
     hold: (match = () => true) => {
       let release;
       const released = new Promise((resolve) => { release = resolve; });
@@ -1625,7 +1630,7 @@ for (const profile of profiles) {
       // The eleventh leaves three: the days after the run's last are asked for, once, with
       // the day's own request but its date and language.
       await page.keyboard.press('ArrowRight');
-      await until(page, () => fetched.asked.length === 1 && fetched.asked[0].payload !== undefined);
+      await until(page, () => fetched.asked.length === 1 && fetched.asked[0].payload !== undefined, fetched.seen);
       const { request, payload } = fetched.asked[0];
       assert.equal(request.after, run.at(-1).date);
       assert.deepEqual(Object.keys(request).sort(), ['after', 'chart', 'charts', 'place', 'schools']);
@@ -1664,11 +1669,11 @@ for (const profile of profiles) {
       // it are asked for, apart from those ahead.
       await page.keyboard.press('Home');
       await dayIs(page, run[0].date);
-      await until(page, () => fetched.asked.length === 2);
+      await until(page, () => fetched.asked.length === 2, fetched.seen);
       assert.equal(fetched.asked[1].request.before, run[0].date);
       // The days ahead arrive: the pending day is a day.
       releaseAhead();
-      await until(page, () => fetched.asked[0].payload !== undefined);
+      await until(page, () => fetched.asked[0].payload !== undefined, fetched.seen);
       await page.keyboard.press('End');
       await stepDays(page, 1);
       await dayIs(page, '2026-10-26');
@@ -1695,7 +1700,7 @@ for (const profile of profiles) {
         const resume = pause();
         // Near the run's end the days beyond it are fetched, and the steps wait for them.
         await stepDays(page, near, key);
-        await until(page, () => fetched.asked.length > asked && fetched.asked.at(-1).payload !== undefined);
+        await until(page, () => fetched.asked.length > asked && fetched.asked.at(-1).payload !== undefined, fetched.seen);
         assert.ok(!fetched.asked.at(-1).payload.days.some((day) => day.date === '2011-12-30'));
         await stepDays(page, past, key);
         await dayIs(page, beyond);
@@ -1722,7 +1727,7 @@ for (const profile of profiles) {
         const asked = fetched.asked.length;
         const resume = pause();
         await stepDays(page, near, key);
-        await until(page, () => fetched.asked.length === asked + 1 && fetched.asked.at(-1).payload !== undefined);
+        await until(page, () => fetched.asked.length === asked + 1 && fetched.asked.at(-1).payload !== undefined, fetched.seen);
         const { payload } = fetched.asked.at(-1);
         assert.deepEqual([payload.through, payload.end], [end, true]);
         // On to the end, and no further: nothing more is asked for that way.
@@ -1755,7 +1760,7 @@ for (const profile of profiles) {
       assert.deepEqual(fetched.asked, []);
       let resume = pause();
       await stepDays(page, 4, 'ArrowLeft');
-      await until(page, () => fetched.asked.some((entry) => entry.request.before === '2026-10-04' && entry.payload !== undefined));
+      await until(page, () => fetched.asked.some((entry) => entry.request.before === '2026-10-04' && entry.payload !== undefined), fetched.seen);
       await stepDays(page, 4, 'ArrowLeft');
       await dayIs(page, '2026-10-03');
       resume();
@@ -1769,7 +1774,7 @@ for (const profile of profiles) {
       await shown(page);
       resume = pause();
       await stepDays(page, 11);
-      await until(page, () => fetched.asked.some((entry) => entry.request.after === '2026-09-15' && entry.payload !== undefined));
+      await until(page, () => fetched.asked.some((entry) => entry.request.after === '2026-09-15' && entry.payload !== undefined), fetched.seen);
       await stepDays(page, 4);
       await dayIs(page, '2026-09-16');
       resume();
@@ -1787,13 +1792,13 @@ for (const profile of profiles) {
       const releaseOld = fetched.hold((request) => request.after === '2026-10-25');
       await stepDays(page, 11);
       await shown(page);
-      await until(page, () => fetched.asked.length === 1);
+      await until(page, () => fetched.asked.length === 1, fetched.seen);
       // Another language read while those days are on their way: they arrive late.
       await page.locator('#today-language [data-today-lang="fi"]').click();
       await shown(page);
       const releaseNew = fetched.hold((request) => request.after !== '2026-10-25');
       releaseOld();
-      await until(page, () => fetched.asked[0].payload !== undefined);
+      await until(page, () => fetched.asked[0].payload !== undefined, fetched.seen);
       // Past the new reading's run its days are still on their way, as is its own day: a
       // pending card, not the old reading's day.
       const run = answers.at(-1).payload.run;
@@ -1821,7 +1826,7 @@ for (const profile of profiles) {
       const resume = pause();
       await page.locator('#today-days').focus();
       await page.keyboard.press('End');
-      await until(page, () => fetched.asked.length === 1 && fetched.asked[0].payload !== undefined);
+      await until(page, () => fetched.asked.length === 1 && fetched.asked[0].payload !== undefined, fetched.seen);
       await stepDays(page, 1);
       await dayIs(page, '2026-10-26');
       await settled(page);
@@ -1846,16 +1851,16 @@ for (const profile of profiles) {
       fetched.fail(500);
       await recordToasts(page);
       await stepDays(page, 11);
-      await until(page, () => fetched.asked.length === 1);
+      await until(page, () => fetched.asked.length === 1, fetched.seen);
       await page.waitForFunction(() => window.__toasts.length > 0);
       assert.deepEqual(await toastsSaid(page), ['The days after Sunday, October 25, 2026 could not be fetched.']);
       // An answer that extends nothing is a failure too.
       fetched.tamper((value) => ({ ...value, through: value.after, days: [] }));
       await stepDays(page, 1);
-      await until(page, () => fetched.asked.length === 2 && fetched.asked[1].payload !== undefined);
+      await until(page, () => fetched.asked.length === 2 && fetched.asked[1].payload !== undefined, fetched.seen);
       // The next move that way asks again, and the days arrive.
       await stepDays(page, 1);
-      await until(page, () => fetched.asked.length === 3 && fetched.asked[2].payload !== undefined);
+      await until(page, () => fetched.asked.length === 3 && fetched.asked[2].payload !== undefined, fetched.seen);
       assert.equal(fetched.asked[2].request.after, '2026-10-25');
       resume();
       await shown(page);
@@ -1875,7 +1880,7 @@ for (const profile of profiles) {
       }));
       await recordToasts(page);
       await stepDays(page, 11);
-      await until(page, () => fetched.asked.length === 1 && fetched.asked[0].payload !== undefined);
+      await until(page, () => fetched.asked.length === 1 && fetched.asked[0].payload !== undefined, fetched.seen);
       // A day drawn whose run covers 1 November reads it as the API does, and the page
       // says the day fetched disagreed.
       await shown(page);
@@ -1932,7 +1937,7 @@ for (const profile of profiles) {
       const run = answers.at(-1).payload.run;
       const resume = pause();
       await stepDays(page, 11);
-      await until(page, () => fetched.asked.length === 1 && fetched.asked[0].payload !== undefined);
+      await until(page, () => fetched.asked.length === 1 && fetched.asked[0].payload !== undefined, fetched.seen);
       await stepDays(page, 5);
       await dayIs(page, '2026-10-27');
       // Past the strip's last day, End does nothing; Home goes to its first, End to its last.
@@ -1960,7 +1965,7 @@ for (const profile of profiles) {
       await page.locator('#today-days').focus();
       await page.keyboard.press('Home');
       await shown(page);
-      await until(page, () => fetched.asked.length === 1);
+      await until(page, () => fetched.asked.length === 1, fetched.seen);
       const asked = answers.length;
       // A day is as wide as its slot, as the drag counts it (its cards may be wider).
       const box = await centreOf(page).boundingBox();
@@ -1971,7 +1976,7 @@ for (const profile of profiles) {
       for (const step of [20, 60]) await page.mouse.move(x - step, y + 3);
       // The days before arrive mid-drag: the drag goes on.
       releaseBack();
-      await until(page, () => fetched.asked[0].payload !== undefined);
+      await until(page, () => fetched.asked[0].payload !== undefined, fetched.seen);
       assert.equal(await page.locator('#today-days').evaluate((node) => node.classList.contains('is-dragging')), true);
       for (const step of [120, 1.4 * box.width]) await page.mouse.move(x - step, y + 3);
       await page.mouse.up();
