@@ -72,22 +72,17 @@ async function settled(page) {
 
 // The page at another size, as a reader's window takes one: the viewport is changed, and the
 // page has had its resize event before anything is read or done. The event comes as the page
-// next draws, sometimes after setViewportSize answers. On it the natural flow ends every
-// motion begun at the size before (motion.js): read sooner, the new layout can still hold
-// such a motion's offsets, and a motion begun sooner is ended when the event comes.
+// next draws, sometimes after setViewportSize answers, once for each change. On it the
+// natural flow ends every motion begun at the size before (motion.js): read sooner, the new
+// layout can still hold such a motion's offsets, and a motion begun sooner is ended when the
+// event comes. The event is the page's, whatever size it takes: a phone shows a page wider
+// than its screen zoomed out, at a size of its own, which the test then reads as it is.
 async function resize(page, viewport) {
   const { width, height } = page.viewportSize();
   if (width === viewport.width && height === viewport.height) return;
-  await page.evaluate(({ width, height }) => {
-    window.__ecResized = new Promise((resolve) => {
-      const taken = () => {
-        if (innerWidth !== width || innerHeight !== height) return;
-        removeEventListener('resize', taken);
-        resolve();
-      };
-      addEventListener('resize', taken);
-    });
-  }, viewport);
+  await page.evaluate(() => {
+    window.__ecResized = new Promise((resolve) => addEventListener('resize', () => resolve(), { once: true }));
+  });
   await page.setViewportSize(viewport);
   await page.evaluate(() => window.__ecResized);
 }
