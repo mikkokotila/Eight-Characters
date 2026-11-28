@@ -5,8 +5,10 @@ import {
   assert, describe, it, engineName, profiles, openChart, count, settled, showDisplay, openRelationships, withPage, press,
 } from './chart-helpers.mjs';
 
-// Where the pillars stand on the page, to a tenth of a pixel.
+// Where the pillars stand on the page, to a tenth of a pixel, once it has come to rest: the
+// chart moves over in the natural flow (motion.js), and on its way it stands nowhere.
 async function placement(page) {
+  await settled(page);
   return page.locator('.pillar').evaluateAll((pillars) => pillars.map((pillar) => {
     const r = pillar.getBoundingClientRect();
     const tenth = (value) => Math.round(value * 10) / 10;
@@ -111,6 +113,8 @@ for (const profile of profiles) {
       if (profile.name === 'desktop') await page.setViewportSize({ width: 900, height: 900 });
       await openChart(page);
       await page.locator('button[data-context="roots"]').click();
+      // The sheet rises into place (motion.js): it is measured where it rests.
+      await settled(page);
       const viewport = page.viewportSize();
       const sheet = await page.locator('#chart-panel').evaluate((panel) => {
         const r = panel.getBoundingClientRect();
