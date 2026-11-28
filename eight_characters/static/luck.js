@@ -47,7 +47,7 @@
   // the luck pillar is shown or hidden, `keyCard()` is the chart's card that has the tab
   // stop, and `onPeriod(period)` is given what the period standing in the chart adds to
   // the topics (periodInfo), or null.
-  const create = ({ root, pillars, translate: t, escape: esc, spot, locale, beforeSelect, onCards, onShown, keyCard, onPeriod }) => {
+  const create = ({ root, pillars, translate: t, escape: esc, spot, locale, format, beforeSelect, onCards, onShown, keyCard, onPeriod }) => {
     const ribbon = root.querySelector('#luck-ribbon');
     const detail = root.querySelector('#luck-detail');
     const status = root.querySelector('#luck-status');
@@ -426,7 +426,7 @@
             <span class='pillar-chars' lang='zh-Hant'${state === 'none' ? ' aria-hidden="true"' : ''}>${decade.chars}</span>
             <span class='pillar-pinyin'>${esc(state === 'none' ? t('luck_before') : names(decade.chars))}</span>
           </button>
-          <p class='pillar-mark luck-mark'>${esc(mark)}</p>`;
+          <p class='pillar-mark luck-mark'>${format.mark(mark)}</p>`;
       // In the stem phase the stem leads and the branch acts too; in the branch phase the
       // branch leads and the stem is set aside. Before the first decade there are no cards
       // to read: they only keep the room.

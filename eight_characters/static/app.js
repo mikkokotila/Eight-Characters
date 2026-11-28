@@ -115,6 +115,18 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     return parts.join(' ');
   };
+  // A pillar's mark (a change near it, or the luck pillar's phase), as markup that may
+  // wrap only where every line keeps two words or more: its words in twos, each two kept
+  // on one line, the last two or three together. Its words are its spaces' parts; a
+  // number and its unit are one (formatDuration). text-wrap: balance alone left the first
+  // word alone whenever a mark wrapped.
+  const pillarMark = (text) => {
+    const words = text.split(' ');
+    const groups = [];
+    for (let at = 0; at < words.length; at += 2) groups.push(words.slice(at, at + 2));
+    if (groups.length > 1 && groups.at(-1).length === 1) groups.at(-2).push(...groups.pop());
+    return groups.map((group) => `<span class='pillar-mark-words'>${esc(group.join(' '))}</span>`).join(' ');
+  };
   // True solar time, and how far it lies from the clock the birth was recorded on.
   const describeSolarTime = (solarTime, birth) => {
     const reading = solarTime && typeof solarTime.true_solar_time === 'string'
@@ -1070,7 +1082,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   const pillarChanges = window.EC_PILLAR_CHANGES.create({
     root: chartView, translate: requiredTranslation, escape: esc, canon: canonReadings,
-    format: { parseWallClock, date: formatDate, time: formatTime, duration: formatDuration },
+    format: { parseWallClock, date: formatDate, time: formatTime, duration: formatDuration, mark: pillarMark },
     beforeSelect: () => { relationships.clear(); dayMasterContext.clear(); luck.close(); setRelationshipsOpen(false); },
   });
   // The luck pillars: the ribbon of decades, the chosen period as the chart's fifth
@@ -1079,6 +1091,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // luck pillars goes to the chart's cards.
   const luck = window.EC_LUCK.create({
     root: chartView, pillars: chartView.querySelector('#pillars'), translate: requiredTranslation, escape: esc, spot, locale,
+    format: { mark: pillarMark },
     beforeSelect: () => { relationships.clear(); dayMasterContext.clear(); pillarChanges.clear(); setRelationshipsOpen(false); },
     onCards: (column, focused, redrawn) => fitCards(column, focused, redrawn),
     onShown: renderNotices,
