@@ -174,9 +174,9 @@
         const near = ['previous', 'next']
           .filter((side) => entry[side].seconds <= MARK_WINDOW_SECONDS)
           .sort((a, b) => entry[a].seconds - entry[b].seconds)[0];
-        mark.textContent = near
-          ? t(near === 'previous' ? 'pillar_mark_previous' : 'pillar_mark_next',
-            { duration: format.duration(entry[near].seconds) })
+        mark.innerHTML = near
+          ? format.mark(t(near === 'previous' ? 'pillar_mark_previous' : 'pillar_mark_next',
+            { duration: format.duration(entry[near].seconds) }))
           : '';
         pillar.classList.toggle('is-near-change', Boolean(near));
       });
