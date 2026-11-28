@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.80.1
+
+### Fixed
+- **A chart's Pair with… choices close once it can pair no more.** With a chart's
+  choices open, pairing it in another tab up to its plan's limit left the choices
+  open here, offering pairings the plan no longer allows. When the page reads the
+  settings again, the choices now close and the focus goes to the chart.
+
+### Docs
+- Standard-Settings and tests/browser/README (the saved charts' page).
+
 ## 0.80.0
 
 The saved charts, one list like every other.
