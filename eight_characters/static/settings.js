@@ -661,9 +661,13 @@
           + (focused.dataset.couple ? `[data-couple="${CSS.escape(focused.dataset.couple)}"]` : '')
           + (focused.dataset.with ? `[data-with="${CSS.escape(focused.dataset.with)}"]` : '');
       }
-      // A chart renamed or removed elsewhere ends its rename here, and its pairing.
+      // A chart renamed or removed elsewhere ends its rename here, and its pairing; so
+      // does reaching its plan's cap (paired elsewhere, say): it takes no more couples.
       if (renaming !== null && library.chartWith(settings, renaming) === null) renaming = null;
-      if (pairing !== null && library.chartWith(settings, pairing) === null) pairing = null;
+      if (pairing !== null) {
+        const chart = library.chartWith(settings, pairing);
+        if (chart === null || !underCap(settings, chart)) pairing = null;
+      }
       drawCharts();
       drawPlace();
       if (catalog !== null) drawSchools();
