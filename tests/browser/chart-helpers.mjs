@@ -70,6 +70,28 @@ async function settled(page) {
   await count(page, '.is-turning', 0);
 }
 
+// The page at another size, as a reader's window takes one: the viewport is changed, and the
+// page has had its resize event before anything is read or done. The event comes as the page
+// next draws, sometimes after setViewportSize answers. On it the natural flow ends every
+// motion begun at the size before (motion.js): read sooner, the new layout can still hold
+// such a motion's offsets, and a motion begun sooner is ended when the event comes.
+async function resize(page, viewport) {
+  const { width, height } = page.viewportSize();
+  if (width === viewport.width && height === viewport.height) return;
+  await page.evaluate(({ width, height }) => {
+    window.__ecResized = new Promise((resolve) => {
+      const taken = () => {
+        if (innerWidth !== width || innerHeight !== height) return;
+        removeEventListener('resize', taken);
+        resolve();
+      };
+      addEventListener('resize', taken);
+    });
+  }, viewport);
+  await page.setViewportSize(viewport);
+  await page.evaluate(() => window.__ecResized);
+}
+
 async function fillChart(page, { date = '1988-02-04', time = '16:30', lang = 'en', success = true, place = CHENGDU, gender = null } = {}) {
   await page.locator(`[data-lang="${lang}"]`).click();
   await page.locator('#date').fill(date);
@@ -191,7 +213,7 @@ async function signIn(page) {
 }
 
 export {
-  assert, describe, it, engineName, profiles, openChart, openLink, fillChart, count, settled, geometry, natalColors,
+  assert, describe, it, engineName, profiles, openChart, openLink, fillChart, count, settled, resize, geometry, natalColors,
   longPress, screenshot, showDisplay, openRelationships, signIn, press, playwright, CHENGDU, HELSINKI, TROMSO,
 };
 // `signedIn: false` opens the page as a visitor without an account; `toolbar` opens it with
@@ -203,8 +225,17 @@ export async function withPage(profile, run, { signedIn = true, toolbar = null }
   if (signedIn) await signIn(page);
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  try { await run(page); assert.deepEqual(errors, [], 'Uncaught browser errors'); }
-  finally {
+  try {
+    try {
+      await run(page);
+    } catch (error) {
+      // An uncaught browser error is often why a step failed: it is told with the failure,
+      // not hidden behind it.
+      if (errors.length > 0) error.message += `\nUncaught browser errors: ${JSON.stringify(errors)}`;
+      throw error;
+    }
+    assert.deepEqual(errors, [], 'Uncaught browser errors');
+  } finally {
     // A request still on its way when the test is over is no longer the test's: its
     // routes stop first, so one that ends as the page closes is not reported as an
     // unhandled rejection after the test (as Playwright advises).
