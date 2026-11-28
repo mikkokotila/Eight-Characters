@@ -88,8 +88,10 @@ for (const profile of profiles) {
       const position = await page.evaluate(async () => {
         // The page holds its own position here. Scroll anchoring would move it with what is
         // in view as the cards above it take their first step (Chromium by a whole pixel for
-        // a sixteenth's), which is no measuring.
+        // a sixteenth's), which is no measuring. Chromium anchors the page through the body
+        // too, so anchoring is turned off there as well as on the root.
         document.documentElement.style.overflowAnchor = 'none';
+        document.body.style.overflowAnchor = 'none';
         scrollTo(0, document.documentElement.scrollHeight - innerHeight - 10);
         const before = scrollY;
         document.querySelector('[data-display="ten-gods"]').click();
@@ -98,7 +100,8 @@ for (const profile of profiles) {
       });
       assert.ok(position.before > 0, 'the page is scrolled before the global flip');
       assert.ok(position.maximum >= position.before, 'the displayed sizing frame can retain that position');
-      assert.ok(Math.abs(position.before - position.after) < 1);
+      assert.ok(Math.abs(position.before - position.after) < 1,
+        `The global flip moved the page from ${position.before}px to ${position.after}px.`);
       await settled(page);
     });
 
