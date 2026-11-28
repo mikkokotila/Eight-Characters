@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.80.4
+
+### Fixed
+- **A pillar's mark never leaves a word alone on a line.** A pillar near a change is
+  marked over its cards ("changed 12 min 24 s ago"). Wherever the mark had to wrap (a
+  narrow phone, or a browser that draws its text a little wider), its first word stood
+  alone on the first line. A mark now wraps only between its words in twos, so each
+  line keeps two words or more. The luck pillar's mark wraps the same way.
+
+### Tests
+- Browser: the mark on a 320px screen, where it wraps on every platform.
+- Version bumped to `0.80.4`; the regression fixture changes only in `engine.version`.
+
 ## 0.80.3
 
 ### Fixed
