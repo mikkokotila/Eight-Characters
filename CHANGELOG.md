@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.80.3
+
+### Fixed
+- **The explorer's graph and strip fit their places after the parameter pane opens or
+  closes.** The pane moves the column the graph and the pillar strip stand in, and both
+  were measured while that column was still on its way: the graph stayed drawn for a
+  size it had only passed through (a wider canvas than the one it sits in), and the
+  strip's bands for the pillars a relationship joins stood off those pillars. Both are
+  now measured as laid out.
+
+### Tests
+- Browser: the strip's bands stand over their pillars as the pane opens and closes.
+- Version bumped to `0.80.3`; the regression fixture changes only in `engine.version`.
+
 ## 0.80.1
 
 ### Fixed
