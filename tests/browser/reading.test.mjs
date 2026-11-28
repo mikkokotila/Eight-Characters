@@ -409,6 +409,11 @@ for (const profile of profiles) {
     if (profile.name === 'desktop') {
       check('R reads the focused card, and while a pillar\'s page is open the arrow keys turn it', async (page) => {
         await openChart(page, EXAMPLE);
+        // The reader is on the keys, the mouse off the chart. openChart's click leaves the
+        // mouse over the chart, which moves under it as the pillar's page opens: a card that
+        // comes under the mouse shows the mouse's hint, as a card the mouse finds does, in
+        // place of the keys of the card with focus.
+        await page.mouse.move(0, 0);
         await page.locator('.pillar-identity[data-pillar="hour"]').focus();
         await page.keyboard.press(engineName === 'webkit' ? 'Alt+Tab' : 'Tab');
         assert.equal(await page.locator('.card-hint').textContent(), 'R: read · T: Ten Gods');
