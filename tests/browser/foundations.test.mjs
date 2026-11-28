@@ -263,6 +263,21 @@ async function fontFamilyFailures(page, families) {
     .map((element) => `${window.__ecAudit.describe(element)} → ${getComputedStyle(element).fontFamily}`), families);
 }
 
+// The account's saved charts, each removed as the saved charts' page removes one: the
+// suite's account is shared by its tests, and Today's audit saves a couple in it.
+async function removeSavedCharts(page) {
+  await page.evaluate(async () => {
+    const settings = async () => (await fetch('/api/account/settings')).json();
+    for (let read = await settings(); read.charts.length; read = await settings()) {
+      const response = await fetch(`/api/account/charts/${read.charts[0].id}`, {
+        method: 'DELETE', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key: read.key, updated_at: read.updated_at }),
+      });
+      if (!response.ok) throw new Error(`Removing a saved chart: ${response.status} ${await response.text()}`);
+    }
+  });
+}
+
 for (const profile of profiles) {
   describe(`${engineName} / ${profile.name} / page foundations`, { concurrency: false }, () => {
     const check = (name, run) => it(name, { timeout: 60000 }, () => withPage(profile, run));
@@ -602,6 +617,10 @@ for (const profile of profiles) {
       const headings = () => page.evaluate(() => [...document.querySelectorAll('h1, h2')]
         .filter((heading) => heading.checkVisibility())
         .map((heading) => `${heading.tagName} ${heading.textContent.trim()}`));
+      // The start page of an account with nothing saved. An account's saved charts are
+      // listed on it under headings of their own, drawn once its settings arrive.
+      await page.goto(process.env.EC_BASE_URL);
+      await removeSavedCharts(page);
       await page.goto(process.env.EC_BASE_URL);
       await page.locator('[data-lang="en"]').click();
       assert.deepEqual(await headings(), ['H1 Eightchord']);
