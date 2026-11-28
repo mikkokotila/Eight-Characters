@@ -39,6 +39,8 @@ const BIRTH = {
   location: { timezone: 'Asia/Shanghai', latitude: 30.658, longitude: 104.066 },
 };
 const EXPLORER = '/explorer/?date=1988-02-04&time=16:30&latitude=30.658&longitude=104.066&timezone=Asia%2FShanghai';
+// A birth whose view joins two pillars on the strip: the day's and the month's, a Zi-Wu clash.
+const BANDED = '/explorer/?date=1984-01-01&time=12:00&latitude=30.658&longitude=104.066&timezone=Asia%2FShanghai';
 const catalogue = await (await fetch(new URL('/api/evolution_controls', baseURL))).json();
 const controlsIn = (section) => catalogue[section];
 const controlOf = (id) =>
@@ -114,6 +116,24 @@ async function graphFitsItsCanvas(page) {
   const { canvas, viewBox } = await graphMeasure(page);
   assert.deepEqual(viewBox, canvas);
   return canvas;
+}
+
+// Each band on the strip stands over the pillars it joins, 6px inside their outer edges,
+// once the strip has come to rest.
+async function bandsOverTheirPillars(page) {
+  await page.waitForFunction(() => {
+    const strip = document.getElementById('pillarStrip');
+    const at = strip.getBoundingClientRect().left;
+    const cards = Object.fromEntries([...strip.querySelectorAll('.pillar-card')]
+      .map((card) => [card.querySelector('.pillar-name').textContent, card.getBoundingClientRect()]));
+    const bands = [...document.querySelectorAll('#modifierBands .modifier-band:not(.empty)')];
+    return bands.length > 0 && bands.every((band) => {
+      const [first, last] = band.title.split(' · ')[0].split(' ↔ ').map((name) => cards[name]);
+      const left = Number.parseFloat(band.style.left);
+      const right = left + Number.parseFloat(band.style.width);
+      return Math.abs(left - (first.left - at + 6)) < 1 && Math.abs(right - (last.right - at - 6)) < 1;
+    });
+  });
 }
 
 for (const profile of profiles) {
@@ -499,6 +519,18 @@ for (const profile of profiles) {
         assert.deepEqual(open, before);
         assert.equal(await page.locator('#parameterPane').isVisible(), false);
       }
+    });
+
+    // The strip stands under the graph, in the column that moves over as the pane opens
+    // beside it. On a phone the pane is a sheet over the page, nothing under it moves, and
+    // the strip's cards stand in two rows.
+    if (profile.name === 'desktop') check('the strip\'s bands stand over their pillars whenever the pane opens or closes', async (page) => {
+      await openExplorer(page, BANDED);
+      await bandsOverTheirPillars(page);
+      await openPane(page);
+      await bandsOverTheirPillars(page);
+      await page.locator('#parameterClose').click();
+      await bandsOverTheirPillars(page);
     });
 
     check('the keyboard closes the pane and returns to its button', async (page) => {
