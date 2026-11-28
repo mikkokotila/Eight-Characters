@@ -282,7 +282,9 @@ for (const profile of profiles) {
   describe(`${engineName} / ${profile.name} / page foundations`, { concurrency: false }, () => {
     const check = (name, run) => it(name, { timeout: 60000 }, () => withPage(profile, run));
 
-    check('every visible text is set in the page fonts, in both languages', async (page) => {
+    // Each state in the two languages, four charts drawn anew in each, the readings and the
+    // luck pillars: as the glyph and contrast audits walk them, more than one page's checks.
+    it('every visible text is set in the page fonts, in both languages', { timeout: 120000 }, () => withPage(profile, async (page) => {
       await installAudit(page);
       for (const lang of ['en', 'fi']) {
         await openChart(page, { lang });
@@ -311,7 +313,7 @@ for (const profile of profiles) {
           assert.deepEqual(await fontFamilyFailures(page, BRAND_FAMILIES), [], state);
         });
       }
-    });
+    }));
 
     it('every glyph is drawn from the page fonts, except CJK characters beyond the stems and branches', {
       timeout: 120000,
