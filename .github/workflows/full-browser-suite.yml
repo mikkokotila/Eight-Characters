@@ -1,0 +1,144 @@
+# The nightly full browser run on main (tests/browser/README.md, "The full run"): every
+# suite in Chromium and in WebKit, each engine's desktop and mobile profiles on a runner
+# of its own, then one issue kept for what the run finds. It needs nothing but GitHub.
+# A pull request that changes this run (this file, or tests/full_suite_report.py) runs
+# it too, and files nothing: its report says what it would file.
+name: full-browser-suite
+
+on:
+  schedule:
+    # Off the top of the hour, when GitHub's scheduler is busiest.
+    - cron: '41 3 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/full-browser-suite.yml
+      - tests/full_suite_report.py
+
+permissions: {}
+
+# A run by hand while the nightly one runs waits for it, and neither is cut short.
+concurrency:
+  group: full-browser-suite-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  PLAYWRIGHT_VERSION: 1.65.1
+
+jobs:
+  suite:
+    name: Full suite (${{ matrix.browser }}, ${{ matrix.profile }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+        profile: [desktop, mobile]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install the app
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install Playwright and its browser
+        shell: bash
+        run: |
+          npm install --no-save --no-package-lock --prefix "$RUNNER_TEMP/playwright" \
+            "playwright@$PLAYWRIGHT_VERSION"
+          "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps \
+            "${{ matrix.browser }}"
+
+      # The runner's exit code, its seconds and output, and each run's TAP, for the
+      # report: what a run that stopped early leaves out, the report says is missing.
+      - name: Run the full suite
+        shell: bash
+        env:
+          EC_PLAYWRIGHT_MODULE: ${{ runner.temp }}/playwright/node_modules/playwright/index.mjs
+          REPORT: ${{ runner.temp }}/report
+        run: |
+          mkdir -p "$REPORT"
+          EC_NODE="$(command -v node)"
+          export EC_NODE
+          started=$(date +%s)
+          set +e
+          python tests/run_checks.py browser --full --browser "${{ matrix.browser }}" \
+            --profile "${{ matrix.profile }}" --tap-dir "$REPORT/tap" 2>&1 \
+            | tee "$REPORT/output.log"
+          code=${PIPESTATUS[0]}
+          set -e
+          echo "$(( $(date +%s) - started ))" > "$REPORT/seconds"
+          echo "$code" > "$REPORT/exit"
+          exit "$code"
+
+      - name: Keep what the run reported
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-run-${{ matrix.browser }}-${{ matrix.profile }}
+          path: ${{ runner.temp }}/report
+          retention-days: 30
+
+  report:
+    name: Report the full run
+    needs: suite
+    # After every suite run, failed or not; a run cancelled by hand reports nothing.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Download what each run reported
+        uses: actions/download-artifact@v4
+        with:
+          pattern: browser-run-*
+          path: reports
+
+      # Only main's own runs (nightly, or by hand) file anything; any other run says
+      # what it would file.
+      - name: File or close the issue
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FILES: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+        run: |
+          if [ "$FILES" = true ]; then
+            python -m tests.full_suite_report reports summary.json
+          else
+            python -m tests.full_suite_report reports summary.json --dry-run
+          fi
+
+      - name: Keep the run's summary for the next one
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: full-browser-suite-summary
+          path: summary.json
+          retention-days: 90

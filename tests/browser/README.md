@@ -61,15 +61,24 @@ suite, and a change can break a suite outside the set until the next full run.
 ### The full run
 
 `--full` runs every suite. It runs on main, not as a pull request's check: nightly at
-03:41 UTC, as poise's and isomora's full suites do, and by hand. CI runs no browser
-tests here, so the nightly run is a scheduled task on the machine that runs the suites
-(it keeps that machine's clock, so summer time moves it by an hour): `--full` in
-Chromium, then WebKit, on a fresh copy of `origin/main` with a fresh install. A run
-that fails opens one issue, `fix: the full browser suite fails on main`, naming the
-commit and the failed tests. While it is open, each failed run adds a comment, never
-an edit, marking the tests that did not fail the run before. A run that passes closes
-it. The failure is fixed in a pull request of its own. A pull request runs the
-essential tests, which are every suite when it changes `essential.txt`.
+03:41 UTC, as poise's and isomora's full suites do, and by hand. GitHub runs it, with
+nothing else: [`full-browser-suite.yml`](../../.github/workflows/full-browser-suite.yml)
+runs `--full` on main in Chromium and in WebKit, each engine's desktop and mobile
+profiles on runners of their own (Ubuntu, Python 3.11, Node 24, and the Playwright
+release the workflow names, with its own browsers). By hand, it is Run workflow on its
+page under Actions.
+
+Then [`full_suite_report.py`](../full_suite_report.py) reports the run. A run that
+fails opens one issue, `fix: the full browser suite fails on main`, naming the commit
+and the failed tests. While it is open, each failed run adds a comment, never an edit,
+marking the tests that did not fail the run before. A run that passes closes it. A run
+that stops before its tests end fails, and the issue says so. The failure is fixed in a
+pull request of its own.
+
+A pull request runs the essential tests, which are every suite when it changes
+`essential.txt`. One that changes the nightly run (the workflow, or
+`full_suite_report.py`) also runs the full suite on GitHub as a trial, which files
+nothing: its report says, on the run's page, what it would file.
 
 ### How a run is made fast
 
