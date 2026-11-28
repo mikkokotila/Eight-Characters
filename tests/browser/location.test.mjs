@@ -88,6 +88,12 @@ async function search(page, query, firstDisplay) {
   { query, firstDisplay });
 }
 
+// The page at rest: the list's entrance (motion.js) has ended, so the list stands where it
+// hangs, not on its way there.
+async function settled(page) {
+  await page.waitForFunction(() => !window.EC_MOTION.active());
+}
+
 async function createChart(page) {
   const request = page.waitForRequest('**/api/four_pillars');
   await page.locator('#create-chart-btn').click();
@@ -200,7 +206,9 @@ for (const profile of profiles) {
       await page.goto(baseURL);
       await page.locator('[data-lang="en"]').click();
       await page.evaluate(() => {
-        // Every list the page shows, with the text it was shown under.
+        // Every list the page shows, with the text it was shown under. A list is shown as its
+        // options are written and its `hidden` class goes. Its entrance (motion.js) then
+        // writes its style and its motion attributes on every frame, which shows no list.
         window.shownLists = [];
         const list = document.getElementById('location-suggestions');
         new MutationObserver(() => {
@@ -208,7 +216,7 @@ for (const profile of profiles) {
           if (!list.classList.contains('hidden') && first) {
             window.shownLists.push([document.getElementById('location').value, first.textContent]);
           }
-        }).observe(list, { childList: true, attributes: true, subtree: true });
+        }).observe(list, { childList: true, attributes: true, attributeFilter: ['class'], subtree: true });
       });
       const partial = page.waitForRequest((request) => request.url().endsWith('/api/location_suggest')
         && request.postDataJSON().query === 'Cheng');
@@ -271,6 +279,7 @@ for (const profile of profiles) {
       await page.goto(baseURL);
       await page.locator('[data-lang="en"]').click();
       await search(page, 'Chengd', CHENGDU_SICHUAN.display);
+      await settled(page);
       const layout = await page.evaluate(() => {
         const field = document.getElementById('location').getBoundingClientRect();
         const list = document.getElementById('location-suggestions');

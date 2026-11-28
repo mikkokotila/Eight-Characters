@@ -1,5 +1,5 @@
 import {
-  assert, describe, it, settled, profiles, openChart, fillChart, count,
+  assert, describe, it, settled, resize, profiles, openChart, fillChart, count,
   geometry, natalColors, longPress, screenshot, withPage, showDisplay, openRelationships, press,
 } from './chart-helpers.mjs';
 
@@ -199,10 +199,10 @@ for (const profile of profiles) {
       const payload=await openRoles(page,{date:'1990-01-13',time:'12:00',lang:'fi'});
       assert.equal(await page.locator('[data-context="roles"]').textContent(),'Roolit');
       for(const width of [320,390,641,768,1440]) {
-        await page.setViewportSize({width,height:900});
-        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+        await resize(page,{width,height:900});
+        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,`overflow at ${width}`);
       }
-      await page.setViewportSize({width:320,height:900});
+      await resize(page,{width:320,height:900});
       for(const group of payload.role_profile.groups) for(const role of group.roles) {
         await page.locator(`[data-role="${role.ten_god}"]`).click();
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,role.ten_god);
@@ -211,7 +211,7 @@ for (const profile of profiles) {
       }
       await page.locator('[data-root-pillar="day"]').click();
       await count(page,'#context-detail .relationship-member',4);
-      await page.setViewportSize(profile.viewport);
+      await resize(page,profile.viewport);
       await screenshot(page,`${profile.name}-roles-finnish-roots`);
     });
 

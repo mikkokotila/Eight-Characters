@@ -1,5 +1,47 @@
 # Changelog
 
+## 0.80.4
+
+### Fixed
+- **A pillar's mark never leaves a word alone on a line.** A pillar near a change is
+  marked over its cards ("changed 12 min 24 s ago"). Wherever the mark had to wrap (a
+  narrow phone, or a browser that draws its text a little wider), its first word stood
+  alone on the first line. A mark now wraps only between its words in twos, so each
+  line keeps two words or more. The luck pillar's mark wraps the same way.
+
+### Tests
+- Browser: the mark on a 320px screen, where it wraps on every platform.
+- Version bumped to `0.80.4`; the regression fixture changes only in `engine.version`.
+
+## 0.80.3
+
+### Fixed
+- **The explorer's graph and strip fit their places after the parameter pane opens or
+  closes.** The pane moves the column the graph and the pillar strip stand in, and both
+  were measured while that column was still on its way: the graph stayed drawn for a
+  size it had only passed through (a wider canvas than the one it sits in), and the
+  strip's bands for the pillars a relationship joins stood off those pillars. Both are
+  now measured as laid out.
+
+### Tests
+- Browser: the strip's bands stand over their pillars as the pane opens and closes.
+- Version bumped to `0.80.3`; the regression fixture changes only in `engine.version`.
+
+## 0.80.2
+
+### Fixed
+- **R on a card reads its line from a closed panel too.** With no topic open, R on a
+  card's stem or branch threw an error: the pillar's page opened, but the card's line
+  had no mark, its reading was not kept open, and the next pillar's page showed it
+  closed. The panel now opens first, and R opens the card's line on its pillar's page,
+  as it does over another topic.
+
+### Tests
+- Browser: R from a closed panel and over another topic, on a stem and on a branch, with
+  motion and without, on both profiles. An uncaught page error is now reported with the
+  failure it caused, not hidden behind it.
+- Version bumped to `0.80.2`; the regression fixture changes only in `engine.version`.
+
 ## 0.80.1
 
 ### Fixed

@@ -6,7 +6,7 @@
 // button that keeps its width, text on the type scale; and no way into the Evolution
 // explorer from the classic view, which still opens at its address.
 import {
-  assert, describe, it, engineName, profiles, openChart, openLink, settled, withPage, CHENGDU, HELSINKI,
+  assert, describe, it, engineName, profiles, openChart, openLink, settled, resize, withPage, CHENGDU, HELSINKI,
 } from './chart-helpers.mjs';
 
 const BIRTH = { date: '1988-02-04', time: '16:30', gender: 'female' };
@@ -169,22 +169,33 @@ for (const profile of profiles) {
       const mark = page.locator('.pillar[data-pillar="hour"] .pillar-mark');
       assert.match(await mark.textContent(), /^changed 12 min 24 s ago$/);
       assert.match(await page.locator('#chart-solar-time').textContent(), /· 1 h 17 min 36 s behind clock time$/);
-      // Every line of the mark holds more than one word.
-      const lines = await mark.evaluate((node) => {
-        const text = node.firstChild;
+      // Every line of the mark holds more than one word: at the page's width, and on a
+      // narrow screen, where the mark wraps. Its words are its spaces' parts, a number and
+      // its unit one, wherever they stand in its text.
+      const lines = () => mark.evaluate((node) => {
         const rows = new Map();
-        let at = 0;
-        for (const word of text.textContent.split(' ')) {
-          const range = document.createRange();
-          range.setStart(text, at);
-          range.setEnd(text, at + word.length);
-          const top = Math.round(range.getClientRects()[0].top);
-          rows.set(top, [...(rows.get(top) ?? []), word]);
-          at += word.length + 1;
+        const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+        for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+          let at = 0;
+          for (const word of text.textContent.split(' ')) {
+            if (word) {
+              const range = document.createRange();
+              range.setStart(text, at);
+              range.setEnd(text, at + word.length);
+              const top = Math.round(range.getClientRects()[0].top);
+              rows.set(top, [...(rows.get(top) ?? []), word]);
+            }
+            at += word.length + 1;
+          }
         }
         return [...rows.values()];
       });
-      for (const line of lines) assert.ok(line.length > 1, `a line alone: ${JSON.stringify(lines)}`);
+      const wide = await lines();
+      for (const line of wide) assert.ok(line.length > 1, `a line alone: ${JSON.stringify(wide)}`);
+      await resize(page, { width: 320, height: profile.viewport.height });
+      const narrow = await lines();
+      assert.ok(narrow.length > 1, `the mark wraps at 320px: ${JSON.stringify(narrow)}`);
+      for (const line of narrow) assert.ok(line.length > 1, `a line alone at 320px: ${JSON.stringify(narrow)}`);
     });
 
     check('a list floating over the page is opaque, by day and at night', async (page) => {

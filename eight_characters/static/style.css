@@ -1246,9 +1246,11 @@ body {
   line-height: var(--leading-2);
   letter-spacing: var(--tracking-1);
   color: var(--ink-1);
-  /* Wrapped, its lines even: no word is left alone on the last. */
+  /* Wrapped, its lines even. It wraps only between its words' twos (app.js, pillarMark),
+     so no line holds a word alone. */
   text-wrap: balance;
 }
+.pillar-mark-words { white-space: nowrap; }
 .pillar-mark:not(:empty)::before {
   content: '';
   display: inline-block;
