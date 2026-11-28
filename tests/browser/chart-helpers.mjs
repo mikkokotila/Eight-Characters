@@ -203,8 +203,17 @@ export async function withPage(profile, run, { signedIn = true, toolbar = null }
   if (signedIn) await signIn(page);
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  try { await run(page); assert.deepEqual(errors, [], 'Uncaught browser errors'); }
-  finally {
+  try {
+    try {
+      await run(page);
+    } catch (error) {
+      // An uncaught browser error is often why a step failed: it is told with the failure,
+      // not hidden behind it.
+      if (errors.length > 0) error.message += `\nUncaught browser errors: ${JSON.stringify(errors)}`;
+      throw error;
+    }
+    assert.deepEqual(errors, [], 'Uncaught browser errors');
+  } finally {
     // A request still on its way when the test is over is no longer the test's: its
     // routes stop first, so one that ends as the page closes is not reported as an
     // unhandled rejection after the test (as Playwright advises).

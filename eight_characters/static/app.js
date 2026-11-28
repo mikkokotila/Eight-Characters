@@ -3069,10 +3069,13 @@ document.addEventListener('DOMContentLoaded', () => {
     followView();
   };
   // A reading's link opens its topic, and then its line: on the page's own section, the
-  // last one shown (a chosen relationship's page shows below the list).
+  // last one shown (a chosen relationship's page shows below the list). The panel follows
+  // its sections a moment later (syncPanel, from its observer), and the line is measured as
+  // it opens, so a closed panel opens first, as it was about to (R reads a card from it).
   const goToReading = (path, part) => {
     goToTopic(path);
     if (!part) return;
+    if (panelObserver.takeRecords().length > 0) syncPanel();
     const section = [...chartPanel.querySelectorAll(':scope > .chart-panel-body > section:not(.hidden)')].at(-1);
     if (!section || !canonReadings.arrive(section, part, true)) throw linkError('invalid', 'topic');
   };
