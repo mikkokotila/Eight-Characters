@@ -106,7 +106,11 @@ const graphMeasure = (page) => page.evaluate(() => {
   };
 });
 
+// The graph drawn for its canvas, compared where the canvas rests: as the pane opens or
+// closes the natural flow moves their column over (motion.js), and on its way the canvas
+// stands, scaled, at sizes it only passes through.
 async function graphFitsItsCanvas(page) {
+  await page.waitForFunction(() => !window.EC_MOTION.active());
   await page.waitForFunction(() => {
     const canvas = document.querySelector('.canvas-wrap').getBoundingClientRect();
     const viewBox = document.getElementById('graph').getAttribute('viewBox').split(' ').map(Number);
