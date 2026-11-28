@@ -14,6 +14,21 @@
 - Browser: the strip's bands stand over their pillars as the pane opens and closes.
 - Version bumped to `0.80.3`; the regression fixture changes only in `engine.version`.
 
+## 0.80.2
+
+### Fixed
+- **R on a card reads its line from a closed panel too.** With no topic open, R on a
+  card's stem or branch threw an error: the pillar's page opened, but the card's line
+  had no mark, its reading was not kept open, and the next pillar's page showed it
+  closed. The panel now opens first, and R opens the card's line on its pillar's page,
+  as it does over another topic.
+
+### Tests
+- Browser: R from a closed panel and over another topic, on a stem and on a branch, with
+  motion and without, on both profiles. An uncaught page error is now reported with the
+  failure it caused, not hidden behind it.
+- Version bumped to `0.80.2`; the regression fixture changes only in `engine.version`.
+
 ## 0.80.1
 
 ### Fixed

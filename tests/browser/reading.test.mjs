@@ -461,6 +461,40 @@ for (const profile of profiles) {
       });
     }
 
+    // A closed panel opens before the card's line, which is measured as it opens; over
+    // another topic the panel is open already. Each with motion and without.
+    check('R reads a card\'s stem or ground from a closed panel or over another topic, with motion or without', async (page) => {
+      await openChart(page, EXAMPLE);
+      for (const motion of ['no-preference', 'reduce']) {
+        await page.emulateMedia({ reducedMotion: motion });
+        for (const from of ['a closed panel', 'the season']) {
+          for (const [component, part] of [['stem', 'stem'], ['branch', 'ground']]) {
+            const state = `${motion}, from ${from}, the hour ${component}`;
+            if (await page.locator('#chart-panel').isVisible()) {
+              await page.locator('[data-close-panel]').click();
+              await settled(page);
+            }
+            if (from === 'the season') {
+              await page.locator('button[data-context="season"]').click();
+              await settled(page);
+            }
+            // Into the cards from the hour pillar's name, and on to the card's side.
+            await page.locator('.pillar-identity[data-pillar="hour"]').focus();
+            await page.keyboard.press(engineName === 'webkit' ? 'Alt+Tab' : 'Tab');
+            await page.keyboard.press(component === 'stem' ? 'ArrowUp' : 'ArrowDown');
+            assert.equal(await page.evaluate((side) => document.activeElement.matches(`.card.${side}[data-pillar="hour"]`), component),
+              true, state);
+            await page.keyboard.press('r');
+            assert.equal(await topicOf(page), 'pillar/hour', state);
+            const line = async () => (await lines(page, '#pillar-detail')).find((entry) => entry.part === part);
+            assert.deepEqual([(await line()).open, (await line()).arrived], [true, true], state);
+            await settled(page);
+            assert.equal((await line()).shown, true, state);
+          }
+        }
+      }
+    });
+
     check('relationships read their own line in the list, and their pairing, entry and condition', async (page) => {
       const { reading } = await openChart(page, EXAMPLE);
       await openRelationships(page);
