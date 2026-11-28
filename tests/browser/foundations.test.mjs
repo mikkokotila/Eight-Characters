@@ -359,7 +359,10 @@ for (const profile of profiles) {
 
     // In the day's colours and in the dark theme's, which the system's setting chooses.
     for (const scheme of ['light', 'dark']) {
-      check(`text meets WCAG AA contrast, and the chevron and element dots 3:1, in every state (${scheme})`, async (page) => {
+      // Some 50 states in the two languages, each a chart drawn anew or a motion come to
+      // rest before it is measured: about a minute on a quiet machine, as the glyph audit's
+      // walk takes, more than one page's checks.
+      it(`text meets WCAG AA contrast, and the chevron and element dots 3:1, in every state (${scheme})`, { timeout: 120000 }, () => withPage(profile, async (page) => {
         await page.emulateMedia({ colorScheme: scheme });
         await installAudit(page);
         const failures = [];
@@ -374,7 +377,7 @@ for (const profile of profiles) {
         // The theme measured is the one asked for.
         assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor),
           scheme === 'dark' ? 'rgb(28, 25, 22)' : 'rgb(245, 240, 232)');
-      });
+      }));
     }
 
     // Today, with each of its topics, and Settings, in both languages: the account keeps
