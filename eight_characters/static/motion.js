@@ -36,7 +36,9 @@
     channel.target = { ...next };
   };
   const tick = (now) => {
-    const elapsed = Math.min((now - previousTime) / 1000, .032);
+    // A frame is timed from when it began, which can be before the loop started: that
+    // frame has no time to move in, and nothing moves back.
+    const elapsed = Math.min(Math.max(0, now - previousTime) / 1000, .032);
     previousTime = now;
     const steps = Math.max(1, Math.ceil(elapsed / .008));
     const dt = elapsed / steps;
@@ -103,7 +105,10 @@
     channel.canComplete = canComplete;
     channel.write = write;
     channel.complete = done;
-    channel.start = performance.now() + delay;
+    // A delay is counted from now. Without one the channel moves from the next frame on:
+    // that frame's time is when it began, which can be before this moment, and a channel
+    // aimed anew between frames (a reversal) must keep its momentum through it.
+    channel.start = delay > 0 ? performance.now() + delay : -Infinity;
     channel.active = true;
     if (preference.matches) {
       Object.assign(channel.value, target);
