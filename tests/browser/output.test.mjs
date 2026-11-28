@@ -176,9 +176,11 @@ for (const profile of profiles) {
         document.getElementById('print-relationships').getBoundingClientRect().top,
       ]);
       assert.ok(printed >= cards, 'the names follow the cards');
-      // In the page's language.
+      // In the page's language: the chart is asked for again in it, and drawn anew (the
+      // chart is busy meanwhile).
       await page.emulateMedia({ media: 'screen' });
       await page.locator('[data-chart-lang="fi"]').click();
+      await page.waitForFunction(() => !document.getElementById('chart-view').hasAttribute('aria-busy'));
       await settled(page);
       assert.match(await line.textContent(), /^Yhteydet: /);
     });
