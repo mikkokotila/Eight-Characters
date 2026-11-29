@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.84.0
+
+### Added
+- **The canon's Taxonomy in Simplified Chinese** (`canon/zh/Taxonomy.md`), translated at
+  the source for the modern Chinese reader: every heading, paragraph and label of
+  `canon/Taxonomy.md`, sentence for sentence, in modern prose, with the classical names of
+  the system's parts where the English coins its own (比肩 for The Equal, 七杀 for The
+  Merciless, 偏印（枭神） for Owl Spirit, 长生 to 养 for the twelve stages, 临官（建禄）,
+  墓（库）, 绝（胞）), and no pinyin.
+- **The Chinese glossary** (`canon/zh/Glossary.md`): the term used for each of the English
+  canon's, so the other two books and the app's Chinese say each thing one way.
+- **The app reads the Chinese canon as it reads the English.** `canon.py` parses either
+  language into the same keys; `reading.py` finds its sentences and labels by each
+  language's words, and a reading carries its canon's language. The app checks both
+  canons when it starts. Its pages still show English readings only: Chinese becomes one
+  of the app's languages next.
+
+### Tests
+- `tests/test_chinese_canon.py`: the Chinese canon has the English one's shape (headings,
+  labelled paragraphs, sentences per paragraph), holds no Latin letter, parses every
+  paragraph once, keys every entry as the English does, and passes the readings' checks;
+  every chart path and every luck pillar reads in both languages with the same passages,
+  relationships and stages, and every Chinese paragraph is read by some chart. It runs in
+  the API integration gate.
+- Ruff accepts the Chinese canon's punctuation in the code that matches it.
+- Version bumped to `0.84.0`; the regression fixture changes only in `engine.version`.
+
 ## 0.83.0
 
 ### Changed
