@@ -574,8 +574,12 @@ class TestCatalog(unittest.TestCase):
             for preset in setting['presets']:
                 with self.subTest(preset=preset['id']):
                     for text in (preset['name'], preset['summary']):
-                        self.assertTrue(text['fi'] and text['en'])
-                    self.assertTrue(preset['sources'])
+                        self.assertTrue(text['fi'] and text['en'] and text['zh'])
+                    sources = preset['sources']
+                    self.assertTrue(sources['en'])
+                    # Finnish cites them as English does; Chinese cites each one.
+                    self.assertEqual(sources['fi'], sources['en'])
+                    self.assertEqual(len(sources['zh']), len(sources['en']))
                     han = preset['han']
                     if han is not None:
                         # Characters never stand alone, and pinyin has no tone marks.
@@ -588,7 +592,7 @@ class TestCatalog(unittest.TestCase):
         quoted = 0
         for setting in school_catalog()['settings']:
             for preset in setting['presets']:
-                for source in preset['sources']:
+                for source in preset['sources']['en']:
                     for inside in re.findall(r'\(([^()]*)\)', source):
                         if not re.search(r'[\u4e00-\u9fff]', inside):
                             continue
@@ -598,6 +602,23 @@ class TestCatalog(unittest.TestCase):
                                 inside, r'^[^“”]*[\u4e00-\u9fff…]+, “[^“”]+”$'
                             )
         self.assertEqual(quoted, 8)
+
+    def test_the_chinese_names_and_cites_the_schools_in_chinese(self) -> None:
+        # The Chinese quotes the classics in their own words, in simplified
+        # characters, with each work's title set in 《》, and writes no pinyin.
+        traditional = set('體閒藥說則運歲嘗協紀訓義論與會從')
+        for setting in school_catalog()['settings']:
+            texts = [setting['name']['zh'], setting['question']['zh']]
+            for preset in setting['presets']:
+                texts += [preset['name']['zh'], preset['summary']['zh']]
+                for source in preset['sources']['zh']:
+                    with self.subTest(source=source):
+                        self.assertRegex(source, r'《[^《》]+》')
+                    texts.append(source)
+            for text in texts:
+                with self.subTest(text=text):
+                    self.assertIsNone(re.search(r'[A-Za-z]', text))
+                    self.assertEqual(set(text) & traditional, set())
 
 
 if __name__ == '__main__':

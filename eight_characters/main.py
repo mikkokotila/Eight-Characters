@@ -412,7 +412,7 @@ class TodayBasis(BaseModel):
 class TodayRequest(TodayBasis):
     # A day, and the language its readings are in.
     date: str
-    lang: Literal['fi', 'en']
+    lang: Literal['fi', 'en', 'zh']
 
 
 class DaysRequest(TodayBasis):
@@ -1261,8 +1261,11 @@ async def calculate_four_pillars(payload: FourPillarsRequest) -> dict[str, Any]:
         if payload.include_reading:
             components = _chart_components_from_four_pillars(four_pillars)
             natal_interactions = detect_interactions(components)
+            # The canon is written in English and Chinese: a Chinese chart reads it
+            # in Chinese, any other in English (a Finnish page asks for none).
+            canon = load_canon('zh' if payload.lang == 'zh' else 'en')
             response['reading'] = build_reading(
-                load_canon(),
+                canon,
                 components,
                 _load_ten_gods_lookup(),
                 natal_interactions,
@@ -1270,7 +1273,7 @@ async def calculate_four_pillars(payload: FourPillarsRequest) -> dict[str, Any]:
             # With its luck context, a chart reads each of its luck pillars too.
             if payload.include_luck_context:
                 response['luck_reading'] = build_luck_reading(
-                    load_canon(),
+                    canon,
                     components,
                     _load_ten_gods_lookup(),
                     natal_interactions,
