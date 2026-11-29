@@ -128,6 +128,88 @@ class TestCreateAndOpen(StoreTestCase):
             )
         )
 
+    def test_schema_6_takes_chinese_and_moves_finnish_accounts_to_english(
+        self,
+    ) -> None:
+        older = self.directory / 'schema-5.sqlite3'
+        with (
+            patch.object(store_module, 'MIGRATIONS', store_module.MIGRATIONS[:5]),
+            patch.object(store_module, 'SCHEMA_VERSION', 5),
+        ):
+            five = AccountStore.create(older, clock=self.clock)
+            finnish = five.create_user('suomi@example.com', 'fi')
+            english = five.create_user('english@example.com', 'en')
+            five.put_code(
+                SignInCode(
+                    email='new@example.com',
+                    code_hash='hash',
+                    new_language='fi',
+                    created_at='2026-10-07T12:00:00Z',
+                    expires_at='2026-10-07T12:10:00Z',
+                    attempts=0,
+                )
+            )
+            with self.assertRaises(sqlite3.IntegrityError):
+                _sql(older, "UPDATE users SET language = 'zh'")
+            logged = _sql(older, 'SELECT record_id FROM changes ORDER BY seq')
+        self.clock.advance(30)
+        store = AccountStore.open(older, clock=self.clock)
+        self.assertEqual(_sql(older, 'PRAGMA user_version'), [(6,)])
+        self.assertEqual(_sql(older, 'PRAGMA integrity_check'), [('ok',)])
+        moved = store.user_by_id(finnish.id)
+        assert moved is not None
+        # The Finnish account is English now, a change like any other: later, and
+        # logged for the backup. The English one is as it was.
+        self.assertEqual(moved.language, 'en')
+        self.assertEqual(moved.updated_at, '2026-10-07T12:00:30Z')
+        self.assertEqual(store.user_by_id(english.id), english)
+        self.assertEqual(
+            _sql(older, 'SELECT record_id FROM changes ORDER BY seq'),
+            [*logged, (finnish.id,)],
+        )
+        self.assertIn(
+            user_path(finnish.id),
+            [change.path for change in store.backup_snapshot().changes],
+        )
+        code = store.code('new@example.com')
+        assert code is not None
+        self.assertEqual(code.new_language, 'en')
+        # Chinese is taken, by accounts and by codes; Finnish still is, for later.
+        chinese = store.create_user('zhongwen@example.com', 'zh')
+        self.assertEqual(store.user_by_id(chinese.id), chinese)
+        store.set_language(english.id, 'fi')
+        store.put_code(
+            SignInCode(
+                email='new@example.com',
+                code_hash='hash',
+                new_language='zh',
+                created_at='2026-10-07T12:00:30Z',
+                expires_at='2026-10-07T12:10:30Z',
+                attempts=0,
+            )
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            _sql(older, "UPDATE users SET language = 'sv'")
+        # Opening it again changes nothing more, and its layout is the reviewed one.
+        AccountStore.open(older, clock=self.clock)
+        self.assertEqual(store.user_by_id(chinese.id), chinese)
+
+    def test_a_new_database_takes_the_same_language_checks_as_a_migrated_one(
+        self,
+    ) -> None:
+        older = self.directory / 'schema-5.sqlite3'
+        with (
+            patch.object(store_module, 'MIGRATIONS', store_module.MIGRATIONS[:5]),
+            patch.object(store_module, 'SCHEMA_VERSION', 5),
+        ):
+            AccountStore.create(older)
+        AccountStore.open(older)
+        query = (
+            "SELECT name, sql FROM sqlite_master WHERE name IN ('users', "
+            "'sign_in_codes') ORDER BY name"
+        )
+        self.assertEqual(_sql(older, query), _sql(self.path, query))
+
     def test_a_migration_already_run_by_another_process_is_not_run_again(self) -> None:
         # What a second process finds if it read the version before the first one
         # finished: the version is read again under the write lock.

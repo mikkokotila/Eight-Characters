@@ -56,7 +56,7 @@ class WriterMigration(BackupTestCase):
         before = self.rows()
         migrated = AccountStore.open(self.store.path, clock=self.clock)
         self.assertEqual(before, self.rows())
-        self.assertEqual(migrated.schema_version(), 5)
+        self.assertEqual(migrated.schema_version(), store_module.SCHEMA_VERSION)
         self.assertEqual(migrated.settings(user.id), settings)
         with closing(sqlite3.connect(self.store.path)) as connection, connection:
             self.assertEqual(
@@ -112,4 +112,4 @@ class WriterMigration(BackupTestCase):
         with ThreadPoolExecutor(max_workers=2) as pool:
             results = list(pool.map(lambda _: open_database(), range(2)))
         self.assertEqual(results[0], results[1])
-        self.assertEqual(results[0][0], 5)
+        self.assertEqual(results[0][0], store_module.SCHEMA_VERSION)

@@ -1,4 +1,5 @@
-"""The emails accounts send, in Finnish and English, and the ways to send them.
+"""The emails accounts send, in English, Chinese and Finnish, and the ways to send
+them.
 
 Sign-in sends plain text only: a code, what it is for, how long it works, and what
 to do if it was not asked for. A new account is welcomed with a page in the app's own
@@ -46,6 +47,14 @@ TEXTS: Final[dict[tuple[MessageKind, Language], tuple[str, str]]] = {
         'kirjautumaan.\n\n'
         '{origin}\n',
     ),
+    ('sign_in_code', 'zh'): (
+        '你的登录验证码：{code}',
+        '你的 Eightchord 登录验证码是\n\n'
+        '    {code}\n\n'
+        f'它只能使用一次，{_MINUTES} 分钟内有效。如果你没有索取它，可以忽略这封邮件：'
+        '没有验证码，谁都无法登录。\n\n'
+        '{origin}\n',
+    ),
     ('create_code', 'en'): (
         'Your code to create your account: {code}',
         'Enter this code on Eightchord to create your account:\n\n'
@@ -60,6 +69,14 @@ TEXTS: Final[dict[tuple[MessageKind, Language], tuple[str, str]]] = {
         '    {code}\n\n'
         f'Koodi toimii kerran ja {_MINUTES} minuutin ajan. Jos et pyytänyt tiliä, '
         'voit jättää tämän viestin huomiotta: ilman koodia tiliä ei luoda.\n\n'
+        '{origin}\n',
+    ),
+    ('create_code', 'zh'): (
+        '创建账户的验证码：{code}',
+        '在 Eightchord 输入这个验证码，即可创建你的账户：\n\n'
+        '    {code}\n\n'
+        f'它只能使用一次，{_MINUTES} 分钟内有效。如果你没有申请账户，可以忽略这封邮件：'
+        '没有验证码，什么都不会创建。\n\n'
         '{origin}\n',
     ),
     ('existing_account', 'en'): (
@@ -80,6 +97,14 @@ TEXTS: Final[dict[tuple[MessageKind, Language], tuple[str, str]]] = {
         'voit jättää tämän viestin huomiotta.\n\n'
         '{origin}\n',
     ),
+    ('existing_account', 'zh'): (
+        '你已经有账户。你的登录验证码：{code}',
+        '有人想用这个地址创建 Eightchord 账户，但它已经有一个账户。要登录，请输入'
+        '这个验证码：\n\n'
+        '    {code}\n\n'
+        f'它只能使用一次，{_MINUTES} 分钟内有效。如果你没有索取它，可以忽略这封邮件。\n\n'
+        '{origin}\n',
+    ),
     ('no_account', 'en'): (
         'No Eightchord account for this address',
         'Someone asked to sign in to Eightchord with this address, but there is no '
@@ -91,6 +116,12 @@ TEXTS: Final[dict[tuple[MessageKind, Language], tuple[str, str]]] = {
         'Tällä osoitteella yritettiin kirjautua Eightchord-palveluun, mutta osoitteella ei ole '
         'tiliä. Luo tili osoitteessa {origin} valitsemalla Luo tili.\n\n'
         'Jos et yrittänyt kirjautua, voit jättää tämän viestin huomiotta.\n',
+    ),
+    ('no_account', 'zh'): (
+        '这个地址没有 Eightchord 账户',
+        '有人想用这个地址登录 Eightchord，但它没有账户。要创建一个，请前往 {origin}，'
+        '选择“创建账户”。\n\n'
+        '如果不是你，可以忽略这封邮件。\n',
     ),
 }
 
@@ -216,6 +247,30 @@ WELCOME: Final[dict[Language, WelcomeWords]] = {
         'terms': 'Käyttöehdot',
         'privacy': 'Tietosuojaseloste',
     },
+    'zh': {
+        'subject': '欢迎来到 Eightchord',
+        'preheader': '你的账户已经就绪。下面告诉你如何回来。',
+        'eyebrow': '你的账户已经就绪',
+        'title': '欢迎来到 Eightchord',
+        'lead': 'Eightchord 读一次出生的八个字——它的年、月、日、时四柱——'
+        '并告诉你每一天如何与它们相遇。',
+        'button': '打开 Eightchord',
+        'yours': '属于你的',
+        'chart': '你的命盘',
+        'chart_note': '你出生的四柱，它们的关系与角色，以及你一生每十年的大运。',
+        'day': '你的日子',
+        'day_note': '无论你身在何处，每一天如何与你的命盘相遇。',
+        'people': '你生命中的人',
+        'people_note': '保存他们的命盘，把他们配成一对，任意两张都可以并排对照。',
+        'back': '回来的时候',
+        'back_note': '没有密码。在 {host} 选择“登录”，输入这个地址：我们会给你发一个'
+        '验证码，只能使用一次，{minutes} 分钟内有效。',
+        'footer': '这封邮件发往 {email}，因为有人用它创建了 Eightchord 账户。没有想到'
+        '会收到它？请登录，打开“账户”，选择“删除账户”。',
+        'method': '方法',
+        'terms': '条款',
+        'privacy': '隐私政策',
+    },
 }
 
 # The website, whose pages cover the app as well; the app links them too.
@@ -234,22 +289,31 @@ MARK: Final = (_PACKAGE / 'static' / 'email-mark.png').read_bytes()
 # The five phases, in the order each gives rise to the next: wood, fire, earth, metal
 # and water, in the app's colours (style.css, --wood-bg and the rest).
 PHASES: Final = ('#7A9E72', '#C4857A', '#BBA862', '#C8C2B8', '#7A8FA0')
-# The app's faces where the reader has them, then the nearest that mail clients do.
+# The app's faces where the reader has them, then the nearest that mail clients do,
+# and for Chinese the systems' own Simplified Chinese faces after them.
 _SERIF: Final = Markup(
-    "'Cormorant Garamond', 'Hoefler Text', Garamond, Baskerville, Georgia, serif"
+    "'Cormorant Garamond', 'Hoefler Text', Garamond, Baskerville, Georgia, "
+    "'Songti SC', 'Noto Serif SC', SimSun, serif"
 )
 _SANS: Final = Markup(
     "Manrope, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, "
-    'sans-serif'
+    "'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif"
 )
+# Each language's full stop and colon, and its code for the page's lang.
+_STOP: Final[dict[Language, str]] = {'en': '.', 'fi': '.', 'zh': '。'}
+_COLON: Final[dict[Language, str]] = {'en': ': ', 'fi': ': ', 'zh': '：'}
+_PAGE_LANG: Final[dict[Language, str]] = {'en': 'en', 'fi': 'fi', 'zh': 'zh-Hans'}
 
 
-def _welcome_text(words: WelcomeWords, origin: str, back: str, footer: str) -> str:
+def _welcome_text(
+    language: Language, words: WelcomeWords, origin: str, back: str, footer: str
+) -> str:
+    colon = _COLON[language]
     return (
         f'{words["title"]}\n'
-        f'{words["eyebrow"]}.\n\n'
+        f'{words["eyebrow"]}{_STOP[language]}\n\n'
         f'{words["lead"]}\n\n'
-        f'{words["button"]}: {origin}/\n\n\n'
+        f'{words["button"]}{colon}{origin}/\n\n\n'
         f'{words["yours"]}\n\n'
         f'{words["chart"]}\n{words["chart_note"]}\n\n'
         f'{words["day"]}\n{words["day_note"]}\n\n'
@@ -257,9 +321,9 @@ def _welcome_text(words: WelcomeWords, origin: str, back: str, footer: str) -> s
         f'{words["back"]}\n{back}\n\n'
         '—\n'
         f'{footer}\n\n'
-        f'{words["method"]}: {SITE}/method/\n'
-        f'{words["terms"]}: {SITE}/terms/\n'
-        f'{words["privacy"]}: {SITE}/privacy/\n'
+        f'{words["method"]}{colon}{SITE}/method/\n'
+        f'{words["terms"]}{colon}{SITE}/terms/\n'
+        f'{words["privacy"]}{colon}{SITE}/privacy/\n'
     )
 
 
@@ -272,10 +336,10 @@ def render_welcome(
     back = words['back_note'].format(host=urlsplit(origin).netloc, minutes=_MINUTES)
     footer = words['footer'].format(email=email)
     message = _addressed(sender, email, words['subject'])
-    message.set_content(_welcome_text(words, origin, back, footer))
+    message.set_content(_welcome_text(language, words, origin, back, footer))
     mark = make_msgid(domain=_sender_domain(sender))
     page = _WELCOME_PAGE.render(
-        lang=language,
+        lang=_PAGE_LANG[language],
         words=words,
         origin=origin,
         back_note=back,

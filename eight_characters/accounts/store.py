@@ -37,6 +37,7 @@ from eight_characters.accounts.billing_schema import (
     BILLING_SCHEMA_VERSION,
 )
 from eight_characters.accounts.billing_storage import (
+    LayoutUpgrade,
     read_billing,
     require_billing_layout,
     restore_billing,
@@ -164,8 +165,29 @@ LEGACY_MIGRATIONS: Final[tuple[tuple[str, ...], ...]] = (
         """,
     ),
 )
-MIGRATIONS: Final[tuple[tuple[str, ...], ...]] = (*LEGACY_MIGRATIONS, BILLING_SCHEMA_5)
+# 6: Chinese, with Finnish kept but no longer offered (records.OFFERED_LANGUAGES). Its
+# statements are code (_accept_chinese, _move_finnish_accounts), as schema 5's checks
+# are: none is a statement on its own.
+LANGUAGE_SCHEMA_VERSION: Final = 6
+MIGRATIONS: Final[tuple[tuple[str, ...], ...]] = (
+    *LEGACY_MIGRATIONS,
+    BILLING_SCHEMA_5,
+    (),
+)
 SCHEMA_VERSION: Final = len(MIGRATIONS)
+# The language checks schema 6 widens, as the schema keeps them, and what each becomes.
+_LANGUAGE_CHECKS: Final = (
+    (
+        'users',
+        "CHECK (language IN ('fi', 'en'))",
+        "CHECK (language IN ('fi', 'en', 'zh'))",
+    ),
+    (
+        'sign_in_codes',
+        "CHECK (new_language IN ('fi', 'en'))",
+        "CHECK (new_language IN ('fi', 'en', 'zh'))",
+    ),
+)
 # SQLite's own field for telling an application's files from others ('E8CH').
 APPLICATION_ID: Final = 0x45384348
 BUSY_TIMEOUT_SECONDS: Final = 5.0
@@ -392,7 +414,68 @@ def _application_id(connection: sqlite3.Connection) -> int:
     return value
 
 
-def _migrate(connection: sqlite3.Connection) -> None:
+def _accept_chinese(connection: sqlite3.Connection) -> None:
+    """Widens the account and sign-in code language checks to take 'zh'.
+
+    SQLite keeps a table's CHECK only in the table's schema text, and a check that
+    allows more changes nothing stored. So the text is edited in place, by SQLite's
+    procedure for schema changes that leave a table's content as it is
+    (https://sqlite.org/lang_altertable.html#otheralter), instead of rebuilding
+    `users`, which sessions, settings and billing rows refer to. Runs inside the
+    migration's transaction; anything unexpected raises, and the transaction is
+    rolled back.
+    """
+    (version,) = connection.execute('PRAGMA schema_version').fetchone()
+    if not isinstance(version, int):
+        raise StoreError('The database reports no schema counter.')
+    connection.execute('PRAGMA writable_schema = ON')
+    try:
+        for table, old, new in _LANGUAGE_CHECKS:
+            edited = connection.execute(
+                'UPDATE sqlite_schema SET sql = replace(sql, ?, ?) '
+                "WHERE type = 'table' AND name = ? AND instr(sql, ?) > 0",
+                (old, new, table, old),
+            )
+            if edited.rowcount != 1:
+                raise StoreError(f'The {table} table has no language check to widen.')
+        # Every connection reads the schema again.
+        connection.execute(f'PRAGMA schema_version = {version + 1}')
+    finally:
+        connection.execute('PRAGMA writable_schema = OFF')
+    if connection.execute('PRAGMA integrity_check').fetchall() != [('ok',)]:
+        raise StoreError('The database fails its integrity check after schema 6.')
+
+
+def _move_finnish_accounts(connection: sqlite3.Connection, now: datetime) -> None:
+    """Moves every Finnish account to English, each change logged for the backup as
+    any change to an account is; a code that would create a Finnish account creates
+    an English one."""
+    rows = connection.execute(
+        "SELECT id, updated_at FROM users WHERE language = 'fi' ORDER BY id"
+    ).fetchall()
+    for user_id, updated_at in rows:
+        if not isinstance(user_id, str) or not isinstance(updated_at, str):
+            raise StoreError('A Finnish account row is not an account.')
+        # As every change does, it moves updated_at past the last (_update_user).
+        after = timestamp(parse_timestamp(updated_at) + timedelta(seconds=1))
+        connection.execute(
+            "UPDATE users SET language = 'en', updated_at = ? WHERE id = ?",
+            (max(timestamp(now), after), user_id),
+        )
+        log_record_change(connection, 'user', user_id, user_path(user_id))
+    connection.execute(
+        "UPDATE sign_in_codes SET new_language = 'en' WHERE new_language = 'fi'"
+    )
+
+
+def _layout_upgrades(version: int) -> tuple[LayoutUpgrade, ...]:
+    """The schema changes a database at `version` has had since schema 5."""
+    return (_accept_chinese,) if version >= LANGUAGE_SCHEMA_VERSION else ()
+
+
+def _migrate(
+    connection: sqlite3.Connection, clock: Callable[[], datetime] = _utc_now
+) -> None:
     """Runs the migrations the database lacks, each in its own transaction.
 
     The version is read under the write lock, so a second process opening the same
@@ -414,6 +497,12 @@ def _migrate(connection: sqlite3.Connection) -> None:
                         "INSERT INTO billing_runtime(id,epoch,ready,reason,checked_at) VALUES(1,?,0,'unverified',NULL)",
                         (secrets.token_hex(32),),
                     )
+                if version + 1 == LANGUAGE_SCHEMA_VERSION:
+                    _accept_chinese(connection)
+                    _move_finnish_accounts(connection, clock())
+                    require_billing_layout(
+                        connection, LEGACY_MIGRATIONS, _layout_upgrades(version + 1)
+                    )
                 connection.execute(f'PRAGMA user_version = {version + 1}')
         except BaseException:
             connection.execute('ROLLBACK')
@@ -428,9 +517,11 @@ def check_database_version(connection: sqlite3.Connection) -> int:
     if version > SCHEMA_VERSION:
         if version != BILLING_SCHEMA_VERSION:
             raise StoreError(f'The database has unknown schema {version}.')
-    if version == BILLING_SCHEMA_VERSION:
+    if version >= BILLING_SCHEMA_VERSION:
         try:
-            require_billing_layout(connection, LEGACY_MIGRATIONS)
+            require_billing_layout(
+                connection, LEGACY_MIGRATIONS, _layout_upgrades(version)
+            )
         except RecordError as exc:
             raise StoreError(str(exc)) from exc
     return version
@@ -636,7 +727,7 @@ class AccountStore:
             if version == 0 or _application_id(connection) != APPLICATION_ID:
                 raise StoreError(f'{path} is not an account database.')
             check_database_version(connection)
-            _migrate(connection)
+            _migrate(connection, clock)
         opened = cls(
             path,
             clock=clock,
@@ -725,7 +816,7 @@ class AccountStore:
         try:
             with account_connection(partial) as connection:
                 connection.execute(f'PRAGMA application_id = {APPLICATION_ID}')
-                _migrate(connection)
+                _migrate(connection, clock)
                 connection.execute('BEGIN IMMEDIATE')
                 try:
                     if (
@@ -755,7 +846,11 @@ class AccountStore:
                             "INSERT INTO sqlite_sequence (name,seq) VALUES ('changes',?)",
                             (sequence,),
                         )
-                        require_billing_layout(connection, LEGACY_MIGRATIONS)
+                        require_billing_layout(
+                            connection,
+                            LEGACY_MIGRATIONS,
+                            _layout_upgrades(_user_version(connection)),
+                        )
                         read_billing(connection, [user for user, _ in accounts])
                 except BaseException:
                     connection.execute('ROLLBACK')
@@ -1596,7 +1691,7 @@ class AccountStore:
                 raise StoreError(
                     'The change-log sequence is below its backup high-water.'
                 )
-            future = _user_version(connection) == BILLING_SCHEMA_VERSION
+            future = _user_version(connection) >= BILLING_SCHEMA_VERSION
             financial = (
                 {r.id: r for r in billing_records_in(connection)} if future else {}
             )
