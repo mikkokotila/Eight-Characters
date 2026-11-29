@@ -1264,12 +1264,10 @@ def _listed(accounts: Accounts, key: str) -> User:
 
 @admin_router.get('/accounts')
 def list_accounts(admin: AdminDependency, accounts: AccountsDependency) -> AdminView:
-    """Every account, the newest first."""
-    listed = sorted(
-        accounts.store.users(),
-        key=lambda user: (user.created_at, user.email),
-        reverse=True,
-    )
+    """Every account, the newest first; those made in the same second by address."""
+    by_address = sorted(accounts.store.users(), key=lambda user: user.email)
+    # A stable sort: the same moment keeps the address order.
+    listed = sorted(by_address, key=lambda user: user.created_at, reverse=True)
     return {
         'key': account_key(admin),
         'accounts': [admin_account_view(accounts, user) for user in listed],

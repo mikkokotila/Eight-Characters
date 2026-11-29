@@ -57,6 +57,8 @@
     const exportButton = part('account-export');
     const signOutButton = part('account-sign-out');
     const signOutEverywhereButton = part('account-sign-out-everywhere');
+    // For the site's admins alone: their account says so (`admin`).
+    const adminButton = part('account-admin');
     const deleteOpen = part('account-delete-open');
     const deleteForm = part('account-delete');
     const deleteEmail = part('account-delete-email');
@@ -71,7 +73,8 @@
       if (value === null || typeof value !== 'object' || typeof value.email !== 'string'
         || !LANGUAGES.includes(value.language) || typeof value.plan !== 'string'
         || typeof value.updated_at !== 'string' || !CHANGED.test(value.updated_at)
-        || typeof value.key !== 'string' || !KEY.test(value.key)) {
+        || typeof value.key !== 'string' || !KEY.test(value.key)
+        || typeof value.admin !== 'boolean') {
         throw new Error(`Not an account: ${JSON.stringify(value)}`);
       }
       return value;
@@ -157,6 +160,7 @@
       modeSwitch.textContent = t(mode === 'create' ? 'account_have_one' : 'account_need_one');
       sent.textContent = asked === null ? ''
         : t(asked.purpose === 'create' ? 'account_code_sent' : 'account_code_sent_if', { email: asked.email });
+      adminButton.hidden = account === null || !account.admin;
       if (account) {
         who.textContent = t('account_signed_in_as', { email: account.email });
         plan.textContent = t('account_plan', { plan: t(`plan_${account.plan}`) });

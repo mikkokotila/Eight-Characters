@@ -533,6 +533,51 @@
   </div>
 </div>
 
+<!-- ═══════════════════════════════════════════════════
+     VIEW 6 — ADMIN (hidden initially)
+     ═══════════════════════════════════════════════════ -->
+<!-- The site's admins' own page (admin.js), at #admin: Add an account, which sends the
+     new account its welcome email, and every account, the newest first. Its Account
+     opens the account's window, as every page's does. -->
+<div id="admin-view" class="settings-container admin-view hidden">
+  <header class="compare-bar settings-bar">
+    <h1 class="compare-title" data-i18n="admin_title">Ylläpito</h1>
+    <div class="compare-tools">
+      <button type="button" id="admin-account" class="bar-action" data-i18n="account_title">Tili</button>
+      <button type="button" id="admin-close" class="bar-action" data-i18n="settings_close">Sulje</button>
+    </div>
+  </header>
+  <div class="settings-body">
+    <p id="admin-status" class="settings-status hidden" role="status"></p>
+    <section id="admin-add" class="settings-section" aria-labelledby="admin-add-title">
+      <h2 id="admin-add-title" class="settings-heading" data-i18n="admin_add">Lisää tili</h2>
+      <p class="settings-note" data-i18n="admin_add_note"></p>
+      <form id="admin-add-form" class="dialog-form admin-add-form hidden" novalidate>
+        <div class="account-field">
+          <label for="admin-email" data-i18n="account_email">Sähköposti</label>
+          <input type="email" id="admin-email" name="email" autocomplete="off" spellcheck="false" aria-describedby="admin-email-status" required>
+          <p id="admin-email-status" class="field-status" aria-live="polite"></p>
+        </div>
+        <!-- The account's language, for the app and its emails: chosen, never preset. -->
+        <fieldset id="admin-language" class="account-field account-languages" aria-describedby="admin-language-status">
+          <legend data-i18n="account_language">Tilin kieli</legend>
+          <div class="account-language-options">
+            <label lang="fi"><input type="radio" name="admin-language" value="fi"> Suomi</label>
+            <label lang="en"><input type="radio" name="admin-language" value="en"> English</label>
+          </div>
+          <p id="admin-language-status" class="field-status" aria-live="polite"></p>
+        </fieldset>
+        <button type="submit" id="admin-add-send" class="submit-btn" data-i18n="admin_add_send">Lisää ja lähetä tervetuloviesti</button>
+      </form>
+    </section>
+    <section id="admin-accounts" class="settings-section" aria-labelledby="admin-accounts-title">
+      <h2 id="admin-accounts-title" class="settings-heading" data-i18n="admin_accounts">Tilit</h2>
+      <p id="admin-count" class="settings-note" tabindex="-1"></p>
+      <ul id="admin-list" class="saved-list admin-list"></ul>
+    </section>
+  </div>
+</div>
+
 <!-- The keys (? while a chart or the day has focus), and the commands (⌘K or Ctrl+K): at
      the page's level, so that they show over whichever view is shown. -->
 <dialog id="keys-dialog" class="chart-dialog" aria-labelledby="keys-dialog-title">
@@ -741,6 +786,8 @@
       <button type="button" id="account-billing-open" class="bar-action" hidden aria-expanded="false" aria-controls="account-billing" data-i18n="billing_open">Plan</button>
       <button type="button" id="account-charts" class="bar-action" data-i18n="library_title">Tallennetut kartat</button>
       <button type="button" id="account-settings" class="bar-action" data-i18n="settings_open">Asetukset</button>
+      <!-- For the site's admins alone (account.js shows it). -->
+      <button type="button" id="account-admin" class="bar-action" hidden data-i18n="admin_open">Ylläpito</button>
       <button type="button" id="account-export" class="bar-action" data-i18n="account_export">Lataa tietoni</button>
       <button type="button" id="account-sign-out" class="bar-action" data-i18n="account_sign_out">Kirjaudu ulos</button>
       <button type="button" id="account-sign-out-everywhere" class="bar-action" data-i18n="account_sign_out_everywhere">Kirjaudu ulos kaikilta laitteilta</button>
@@ -810,6 +857,7 @@
 <script src="/static/first.js?v={{ app_version }}"></script>
 <script src="/static/library.js?v={{ app_version }}"></script>
 <script src="/static/settings.js?v={{ app_version }}"></script>
+<script src="/static/admin.js?v={{ app_version }}"></script>
 <script src="/static/app.js?v={{ app_version }}"></script>
 </body>
 </html>

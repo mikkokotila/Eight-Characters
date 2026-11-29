@@ -33,8 +33,8 @@ PROFILES = ('desktop', 'mobile')
 # these areas adds no suite: the full suite covers it.
 AREAS: tuple[tuple[str, tuple[str, ...]], ...] = (
     (
-        r'eight_characters/(static/account(-billing)?\.js|accounts/.+)',
-        ('account', 'account-sessions', 'account-billing', 'settings'),
+        r'eight_characters/(static/(account(-billing)?|admin)\.js|accounts/.+)',
+        ('account', 'account-sessions', 'account-billing', 'settings', 'admin'),
     ),
     (r'eight_characters/static/compare\.js', ('compare',)),
     (r'eight_characters/(static/first\.js|first_chart\.py)', ('first',)),

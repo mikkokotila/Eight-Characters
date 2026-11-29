@@ -669,10 +669,20 @@ class TestAdmin(AccountApiTestCase):
         self.assertEqual(self.sign_in().status_code, 200)
         self.clock.advance(60)
         self.assertEqual(self.add(language='fi').status_code, 201)
-        listed = self.listed()
+        # Made in the same second: by address.
+        self.assertEqual(self.add('bee@example.com').status_code, 201)
+        self.assertEqual(self.add('zed@example.com').status_code, 201)
+        same_second = ('bee@example.com', 'zed@example.com')
+        listed = [entry for entry in self.listed() if entry['email'] not in same_second]
         self.assertEqual(
-            [entry['email'] for entry in listed],
-            ['friend@example.com', 'reader@example.com', ADMIN_EMAIL],
+            [entry['email'] for entry in self.listed()],
+            [
+                'bee@example.com',
+                'friend@example.com',
+                'zed@example.com',
+                'reader@example.com',
+                ADMIN_EMAIL,
+            ],
         )
         self.assertEqual(
             listed[0],
