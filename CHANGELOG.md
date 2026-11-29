@@ -1,5 +1,70 @@
 # Changelog
 
+## 0.82.0
+
+### Changed
+- **A final polish pass for cohesion, coherence and completeness**, after two reviews of
+  every view but Evolution and Finnish at every width from 320 to 1920px, in light and
+  dark, in Chromium and Safari, by keyboard, in print, and with slow and failing requests:
+  - **In your chart, on Today, by the pillar of the day it comes from.** The day's
+    relationships stand open under "Day · 6"; the month's, the year's and the luck
+    pillar's, which change seldom, are folded, each a line with its count; each stays as
+    left while the page is open, and prints open. The page is much shorter to read daily.
+  - **The partner's day is the partner's**: its birth heads the page, the library's button
+    names the partner and Chart opens the partner's chart; the notice repeating it is gone.
+  - **One name for each thing.** The Day Master by its character (Day Master · 己 Ji — Yin
+    Earth); hidden stems by character and pinyin, then element (庚 Geng · Yang Metal); a
+    relationship kind first, then its members by character, pinyin and place, on the
+    chart's list, the luck page and the life grid as on Today; a place as name ·
+    coordinates · time zone; "in Helsinki" throughout.
+  - **The comparison names its charts**: each saved chart's name over it and on its switch.
+  - **The form opened from a chart has Close**, back to that chart; Account and Sign in on
+    the start page wear their icon, as on every bar.
+  - **Saved charts**: each chart is one card, its couples and buttons inside it.
+  - **The life grid** carries a key to its kinds' lines (the phone's only key to them), its
+    marks name their characters (申寅 Shen-Yin), a new role is a tag on its phase's name
+    line, and each phase's words stand beside its tile.
+  - **Marriage and the day's page** draw each pull with its band's mark; a canon line that
+    relationships share is said once in every list.
+  - **The day's pillars at noon** show their hover and, while their page is open, the
+    outline a chart's pillar shows; the couple's section no longer draws the day's pillar a
+    third time.
+  - **A card stands as tall turned as not**: Ten Gods no longer moves the page.
+  - **Rows step or open by their chevron at their end**: a role's and a relationship's
+    point on, after their words.
+  - The month's tooltip names it as its page does; the relationships' count reads as part
+    of their name (Relationships · 1); running text leaves no word alone on its last line;
+    a tooltip shows for focus a key moved, not for a window's opening.
+
+### Fixed
+- **The Zi-hour choice** (births 23:00–01:00) was the browser's plain grey buttons, the
+  chosen one looking as the other: it is a switch as every other, its words in words, its
+  clock and hour in icons.
+- **At 768px the luck view scrolled sideways**: the life grid's Luck column now gives each
+  phase its name and start year where the role has no room, as a phone does.
+- **The day's page** no longer scrolls sideways: its parts' table fits the panel, each
+  part's element under its name, its numbers to the right.
+- **Hours on a phone or tablet**: a call's mark no longer parts from its word, nor a time
+  from itself.
+- **A failed request speaks in the page's words**: never "Failed to fetch" or "Internal
+  Server Error"; a refusal keeps the API's reason. Settings offers Try again as the day
+  does, both in the framed notice, in the error's ink.
+- **Waiting**: the first chart waits on the form ("Creating chart…"), as the whole chart
+  does, never on an empty page; the day says it is still being read.
+- **A side day's mark** touched its word ("—Mixed"): it is sized as its words are, never
+  scaled.
+- **On a tablet** the bar left the menu and the account alone at the start of a line; on a
+  phone the form's fields stood at three widths, and the clock offset could part ("1 h /
+  17 min"); a chosen pillar's chevron sat on its outline; Safari drew an empty date's
+  slashes darker than its digits.
+
+### API
+- Each hidden stem in `/api/four_pillars` carries its `pinyin`.
+
+### Tests
+- Browser suites read the new names, groups and words; the standard suite holds them.
+- Version bumped to `0.82.0`; the regression fixture changes only in `engine.version`.
+
 ## 0.81.1
 
 ### Fixed
