@@ -34,4 +34,5 @@ jobs:
             tests.test_luck_pillars \
             tests.test_pillar_changes \
             tests.test_life_stages \
-            tests.test_canon
+            tests.test_canon \
+            tests.test_chinese_books
