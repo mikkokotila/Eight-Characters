@@ -991,6 +991,7 @@ document.addEventListener('DOMContentLoaded', () => {
     currentLanguage = i18n.setLanguage(lang);
     applyLanguage();
     settingsPage.redraw();
+    adminPage.redraw();
     today.setLanguage(currentLanguage);
     if (shown !== null && !chartView.classList.contains('hidden') && !pending
       && chartView.getAttribute('aria-busy') !== 'true' && shown.request.lang !== currentLanguage) {
@@ -1030,6 +1031,10 @@ document.addEventListener('DOMContentLoaded', () => {
       } else if (!settingsView.classList.contains('hidden')) {
         settingsPage.show(requiredTranslation('account_taken'));
       }
+      // The Admin page lists the accounts again, for this one: the server says whether
+      // it may.
+      adminPage.forget();
+      if (!adminView.classList.contains('hidden')) adminPage.show();
       today.renew();
       if (shown !== null && !chartView.classList.contains('hidden')) nameChart();
       // A landing on your chart under way lands on this account's, and the start page's
@@ -1052,6 +1057,8 @@ document.addEventListener('DOMContentLoaded', () => {
       compare.hide();
       settingsPage.forget();
       settingsPage.hide();
+      adminPage.forget();
+      adminPage.hide();
       library.forget();
       today.forget();
       askForChart();
@@ -2079,6 +2086,34 @@ document.addEventListener('DOMContentLoaded', () => {
     openSettings(CHARTS_ROUTE);
   });
 
+  // The site's admins' own page (admin.js), at #admin, from the account's window: every
+  // account, and adding one, which sends it the welcome email. Close goes back to the
+  // page it was opened from, or to the form.
+  const ADMIN_ROUTE = '#admin';
+  const adminView = document.getElementById('admin-view');
+  const accountAdminBtn = document.getElementById('account-admin');
+  if (!adminView || !accountAdminBtn) throw new Error('Admin is incomplete.');
+  let adminReturn = null;
+  const adminPage = window.EC_ADMIN.create({
+    view: adminView,
+    translate: requiredTranslation,
+    escape: esc,
+    format: { date: formatDate, line: formatLine },
+    account,
+    onClose: () => {
+      const back = adminReturn;
+      adminReturn = null;
+      history.pushState(null, '', back ?? formAddress());
+      followAddress();
+    },
+  });
+  accountAdminBtn.addEventListener('click', () => {
+    accountDialog.close();
+    if (location.hash !== ADMIN_ROUTE) adminReturn = `${formAddress()}${location.hash}`;
+    history.pushState(null, '', `${formAddress()}${ADMIN_ROUTE}`);
+    followAddress();
+  });
+
   // Today: the chart's day (today.js), at #today? with the chart's link parts, the day
   // (day), whose day (who=partner), the partner in view (partner, a saved chart's id)
   // and the open topic. Chart · Today in the chart's bar
@@ -2681,6 +2716,7 @@ document.addEventListener('DOMContentLoaded', () => {
     setFormError('');
     compare.hide();
     settingsPage.hide();
+    adminPage.hide();
     today.hide();
     first.hide();
     if (location.hash === '#plan') {
@@ -2782,6 +2818,29 @@ document.addEventListener('DOMContentLoaded', () => {
         history.replaceState(null, '', `${formAddress()}${window.EC_TODAY.address(next)}`);
       }
       today.show(next);
+      return;
+    }
+    if (location.hash === ADMIN_ROUTE) {
+      // The Admin page is an account's too: a session that ended since the page was
+      // served asks for a sign-in first. The server decides who may see it.
+      askForChart();
+      leaveChart();
+      inputView.classList.add('hidden');
+      document.title = requiredTranslation('admin_page_title');
+      try {
+        const holds = await account.stillSignedIn(() => arrival === arrivals);
+        if (arrival !== arrivals) return;
+        if (!holds) await account.signIn();
+      } catch (err) {
+        if (arrival !== arrivals) return;
+        console.error(err);
+        inputView.classList.remove('hidden');
+        setFormError(err.message);
+        addressForm('replaceState');
+        return;
+      }
+      if (arrival !== arrivals) return;
+      await adminPage.show();
       return;
     }
     if (Object.hasOwn(PARTS, location.hash)) {

@@ -106,6 +106,8 @@ def all_object_contents(repository: Path) -> bytes:
 # ── The account API ──
 
 TEST_ORIGIN = 'https://testserver'
+# The site's admin in the tests' account setups: its account opens the Admin page.
+ADMIN_EMAIL = 'admin@example.com'
 TEST_SECRET = 'a test secret that is at least 32 bytes long'
 
 
@@ -140,6 +142,7 @@ def account_environment(directory: Path, **changes: str) -> dict[str, str]:
         'EC_CODE_REQUESTS_PER_HOUR_PER_ADDRESS': '5',
         'EC_CODE_REQUESTS_PER_HOUR_PER_CLIENT': '20',
         'EC_CHART_REQUESTS_PER_HOUR_PER_CLIENT': '30',
+        'EC_ADMIN_EMAILS': ADMIN_EMAIL,
     }
     env.update(changes)
     return env

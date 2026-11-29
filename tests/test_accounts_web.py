@@ -5,6 +5,7 @@ import sqlite3
 import tempfile
 import unittest
 from datetime import timedelta
+from email.message import EmailMessage
 from http.cookies import SimpleCookie
 from pathlib import Path
 from typing import Any
@@ -12,7 +13,7 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from eight_characters.accounts.mail import MailError
+from eight_characters.accounts.mail import WELCOME, DirectoryTransport, MailError
 from eight_characters.accounts.person_check import PersonCheckUnavailable
 from eight_characters.accounts.store import AccountStore, StoreError, UnknownUser
 from eight_characters.accounts.web import (
@@ -24,6 +25,7 @@ from eight_characters.accounts.web import (
 )
 from eight_characters.main import app
 from tests.accounts_support import (
+    ADMIN_EMAIL,
     TEST_ORIGIN,
     Clock,
     FakePersonCheck,
@@ -58,6 +60,16 @@ class TestConfig(unittest.TestCase):
         self.assertEqual(config.chart_requests_per_client, 30)
         self.assertIsNone(config.client_ip_header)
         self.assertIsNone(config.proxy_secret)
+        self.assertEqual(config.admins, frozenset({ADMIN_EMAIL}))
+
+    def test_admins_are_addresses_as_accounts_are_keyed(self) -> None:
+        env = account_environment(
+            self.directory, EC_ADMIN_EMAILS=' Owner@Example.com,helper@example.com '
+        )
+        self.assertEqual(
+            load_config(env).admins,
+            frozenset({'owner@example.com', 'helper@example.com'}),
+        )
 
     def test_a_trusted_proxy(self) -> None:
         env = account_environment(self.directory, EC_PROXY_SECRET=PROXY_SECRET)
@@ -90,9 +102,10 @@ class TestConfig(unittest.TestCase):
     def test_missing_settings_are_named_together(self) -> None:
         env = account_environment(self.directory)
         del env['EC_SECRET_KEY'], env['EC_TURNSTILE_SECRET']
-        del env['EC_CHART_REQUESTS_PER_HOUR_PER_CLIENT']
+        del env['EC_CHART_REQUESTS_PER_HOUR_PER_CLIENT'], env['EC_ADMIN_EMAILS']
         with self.assertRaises(ConfigError) as caught:
             load_config(env)
+        self.assertIn('EC_ADMIN_EMAILS', str(caught.exception))
         self.assertIn('EC_SECRET_KEY', str(caught.exception))
         self.assertIn('EC_TURNSTILE_SECRET', str(caught.exception))
         self.assertIn('EC_CHART_REQUESTS_PER_HOUR_PER_CLIENT', str(caught.exception))
@@ -117,6 +130,9 @@ class TestConfig(unittest.TestCase):
             ('EC_CHART_REQUESTS_PER_HOUR_PER_CLIENT', '0'),
             ('EC_PROXY_SECRET', 'too short'),
             ('EC_PROXY_SECRET', ''),
+            ('EC_ADMIN_EMAILS', 'owner'),
+            ('EC_ADMIN_EMAILS', 'owner@example.com,'),
+            ('EC_ADMIN_EMAILS', 'owner@example.com helper@example.com'),
         ):
             with self.subTest(name=name, value=value), self.assertRaises(ConfigError):
                 load_config(account_environment(self.directory, **{name: value}))
@@ -305,6 +321,7 @@ class TestSigningIn(AccountApiTestCase):
         user = self.accounts.store.user_by_email('reader@example.com')
         assert user is not None
         expected['key'] = hashlib.sha256(user.id.encode()).hexdigest()
+        expected['admin'] = False
         self.assertEqual(reply.json(), expected)
         cookie = SimpleCookie(reply.headers['set-cookie'])['__Host-ec_session']
         self.assertEqual(cookie['path'], '/')
@@ -316,6 +333,47 @@ class TestSigningIn(AccountApiTestCase):
         self.assertEqual(cookie['samesite'].lower(), 'lax')
         account = self.client.get('/api/account').json()
         self.assertEqual(account['email'], 'reader@example.com')
+
+    def test_a_new_account_is_welcomed_once(self) -> None:
+        self.assertEqual(self.sign_in().status_code, 200)
+        subjects = [
+            mail['Subject'] for mail in mails_to(self.directory, 'reader@example.com')
+        ]
+        # The code, then the welcome, in the account's language.
+        self.assertEqual(len(subjects), 2)
+        self.assertEqual(subjects[1], 'Tervetuloa Eightchordiin')
+        # Signing in again, here or elsewhere, welcomes no one.
+        self.client.delete('/api/account/session')
+        self.assertEqual(self.sign_in(purpose='sign_in').status_code, 200)
+        self.assertEqual(self.sign_in(self.new_client()).status_code, 200)
+        welcomes = [
+            mail
+            for mail in mails_to(self.directory, 'reader@example.com')
+            if mail['Subject'] == 'Tervetuloa Eightchordiin'
+        ]
+        self.assertEqual(len(welcomes), 1)
+
+    def test_a_welcome_that_cannot_be_sent_leaves_the_sign_in_standing(self) -> None:
+        folder = DirectoryTransport(self.directory / 'mail')
+
+        class NoWelcome:
+            def send(self, message: EmailMessage) -> None:
+                if message['Subject'] == 'Tervetuloa Eightchordiin':
+                    raise MailError('down')
+                folder.send(message)
+
+        self.accounts = Accounts.open(
+            self.accounts.config,
+            mailer=NoWelcome(),
+            person_check=self.person,
+            clock=self.clock,
+        )
+        with self.assertLogs('eight_characters.accounts.web', 'ERROR') as logged:
+            reply = self.sign_in()
+        self.assertEqual(reply.status_code, 200)
+        self.assertIn('welcome email could not be sent: down', logged.output[0])
+        self.assertNotIn('reader@example.com', logged.output[0])
+        self.assertEqual(self.client.get('/api/account').status_code, 200)
 
     def test_a_wrong_code_is_refused(self) -> None:
         self.ask()
@@ -541,6 +599,237 @@ class TestTheAccount(AccountApiTestCase):
         self.assertEqual(anonymous.status_code, 401)
         signed_in = self.client.post('/api/hidden_stems', json=pillars)
         self.assertEqual(signed_in.status_code, 200)
+
+
+class TestAdmin(AccountApiTestCase):
+    """The Admin page's requests: the site's admins list, add and remove accounts."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.admin = self.new_client()
+        self.assertEqual(self.sign_in(self.admin, ADMIN_EMAIL).status_code, 200)
+        self.admin_key = self.key_of(ADMIN_EMAIL)
+
+    def key_of(self, email: str) -> str:
+        user = self.accounts.store.user_by_email(email)
+        assert user is not None
+        return account_key(user)
+
+    def add(
+        self,
+        email: str = 'friend@example.com',
+        language: str = 'en',
+        client: TestClient | None = None,
+    ) -> Any:
+        body = {'key': self.admin_key, 'email': email, 'language': language}
+        return (client or self.admin).post('/api/admin/accounts', json=body)
+
+    def act(
+        self,
+        method: str,
+        path: str,
+        account: str,
+        client: TestClient | None = None,
+        **headers: str,
+    ) -> Any:
+        body = {'key': self.admin_key, 'account': account}
+        return (client or self.admin).request(method, path, json=body, headers=headers)
+
+    def listed(self) -> list[dict[str, Any]]:
+        reply = self.admin.get('/api/admin/accounts')
+        self.assertEqual(reply.status_code, 200)
+        self.assertEqual(reply.headers['cache-control'], 'no-store')
+        self.assertEqual(reply.json()['key'], self.admin_key)
+        accounts: list[dict[str, Any]] = reply.json()['accounts']
+        return accounts
+
+    def welcomes_to(self, email: str) -> list[EmailMessage]:
+        subjects = {words['subject'] for words in WELCOME.values()}
+        return [
+            mail
+            for mail in mails_to(self.directory, email)
+            if mail['Subject'] in subjects
+        ]
+
+    def test_an_account_says_whether_it_is_an_admin(self) -> None:
+        self.assertIs(self.admin.get('/api/account').json()['admin'], True)
+        self.assertEqual(self.sign_in().status_code, 200)
+        self.assertIs(self.client.get('/api/account').json()['admin'], False)
+
+    def test_the_setting_names_the_admins(self) -> None:
+        self.assertEqual(self.sign_in().status_code, 200)
+        self.open_accounts(EC_ADMIN_EMAILS=' Reader@Example.com , other@example.com')
+        self.assertIs(self.client.get('/api/account').json()['admin'], True)
+        self.assertIs(self.admin.get('/api/account').json()['admin'], False)
+        self.assertEqual(self.client.get('/api/admin/accounts').status_code, 200)
+        self.assertEqual(self.admin.get('/api/admin/accounts').status_code, 403)
+
+    def test_every_account_is_listed_the_newest_first(self) -> None:
+        self.clock.advance(60)
+        self.assertEqual(self.sign_in().status_code, 200)
+        self.clock.advance(60)
+        self.assertEqual(self.add(language='fi').status_code, 201)
+        # Made in the same second: by address.
+        self.assertEqual(self.add('bee@example.com').status_code, 201)
+        self.assertEqual(self.add('zed@example.com').status_code, 201)
+        same_second = ('bee@example.com', 'zed@example.com')
+        listed = [entry for entry in self.listed() if entry['email'] not in same_second]
+        self.assertEqual(
+            [entry['email'] for entry in self.listed()],
+            [
+                'bee@example.com',
+                'friend@example.com',
+                'zed@example.com',
+                'reader@example.com',
+                ADMIN_EMAIL,
+            ],
+        )
+        self.assertEqual(
+            listed[0],
+            {
+                'key': self.key_of('friend@example.com'),
+                'email': 'friend@example.com',
+                'language': 'fi',
+                'plan': 'free',
+                'created_at': '2026-10-07T12:02:00Z',
+                'admin': False,
+            },
+        )
+        self.assertEqual([entry['admin'] for entry in listed], [False, False, True])
+
+    def test_an_added_account_is_welcomed_and_can_sign_in(self) -> None:
+        reply = self.add(' Friend@Example.com ', 'fi')
+        self.assertEqual(reply.status_code, 201)
+        self.assertEqual(reply.json()['welcomed'], True)
+        self.assertEqual(reply.json()['account']['email'], 'friend@example.com')
+        user = self.accounts.store.user_by_email('friend@example.com')
+        assert user is not None
+        self.assertEqual((user.language, user.plan), ('fi', 'free'))
+        mails = mails_to(self.directory, 'friend@example.com')
+        self.assertEqual(
+            [mail['Subject'] for mail in mails], ['Tervetuloa Eightchordiin']
+        )
+        # Its person signs in as anyone does, and is welcomed no more.
+        friend = self.new_client()
+        signed = self.sign_in(friend, 'friend@example.com', purpose='sign_in')
+        self.assertEqual(signed.status_code, 200)
+        self.assertEqual(signed.json()['language'], 'fi')
+        self.assertEqual(len(self.welcomes_to('friend@example.com')), 1)
+
+    def test_what_cannot_be_added_is_refused(self) -> None:
+        self.assertEqual(self.sign_in().status_code, 200)
+        before = len(mails_to(self.directory, 'reader@example.com'))
+        taken = self.add('reader@example.com')
+        self.assertEqual(
+            (taken.status_code, taken.json()),
+            (400, {'detail': 'That address has an account already.'}),
+        )
+        malformed = self.add('not an address')
+        self.assertEqual(
+            (malformed.status_code, malformed.json()),
+            (400, {'detail': 'That is not an email address.'}),
+        )
+        self.assertEqual(self.add(language='sv').status_code, 400)
+        self.assertIsNone(self.accounts.store.user_by_email('friend@example.com'))
+        self.assertEqual(len(mails_to(self.directory, 'reader@example.com')), before)
+
+    def test_a_welcome_that_cannot_be_sent_is_said_and_sent_again(self) -> None:
+        folder = DirectoryTransport(self.directory / 'mail')
+
+        class NoWelcome:
+            def send(self, message: EmailMessage) -> None:
+                if message['Subject'] == 'Welcome to Eightchord':
+                    raise MailError('down')
+                folder.send(message)
+
+        config = self.accounts.config
+        self.accounts = Accounts.open(
+            config, mailer=NoWelcome(), person_check=self.person, clock=self.clock
+        )
+        with self.assertLogs('eight_characters.accounts.web', 'ERROR') as logged:
+            reply = self.add()
+        self.assertEqual((reply.status_code, reply.json()['welcomed']), (201, False))
+        self.assertIn('welcome email could not be sent: down', logged.output[0])
+        self.assertIsNotNone(self.accounts.store.user_by_email('friend@example.com'))
+        friend = self.key_of('friend@example.com')
+        with self.assertLogs('eight_characters.accounts.web', 'ERROR'):
+            again = self.act('POST', '/api/admin/accounts/welcome', friend)
+        self.assertEqual(again.status_code, 502)
+        # The mail goes again.
+        self.accounts = Accounts.open(
+            config, person_check=self.person, clock=self.clock
+        )
+        again = self.act('POST', '/api/admin/accounts/welcome', friend)
+        self.assertEqual((again.status_code, again.json()), (200, {'sent': True}))
+        self.assertEqual(len(self.welcomes_to('friend@example.com')), 1)
+
+    def test_any_account_is_welcomed_again(self) -> None:
+        self.assertEqual(self.sign_in().status_code, 200)
+        reader = self.key_of('reader@example.com')
+        reply = self.act('POST', '/api/admin/accounts/welcome', reader)
+        self.assertEqual((reply.status_code, reply.json()), (200, {'sent': True}))
+        self.assertEqual(len(self.welcomes_to('reader@example.com')), 2)
+
+    def test_a_removed_account_ends_everywhere(self) -> None:
+        self.assertEqual(self.sign_in().status_code, 200)
+        reader = self.key_of('reader@example.com')
+        reply = self.act('DELETE', '/api/admin/accounts', reader)
+        self.assertEqual(reply.status_code, 204)
+        self.assertIsNone(self.accounts.store.user_by_email('reader@example.com'))
+        # Its sessions went with it; the admin's stays.
+        self.assertEqual(self.client.get('/api/account').status_code, 401)
+        self.assertEqual(self.admin.get('/api/account').status_code, 200)
+        self.assertNotIn('reader@example.com', [a['email'] for a in self.listed()])
+        again = self.act('DELETE', '/api/admin/accounts', reader)
+        self.assertEqual(again.status_code, 404)
+
+    def test_an_admins_account_is_not_removed_here(self) -> None:
+        reply = self.act('DELETE', '/api/admin/accounts', self.admin_key)
+        self.assertEqual(
+            (reply.status_code, reply.json()),
+            (400, {'detail': 'An admin’s account is not removed here.'}),
+        )
+        self.assertIsNotNone(self.accounts.store.user_by_email(ADMIN_EMAIL))
+
+    def test_an_account_is_named_by_its_key(self) -> None:
+        for path, method in (
+            ('/api/admin/accounts/welcome', 'POST'),
+            ('/api/admin/accounts', 'DELETE'),
+        ):
+            with self.subTest(path=path, method=method):
+                unknown = self.act(method, path, '0' * 64)
+                self.assertEqual(unknown.status_code, 404)
+                malformed = self.act(method, path, 'friend@example.com')
+                self.assertEqual(malformed.status_code, 400)
+
+    def test_only_an_admin_from_the_site_itself_acts(self) -> None:
+        self.assertEqual(self.sign_in().status_code, 200)
+        reader = self.key_of('reader@example.com')
+        admin_only = {'detail': 'Only the site’s admins can do this.'}
+        anonymous = self.new_client()
+        requests: tuple[tuple[str, str, dict[str, str]], ...] = (
+            ('GET', '/api/admin/accounts', {}),
+            ('POST', '/api/admin/accounts', {}),
+            ('POST', '/api/admin/accounts/welcome', {}),
+            ('DELETE', '/api/admin/accounts', {}),
+        )
+        for method, path, body in requests:
+            with self.subTest(method=method, path=path):
+                # Refused before the request is read.
+                denied = self.client.request(method, path, json=body or None)
+                self.assertEqual((denied.status_code, denied.json()), (403, admin_only))
+                unsigned = anonymous.request(method, path, json=body or None)
+                self.assertEqual(unsigned.status_code, 401)
+        # The admin's own page, from another site, or naming another account.
+        forged = self.act('DELETE', '/api/admin/accounts', reader, **ELSEWHERE)
+        self.assertEqual(forged.status_code, 403)
+        moved = self.admin.post(
+            '/api/admin/accounts',
+            json={'key': reader, 'email': 'friend@example.com', 'language': 'en'},
+        )
+        self.assertEqual(moved.status_code, 409)
+        self.assertIsNotNone(self.accounts.store.user_by_email('reader@example.com'))
+        self.assertIsNone(self.accounts.store.user_by_email('friend@example.com'))
 
 
 if __name__ == '__main__':

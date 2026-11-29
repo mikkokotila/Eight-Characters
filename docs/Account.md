@@ -18,7 +18,9 @@ free one" turns it to creating one.)
 - The email comes in the account's language. Its code has six digits and works once,
   for ten minutes. Type it, with or without the space.
 
-The chart you asked for then opens, in the account's language.
+The chart you asked for then opens, in the account's language, and a welcome email
+follows in it: what the account holds, and how to come back to it. It is sent once, when
+the account is made; if it cannot be sent, the account is made all the same.
 
 The window links the [Terms](https://eightchord.com/terms/) and the
 [Privacy Policy](https://eightchord.com/privacy/), on eightchord.com: they cover the app,
@@ -44,9 +46,25 @@ or Ctrl+K):
 - the account's language;
 - Saved charts and Settings, the account's two pages
   ([Settings and the saved charts](Standard-Settings.md));
+- Admin, for the site's admins alone (below);
 - Download my data: everything kept for the account, as `eightchord-account.json`;
 - Sign out, here, or on every device; the app then starts again, empty;
 - Delete account, after typing its address again. It cannot be undone.
+
+## Admin
+
+The site's admins, the addresses its settings name, have Admin in the account window.
+It lists every account, the newest first: its address, its language, its plan and when
+it joined. There:
+- **Add an account**: type an address and choose its language, Finnish or English,
+  as when creating one; nothing is chosen for you. The account is made, free, and its
+  welcome email goes to the address at once, saying how to sign in. Its person signs in
+  as anyone does. If the email cannot be sent, the page says so, and the account is
+  made all the same.
+- **Send the welcome again**, to any account.
+- **Remove**, pressed twice: the first press asks on the button itself. The account goes
+  as Delete account takes it, with its saved charts and settings, and its sessions end.
+  An admin's account is not removed there.
 
 ## What is kept
 

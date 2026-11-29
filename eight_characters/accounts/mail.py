@@ -1,8 +1,9 @@
-"""The emails sign-in sends, in Finnish and English, and the ways to send them.
+"""The emails accounts send, in Finnish and English, and the ways to send them.
 
-Plain text only: a code, what it is for, how long it works, and what to do if it was
-not asked for. The site's address comes from the configured origin, never from the
-code.
+Sign-in sends plain text only: a code, what it is for, how long it works, and what
+to do if it was not asked for. A new account is welcomed with a page in the app's own
+look, and the same words as plain text. The site's address comes from the configured
+origin, never from the code.
 """
 
 import os
@@ -14,7 +15,11 @@ import time
 from email.message import EmailMessage
 from email.utils import formatdate, make_msgid, parseaddr
 from pathlib import Path
-from typing import Final, Protocol
+from typing import Final, Protocol, TypedDict
+from urllib.parse import urlsplit
+
+from jinja2 import Environment, FileSystemLoader, StrictUndefined
+from markupsafe import Markup
 
 from eight_characters.accounts.records import Language
 from eight_characters.accounts.signin import CODE_LIFETIME, CodeMessage, MessageKind
@@ -103,20 +108,205 @@ def readable_code(code: str) -> str:
     return f'{code[:3]} {code[3:]}'
 
 
+def _sender_domain(sender: str) -> str | None:
+    return parseaddr(sender)[1].rpartition('@')[2] or None
+
+
+def _addressed(sender: str, to: str, subject: str) -> EmailMessage:
+    """A new email with its headers: from the site, to `to`, sent now."""
+    email = EmailMessage()
+    email['From'] = sender
+    email['To'] = to
+    email['Subject'] = subject
+    email['Date'] = formatdate(usegmt=True)
+    email['Message-ID'] = make_msgid(domain=_sender_domain(sender))
+    # An automated message: out-of-office replies should not answer it.
+    email['Auto-Submitted'] = 'auto-generated'
+    return email
+
+
 def render(message: CodeMessage, sender: str, origin: str) -> EmailMessage:
     subject, body = TEXTS[(message.kind, message.language)]
     shown = '' if message.code is None else readable_code(message.code)
-    email = EmailMessage()
-    email['From'] = sender
-    email['To'] = message.email
-    email['Subject'] = subject.format(code=shown)
-    email['Date'] = formatdate(usegmt=True)
-    domain = parseaddr(sender)[1].rpartition('@')[2]
-    email['Message-ID'] = make_msgid(domain=domain or None)
-    # An automated message: out-of-office replies should not answer it.
-    email['Auto-Submitted'] = 'auto-generated'
+    email = _addressed(sender, message.email, subject.format(code=shown))
     email.set_content(body.format(code=shown, origin=origin))
     return email
+
+
+# ── The welcome email ──
+
+
+class WelcomeWords(TypedDict):
+    """The welcome email's words in one language. `back_note` is filled in with the
+    site's {host} and the code's {minutes}, `footer` with the account's {email}."""
+
+    subject: str
+    preheader: str
+    eyebrow: str
+    title: str
+    lead: str
+    button: str
+    yours: str
+    chart: str
+    chart_note: str
+    day: str
+    day_note: str
+    people: str
+    people_note: str
+    back: str
+    back_note: str
+    footer: str
+    method: str
+    terms: str
+    privacy: str
+
+
+WELCOME: Final[dict[Language, WelcomeWords]] = {
+    'en': {
+        'subject': 'Welcome to Eightchord',
+        'preheader': 'Your account is ready. Here’s how to come back to it.',
+        'eyebrow': 'Your account is ready',
+        'title': 'Welcome to Eightchord',
+        'lead': 'Eightchord reads the eight characters of a birth, the four pillars '
+        'of its year, month, day and hour, and shows how each day meets them.',
+        'button': 'Open Eightchord',
+        'yours': 'What’s yours',
+        'chart': 'Your chart',
+        'chart_note': 'The four pillars of your birth, their relationships and roles, '
+        'and the luck pillars of each decade of your life.',
+        'day': 'Your day',
+        'day_note': 'How each day meets your chart, wherever you are.',
+        'people': 'The people in your life',
+        'people_note': 'Save their charts, pair them as couples, and compare any two '
+        'side by side.',
+        'back': 'Coming back',
+        'back_note': 'There is no password. At {host}, choose Sign in and type this '
+        'address: we email you a code that works once, for {minutes} minutes.',
+        'footer': 'This email went to {email} because an Eightchord account was made '
+        'with it. Didn’t expect it? Sign in, open Account and choose Delete account.',
+        'method': 'Method',
+        'terms': 'Terms',
+        'privacy': 'Privacy Policy',
+    },
+    'fi': {
+        'subject': 'Tervetuloa Eightchordiin',
+        'preheader': 'Tilisi on valmis. Näin palaat siihen.',
+        'eyebrow': 'Tilisi on valmis',
+        'title': 'Tervetuloa Eightchordiin',
+        'lead': 'Eightchord lukee syntymän kahdeksan merkkiä, sen vuoden, kuukauden, '
+        'päivän ja tunnin neljä pilaria, ja näyttää, miten kukin päivä kohtaa ne.',
+        'button': 'Avaa Eightchord',
+        'yours': 'Mitä löydät',
+        'chart': 'Karttasi',
+        'chart_note': 'Syntymäsi neljä pilaria, niiden yhteydet ja roolit sekä elämäsi '
+        'jokaisen vuosikymmenen onnenpilarit.',
+        'day': 'Päiväsi',
+        'day_note': 'Miten kukin päivä kohtaa karttasi, missä ikinä oletkin.',
+        'people': 'Elämäsi ihmiset',
+        'people_note': 'Tallenna heidän karttansa, muodosta niistä pareja ja vertaa '
+        'mitä tahansa kahta rinnakkain.',
+        'back': 'Kun palaat',
+        'back_note': 'Salasanaa ei ole. Valitse osoitteessa {host} Kirjaudu ja kirjoita '
+        'tämä sähköpostiosoite: lähetämme koodin, joka toimii kerran, {minutes} '
+        'minuutin ajan.',
+        'footer': 'Tämä viesti lähetettiin osoitteeseen {email}, koska sillä luotiin '
+        'Eightchord-tili. Etkö odottanut viestiä? Kirjaudu, avaa Tili ja valitse '
+        'Poista tili.',
+        'method': 'Menetelmä',
+        'terms': 'Käyttöehdot',
+        'privacy': 'Tietosuojaseloste',
+    },
+}
+
+# The website, whose pages cover the app as well; the app links them too.
+SITE: Final = 'https://eightchord.com'
+_PACKAGE: Final = Path(__file__).resolve().parent.parent
+_EMAILS: Final = Environment(
+    loader=FileSystemLoader(_PACKAGE / 'templates'),
+    autoescape=True,
+    undefined=StrictUndefined,
+)
+# Read as the app starts: a missing template or mark stops it, not a sign-up.
+_WELCOME_PAGE: Final = _EMAILS.get_template('email_welcome.html')
+# The app's mark, 八 ("eight") as favicon.svg draws it, at three times the 56 pixels
+# it is shown at. It travels with each email, so nothing loads from the web.
+MARK: Final = (_PACKAGE / 'static' / 'email-mark.png').read_bytes()
+# The five phases, in the order each gives rise to the next: wood, fire, earth, metal
+# and water, in the app's colours (style.css, --wood-bg and the rest).
+PHASES: Final = ('#7A9E72', '#C4857A', '#BBA862', '#C8C2B8', '#7A8FA0')
+# The app's faces where the reader has them, then the nearest that mail clients do.
+_SERIF: Final = Markup(
+    "'Cormorant Garamond', 'Hoefler Text', Garamond, Baskerville, Georgia, serif"
+)
+_SANS: Final = Markup(
+    "Manrope, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, "
+    'sans-serif'
+)
+
+
+def _welcome_text(words: WelcomeWords, origin: str, back: str, footer: str) -> str:
+    return (
+        f'{words["title"]}\n'
+        f'{words["eyebrow"]}.\n\n'
+        f'{words["lead"]}\n\n'
+        f'{words["button"]}: {origin}/\n\n\n'
+        f'{words["yours"]}\n\n'
+        f'{words["chart"]}\n{words["chart_note"]}\n\n'
+        f'{words["day"]}\n{words["day_note"]}\n\n'
+        f'{words["people"]}\n{words["people_note"]}\n\n\n'
+        f'{words["back"]}\n{back}\n\n'
+        '—\n'
+        f'{footer}\n\n'
+        f'{words["method"]}: {SITE}/method/\n'
+        f'{words["terms"]}: {SITE}/terms/\n'
+        f'{words["privacy"]}: {SITE}/privacy/\n'
+    )
+
+
+def render_welcome(
+    email: str, language: Language, sender: str, origin: str
+) -> EmailMessage:
+    """The email that welcomes a new account, however it was made: in the account's
+    language, as plain text and as a page, with the app's mark inside it."""
+    words = WELCOME[language]
+    back = words['back_note'].format(host=urlsplit(origin).netloc, minutes=_MINUTES)
+    footer = words['footer'].format(email=email)
+    message = _addressed(sender, email, words['subject'])
+    message.set_content(_welcome_text(words, origin, back, footer))
+    mark = make_msgid(domain=_sender_domain(sender))
+    page = _WELCOME_PAGE.render(
+        lang=language,
+        words=words,
+        origin=origin,
+        back_note=back,
+        footer=footer,
+        mark=mark[1:-1],
+        phases=PHASES,
+        serif=_SERIF,
+        sans=_SANS,
+        yours=(
+            {'colour': PHASES[0], 'name': words['chart'], 'note': words['chart_note']},
+            {'colour': PHASES[1], 'name': words['day'], 'note': words['day_note']},
+            {
+                'colour': PHASES[4],
+                'name': words['people'],
+                'note': words['people_note'],
+            },
+        ),
+        links=(
+            {'name': words['method'], 'href': f'{SITE}/method/'},
+            {'name': words['terms'], 'href': f'{SITE}/terms/'},
+            {'name': words['privacy'], 'href': f'{SITE}/privacy/'},
+        ),
+    )
+    message.add_alternative(page, subtype='html')
+    pages = [
+        part for part in message.iter_parts() if part.get_content_type() == 'text/html'
+    ]
+    if len(pages) != 1 or not isinstance(pages[0], EmailMessage):
+        raise TypeError('The welcome email has no page to put its mark in.')
+    pages[0].add_related(MARK, 'image', 'png', cid=mark, disposition='inline')
+    return message
 
 
 class SmtpTransport:

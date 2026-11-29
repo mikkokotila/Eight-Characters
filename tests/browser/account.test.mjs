@@ -105,6 +105,8 @@ for (const profile of profiles) {
       assert.deepEqual(asked.map((body) => body.lang), ['fi']);
       assert.equal(new URLSearchParams(new URL(page.url()).hash.split('?')[1]).get('lang'), 'fi');
       assert.equal(await text(page, '#account-btn'), 'Tili');
+      // The code that made the account welcomed it too, in its language.
+      assert.equal((await readMail(email)).subject, 'Tervetuloa Eightchordiin');
     });
 
     check('an account signs in in its own language, without choosing one', async (page) => {
