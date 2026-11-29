@@ -55,6 +55,7 @@ from eight_characters.accounts.mail import (
     MailError,
     SmtpTransport,
     render,
+    render_welcome,
 )
 from eight_characters.accounts.person_check import (
     PersonCheck,
@@ -917,6 +918,15 @@ def _named(user: User, key: str) -> None:
         raise HTTPException(status_code=409, detail=ACCOUNT_CHANGED)
 
 
+def send_welcome(accounts: Accounts, user: User) -> None:
+    """Sends the account its welcome email, in its language. Raises MailError."""
+    accounts.mailer.send(
+        render_welcome(
+            user.email, user.language, accounts.config.mail_from, accounts.config.origin
+        )
+    )
+
+
 @router.post('/code', status_code=202)
 def request_code(
     payload: CodeRequest, request: Request, accounts: AccountsDependency
@@ -977,7 +987,7 @@ def sign_in(
     accounts: AccountsDependency,
 ) -> AccountView:
     """Signs in with a code, creating the account if the code was asked for to
-    create one, and sets the session cookie."""
+    create one, and sets the session cookie. A new account is welcomed by email."""
     _same_origin(request, accounts)
     try:
         signed = accounts.sign_in.redeem_code(payload.email, payload.code)
@@ -986,6 +996,13 @@ def sign_in(
             status_code=400, detail='That code is wrong or no longer works.'
         ) from exc
     _set_session_cookie(response, accounts, signed.token)
+    if signed.created:
+        try:
+            send_welcome(accounts, signed.user)
+        except MailError as exc:
+            # The account is made and signed in: only its welcome did not go. The
+            # sign-in stands, and the failure is logged for the site's owner.
+            logger.error('A new account’s welcome email could not be sent: %s', exc)
     return account_view(signed.user)
 
 

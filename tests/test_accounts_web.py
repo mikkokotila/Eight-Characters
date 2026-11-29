@@ -5,6 +5,7 @@ import sqlite3
 import tempfile
 import unittest
 from datetime import timedelta
+from email.message import EmailMessage
 from http.cookies import SimpleCookie
 from pathlib import Path
 from typing import Any
@@ -12,7 +13,7 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from eight_characters.accounts.mail import MailError
+from eight_characters.accounts.mail import DirectoryTransport, MailError
 from eight_characters.accounts.person_check import PersonCheckUnavailable
 from eight_characters.accounts.store import AccountStore, StoreError, UnknownUser
 from eight_characters.accounts.web import (
@@ -316,6 +317,47 @@ class TestSigningIn(AccountApiTestCase):
         self.assertEqual(cookie['samesite'].lower(), 'lax')
         account = self.client.get('/api/account').json()
         self.assertEqual(account['email'], 'reader@example.com')
+
+    def test_a_new_account_is_welcomed_once(self) -> None:
+        self.assertEqual(self.sign_in().status_code, 200)
+        subjects = [
+            mail['Subject'] for mail in mails_to(self.directory, 'reader@example.com')
+        ]
+        # The code, then the welcome, in the account's language.
+        self.assertEqual(len(subjects), 2)
+        self.assertEqual(subjects[1], 'Tervetuloa Eightchordiin')
+        # Signing in again, here or elsewhere, welcomes no one.
+        self.client.delete('/api/account/session')
+        self.assertEqual(self.sign_in(purpose='sign_in').status_code, 200)
+        self.assertEqual(self.sign_in(self.new_client()).status_code, 200)
+        welcomes = [
+            mail
+            for mail in mails_to(self.directory, 'reader@example.com')
+            if mail['Subject'] == 'Tervetuloa Eightchordiin'
+        ]
+        self.assertEqual(len(welcomes), 1)
+
+    def test_a_welcome_that_cannot_be_sent_leaves_the_sign_in_standing(self) -> None:
+        folder = DirectoryTransport(self.directory / 'mail')
+
+        class NoWelcome:
+            def send(self, message: EmailMessage) -> None:
+                if message['Subject'] == 'Tervetuloa Eightchordiin':
+                    raise MailError('down')
+                folder.send(message)
+
+        self.accounts = Accounts.open(
+            self.accounts.config,
+            mailer=NoWelcome(),
+            person_check=self.person,
+            clock=self.clock,
+        )
+        with self.assertLogs('eight_characters.accounts.web', 'ERROR') as logged:
+            reply = self.sign_in()
+        self.assertEqual(reply.status_code, 200)
+        self.assertIn('welcome email could not be sent: down', logged.output[0])
+        self.assertNotIn('reader@example.com', logged.output[0])
+        self.assertEqual(self.client.get('/api/account').status_code, 200)
 
     def test_a_wrong_code_is_refused(self) -> None:
         self.ask()

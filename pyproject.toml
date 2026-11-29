@@ -30,6 +30,7 @@ eight_characters = [
   'static/*.js',
   'static/*.LICENSE',
   'static/*.svg',
+  'static/*.png',
   'static/*.ico',
   'static/fonts/*',
   'explorer/*.css',

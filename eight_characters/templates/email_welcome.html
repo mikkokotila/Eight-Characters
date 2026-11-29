@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+{#- The welcome email (accounts/mail.py, render_welcome): the app's own paper, ink,
+    serif and five phases, in the tables and inline styles every mail client reads.
+    Nothing loads from the web: the mark travels with the message (cid). -#}
+<html lang="{{ lang }}" dir="ltr" xmlns="http://www.w3.org/1999/xhtml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="x-apple-disable-message-reformatting">
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no, url=no">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>{{ words.subject }}</title>
+<!--[if mso]><noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript><![endif]-->
+<style>
+  :root { color-scheme: light dark; supported-color-schemes: light dark; }
+  body { margin: 0; padding: 0; width: 100% !important; -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+  table { border-collapse: collapse; mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
+  img { border: 0; outline: none; text-decoration: none; -ms-interpolation-mode: bicubic; }
+  a { color: #2A2520; }
+  @media (max-width: 620px) {
+    .ec-gutter { padding: 32px 12px !important; }
+    .ec-inner { padding: 36px 24px 28px !important; }
+    .ec-title { font-size: 32px !important; }
+    .ec-lead { font-size: 18px !important; }
+    .ec-button a { padding: 14px 32px !important; }
+  }
+  /* The app's dark theme, where the mail client follows the device's. */
+  @media (prefers-color-scheme: dark) {
+    .ec-page { background-color: #1C1916 !important; }
+    .ec-card { background-color: #2B2723 !important; border-color: #3E3934 !important; }
+    .ec-ink { color: #EEE7DC !important; }
+    .ec-ink-2 { color: #B2A99C !important; }
+    .ec-rule { border-top-color: #3E3934 !important; }
+    .ec-back { background-color: #1C1916 !important; border-color: #3E3934 !important; }
+    .ec-button { background-color: #EEE7DC !important; }
+    .ec-button a { color: #1C1916 !important; }
+    .ec-link { color: #EEE7DC !important; }
+  }
+</style>
+</head>
+<body class="ec-page" style="margin:0;padding:0;background-color:#F5F0E8;">
+<div style="display:none;max-height:0;max-width:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;opacity:0;color:#F5F0E8;">{{ words.preheader }}&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
+<table role="presentation" class="ec-page" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F5F0E8;">
+  <tr>
+    <td align="center" class="ec-gutter" style="padding:56px 24px;">
+      <!--[if mso]><table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;border-collapse:separate;">
+        <tr>
+          <td align="center" style="padding:0 0 28px;">
+            <img src="cid:{{ mark }}" width="56" height="56" alt="Eightchord" style="display:block;width:56px;height:56px;border:0;">
+          </td>
+        </tr>
+        <tr>
+          <td class="ec-card" style="background-color:#FDFCFA;border:1px solid #E4DED4;border-radius:16px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+              <tr>
+                <td class="ec-inner" style="padding:48px 52px 36px;">
+                  <p class="ec-ink-2" style="margin:0 0 14px;text-align:center;font-family:{{ serif }};font-size:13px;line-height:1.4;letter-spacing:0.3em;text-transform:uppercase;color:#655F58;">{{ words.eyebrow }}</p>
+                  <h1 class="ec-ink ec-title" style="margin:0;text-align:center;font-family:{{ serif }};font-size:38px;font-weight:400;line-height:1.15;letter-spacing:0.02em;color:#2A2520;">{{ words.title }}</h1>
+                  {#- The five phases, in the order each gives rise to the next. #}
+                  <table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:22px auto 0;">
+                    <tr>
+                      {%- for colour in phases %}
+                      <td width="18" height="3" bgcolor="{{ colour }}" style="width:18px;height:3px;background-color:{{ colour }};font-size:0;line-height:0;">&nbsp;</td>
+                      {%- if not loop.last %}
+                      <td width="4" height="3" style="width:4px;height:3px;font-size:0;line-height:0;">&nbsp;</td>
+                      {%- endif %}
+                      {%- endfor %}
+                    </tr>
+                  </table>
+                  <p class="ec-ink-2 ec-lead" style="margin:22px auto 0;max-width:420px;text-align:center;font-family:{{ serif }};font-size:20px;line-height:1.45;color:#655F58;">{{ words.lead }}</p>
+                  <table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:36px auto 0;">
+                    <tr>
+                      <td class="ec-button" align="center" bgcolor="#2A2520" style="background-color:#2A2520;border-radius:12px;">
+                        <a href="{{ origin }}/" style="display:inline-block;padding:15px 48px;font-family:{{ serif }};font-size:15px;line-height:20px;letter-spacing:0.18em;text-transform:uppercase;text-decoration:none;color:#F5F0E8;border-radius:12px;">{{ words.button }}</a>
+                      </td>
+                    </tr>
+                  </table>
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:44px 0 0;">
+                    <tr><td class="ec-rule" style="border-top:1px solid #E4DED4;font-size:0;line-height:0;">&nbsp;</td></tr>
+                  </table>
+                  <p class="ec-ink-2" style="margin:32px 0 22px;font-family:{{ serif }};font-size:13px;line-height:1.4;letter-spacing:0.3em;text-transform:uppercase;color:#655F58;">{{ words.yours }}</p>
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                    {%- for item in yours %}
+                    <tr>
+                      <td width="26" valign="top" style="padding:9px 0 0;">
+                        <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                          <tr><td width="10" height="10" bgcolor="{{ item.colour }}" style="width:10px;height:10px;background-color:{{ item.colour }};border-radius:2px;font-size:0;line-height:0;">&nbsp;</td></tr>
+                        </table>
+                      </td>
+                      <td valign="top" style="padding:0 0 {{ '0' if loop.last else '22px' }};">
+                        <p class="ec-ink" style="margin:0;font-family:{{ serif }};font-size:21px;line-height:1.3;color:#2A2520;">{{ item.name }}</p>
+                        <p class="ec-ink-2" style="margin:4px 0 0;font-family:{{ sans }};font-size:15px;line-height:1.55;color:#655F58;">{{ item.note }}</p>
+                      </td>
+                    </tr>
+                    {%- endfor %}
+                  </table>
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:36px 0 0;border-collapse:separate;">
+                    <tr>
+                      <td class="ec-back" style="padding:22px 24px;background-color:#F5F0E8;border:1px solid #E4DED4;border-radius:12px;">
+                        <p class="ec-ink" style="margin:0;font-family:{{ serif }};font-size:19px;line-height:1.3;color:#2A2520;">{{ words.back }}</p>
+                        <p class="ec-ink-2" style="margin:6px 0 0;font-family:{{ sans }};font-size:15px;line-height:1.55;color:#655F58;">{{ back_note }}</p>
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        <tr>
+          <td class="ec-ink-2" style="padding:28px 16px 0;text-align:center;font-family:{{ sans }};font-size:13px;line-height:1.7;color:#655F58;">
+            <p style="margin:0;">{{ footer }}</p>
+            <p style="margin:14px 0 0;">
+              {%- for link in links %}
+              <a class="ec-link" href="{{ link.href }}" style="color:#2A2520;text-decoration:underline;">{{ link.name }}</a>{% if not loop.last %}<span aria-hidden="true">&nbsp;&nbsp;·&nbsp;&nbsp;</span>{% endif %}
+              {%- endfor %}
+            </p>
+          </td>
+        </tr>
+      </table>
+      <!--[if mso]></td></tr></table><![endif]-->
+    </td>
+  </tr>
+</table>
+</body>
+</html>
