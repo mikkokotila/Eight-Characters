@@ -379,6 +379,8 @@ class FirstChartRequest(BaseModel):
     time: str | None = None
     location: FirstChartPlace | None = None
     conventions: FirstChartConventions | None = None
+    # The language of the Day Master's words: the canon's, English or Chinese.
+    language: Literal['en', 'zh'] = 'en'
 
 
 class SchoolsChoice(BaseModel):
@@ -1329,7 +1331,7 @@ def first_chart(
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     count_chart_request(request, accounts)
     try:
-        return build_first_chart(birth)
+        return build_first_chart(birth, payload.language)
     except FirstChartInputError as exc:
         # A clock time the place skipped, or repeated without a fold.
         raise HTTPException(status_code=400, detail=str(exc)) from exc

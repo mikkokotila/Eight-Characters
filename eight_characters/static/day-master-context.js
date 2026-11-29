@@ -27,7 +27,8 @@
     const require = (condition) => {
       if (!condition) throw new Error(t('context_error'));
     };
-    const elementLabel = (e) => `${e.polarity} ${t('element_' + e.element)}`;
+    const i18n = window.EC_I18N;
+    const elementLabel = (e) => i18n.polarityElement(e.polarity, t('element_' + e.element));
     const sourcesFor = (e) => {
       const component = e.component === 'stem' ? 'stem' : 'branch';
       const card = root.querySelector(`.card.${component}[data-pillar="${e.pillar}"]`);
@@ -101,7 +102,7 @@
       <div class="context-evidence-row" data-evidence-pillar="${esc(e.pillar)}" data-evidence-char="${esc(e.char)}"${spot.attr([spot.of(e)])}>
         <span class="hidden-stem-dot ${esc(e.element)}" aria-hidden="true"></span>
         <div class="context-evidence-identity">
-          <span>${esc(e.char)} ${esc(e.pinyin)} · ${esc(elementLabel(e))}</span>
+          <span>${esc(i18n.named(e.char, e.pinyin))} · ${esc(elementLabel(e))}</span>
           ${e.component === 'stem' ? '' : `<span class="hidden-stem-type">${esc(t('qi_' + e.qi_type))}</span>`}
         </div>
         ${about.length ? `<div class="context-evidence-role">${esc(about.join(' · '))}</div>` : ''}
@@ -113,7 +114,7 @@
       const branch = chart[pillar].branch;
       return `<div class="relationship-member"${spot.attr([`branch:${pillar}`])}>
         <div class="relationship-position">${esc(t('pillar_' + pillar))}</div>
-        <div class="relationship-identity">${esc(branch.char)} ${esc(branch.pinyin)}</div>
+        <div class="relationship-identity">${esc(i18n.named(branch.char, branch.pinyin))}</div>
         <div class="relationship-element">${esc(branch.element_label)}</div>
         <div class="context-evidence-list">${evidence.map((e) => evidenceMarkup(e, { rootMatch: roots })).join('')}</div>
         ${reading}
@@ -165,7 +166,7 @@
     const luckRootsMarkup = () => `
       <div class="relationship-member"${spot.attr(['branch:luck'])}>
         <div class="relationship-position">${esc(t('pillar_luck'))}</div>
-        <div class="relationship-identity">${esc(luck.cards.branch.char)} ${esc(luck.cards.branch.pinyin)}</div>
+        <div class="relationship-identity">${esc(i18n.named(luck.cards.branch.char, luck.cards.branch.pinyin))}</div>
         <div class="relationship-element">${esc(luck.cards.branch.element_label)}</div>
         <div class="context-evidence-list">${luck.roots.map((e) => evidenceMarkup(e, { rootMatch: true })).join('')}</div>
       </div>`;
@@ -248,14 +249,15 @@
       const rootPillars = DISPLAY.filter((pillar) => data.roots.some((e) => e.pillar === pillar));
       const rootsLabel = t(rootPillars.length === 0 ? 'context_roots_none' : rootPillars.length === 1 ? 'context_roots_one' : 'context_roots_many', { count: rootPillars.length });
       // The Day Master by its character and its pinyin, as every stem is named.
-      const line = `${t('ten_god_day_master')} · ${dm.char} ${dm.pinyin} — ${elementLabel(dm)}`;
-      const lineMarkup = `<span class="canon-day-master-words">${esc(t('ten_god_day_master'))} · <span lang="zh-Hant">${esc(dm.char)}</span> ${esc(dm.pinyin)} — ${esc(elementLabel(dm))}</span>`;
+      const line = `${t('ten_god_day_master')} · ${i18n.named(dm.char, dm.pinyin)} — ${elementLabel(dm)}`;
+      const dmPinyin = i18n.pinyin(dm.pinyin);
+      const lineMarkup = `<span class="canon-day-master-words">${esc(t('ten_god_day_master'))} · <span lang="zh-Hant">${esc(dm.char)}</span>${dmPinyin ? ` ${esc(dmPinyin)}` : ''} — ${esc(elementLabel(dm))}</span>`;
       // With a reading, the line opens the Day Master's page; otherwise it stays a heading.
       heading.innerHTML = canon.has()
         ? `<button type="button" class="canon-day-master-line" data-context="day-master" aria-expanded="false" aria-controls="context-detail">${lineMarkup}</button>`
         : lineMarkup;
       const labels = {
-        season: t('context_month', { month: season.month_branch.pinyin }),
+        season: t('context_month', { month: i18n.isChinese() ? season.month_branch.char : season.month_branch.pinyin }),
         roots: rootsLabel,
         roles: t('roles_title'),
       };

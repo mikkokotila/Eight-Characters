@@ -232,6 +232,27 @@
   }
 }
 
+/* A page in Chinese (lang zh-Hans): its text in the device's own Simplified Chinese
+   faces, a Song serif where the page sets serif and its sans where it sets sans; the
+   stems and branches stay in the page's Noto Serif TC subset, so they look the same as
+   on every other page. Chinese takes no capitals' tracking, wants a little more
+   leading, and marks emphasis with dots beside the characters, not italics. */
+:root:lang(zh-Hans) {
+  --font-han: 'Noto Serif TC', 'Songti SC', 'Noto Serif CJK SC', 'Source Han Serif SC', 'STSong', 'SimSun';
+  --font-serif: 'Cormorant Garamond', var(--font-han), serif;
+  --font-sans: 'Manrope', 'Noto Serif TC', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Source Han Sans SC', 'Microsoft YaHei', sans-serif;
+  --tracking-1: 0;
+  --tracking-2: 0.06em;
+  --tracking-3: 0.12em;
+  --leading-3: 1.7;
+  --leading-4: 1.8;
+}
+:lang(zh-Hans) em {
+  font-style: normal;
+  text-emphasis: filled dot;
+  text-emphasis-position: under right;
+}
+
 /* The browser's own parts take the page's ink: a radio button's mark, and the
    scrollbars where the system always shows them (a thumb in the stronger line). */
 :root {

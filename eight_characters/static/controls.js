@@ -21,7 +21,7 @@
     '#today-print',
   ].join(',');
   const text = (key, vars = {}) => {
-    const lang = document.documentElement.lang;
+    const lang = window.EC_I18N.fromTag(document.documentElement.lang);
     const value = window.EC_I18N.dictionaries[lang]?.[key];
     if (typeof value !== 'string') throw new Error(`Missing control translation: ${lang}/${key}.`);
     return value.replace(/\{(\w+)\}/g, (_, token) => String(vars[token] ?? ''));
@@ -67,7 +67,7 @@
     } else if (node.matches('#page-switch button, #today-page-switch button')) {
       [icon, key] = node.dataset.page === 'chart' ? ['columns-4', 'page_chart'] : ['sun', 'page_today']; only = true; words = 'label';
     } else if (node.matches('#chart-language button, #compare-language button, #today-language button, .lang-btn')) {
-      key = (node.dataset.chartLang ?? node.dataset.compareLang ?? node.dataset.todayLang ?? node.dataset.lang) === 'fi' ? 'finnish' : 'english';
+      key = { fi: 'finnish', en: 'english', zh: 'chinese' }[node.dataset.chartLang ?? node.dataset.compareLang ?? node.dataset.todayLang ?? node.dataset.lang];
     } else if (node.id === 'relationships-topic') {
       icon = 'waypoints'; key = 'relationships'; only = true; count = node.dataset.controlCount; caption = withLuck(node, count);
       label = text('relationships'); words = 'title'; title = label;

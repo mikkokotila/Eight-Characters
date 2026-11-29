@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fi">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -29,8 +29,8 @@
   <div class="input-header">
     <div class="page-tools">
       <div class="language-switch">
-        <button type="button" class="lang-btn" data-lang="fi">FI</button>
         <button type="button" class="lang-btn" data-lang="en">EN</button>
+        <button type="button" class="lang-btn" data-lang="zh" lang="zh-Hans">中文</button>
       </div>
       <!-- Sign in, or the signed-in account: account.js sets which it says. -->
       <button type="button" id="account-btn" class="bar-action account-btn" aria-haspopup="dialog" data-i18n="account_sign_in">Kirjaudu</button>
@@ -171,8 +171,8 @@
         </div>
         <div class="segmented" id="chart-language" role="group" aria-labelledby="chart-language-label">
           <span id="chart-language-label" class="sr-only" data-i18n="language_label">Kieli</span>
-          <button type="button" data-chart-lang="fi" aria-pressed="false">FI</button>
           <button type="button" data-chart-lang="en" aria-pressed="false">EN</button>
+          <button type="button" data-chart-lang="zh" lang="zh-Hans" aria-pressed="false">中文</button>
         </div>
         <!-- The chart's actions: in words, one menu; in icons, a button each (toolbar.js).
              The day's menu begins as this one does, with what leaves the page. -->
@@ -249,7 +249,7 @@
       <h3 id="relationships-heading" class="panel-heading" data-i18n="relationships">Yhteydet</h3>
       <div id="relationship-list" class="relationship-list"></div>
       <p id="relationship-empty" class="relationship-empty hidden" data-i18n="relationship_empty"></p>
-      <!-- What each kind of relationship in the list is, from the canon (English only). -->
+      <!-- What each kind of relationship in the list is, from the canon (English and Chinese). -->
       <div id="relationship-about"></div>
     </section>
     <section id="pillar-detail" class="relationship-detail pillar-detail hidden" aria-labelledby="pillar-detail-title"></section>
@@ -310,8 +310,8 @@
       </div>
       <div class="segmented" id="compare-language" role="group" aria-labelledby="compare-language-label">
         <span id="compare-language-label" class="sr-only" data-i18n="language_label">Kieli</span>
-        <button type="button" data-compare-lang="fi" aria-pressed="false">FI</button>
         <button type="button" data-compare-lang="en" aria-pressed="false">EN</button>
+        <button type="button" data-compare-lang="zh" lang="zh-Hans" aria-pressed="false">中文</button>
       </div>
       <!-- The pair's actions, as a chart's: in words one menu, in icons a button each
            (toolbar.js); then the account, and Close, as Settings' bar has them. -->
@@ -374,8 +374,8 @@
         </label>
         <div class="segmented" id="today-language" role="group" aria-labelledby="today-language-label">
           <span id="today-language-label" class="sr-only" data-i18n="language_label">Kieli</span>
-          <button type="button" data-today-lang="fi" aria-pressed="false">FI</button>
           <button type="button" data-today-lang="en" aria-pressed="false">EN</button>
+          <button type="button" data-today-lang="zh" lang="zh-Hans" aria-pressed="false">中文</button>
         </div>
         <!-- The day's actions: in words, one menu; in icons, a button each (toolbar.js). -->
         <div class="bar-menu" data-bar-menu>
@@ -572,8 +572,8 @@
         <fieldset id="admin-language" class="account-field account-languages" aria-describedby="admin-language-status">
           <legend data-i18n="account_language">Tilin kieli</legend>
           <div class="account-language-options">
-            <label lang="fi"><input type="radio" name="admin-language" value="fi"> Suomi</label>
             <label lang="en"><input type="radio" name="admin-language" value="en"> English</label>
+            <label lang="zh-Hans"><input type="radio" name="admin-language" value="zh"> 中文</label>
           </div>
           <p id="admin-language-status" class="field-status" aria-live="polite"></p>
         </fieldset>
@@ -611,7 +611,7 @@
       <dt><kbd>Enter</kbd> <kbd data-i18n="key_space">Välilyönti</kbd></dt>
       <dd data-i18n="key_hidden_stems">Haaran piilorungot</dd>
     </div>
-    <!-- Readings are English only, and so is their key. -->
+    <!-- Readings are in the canon's languages, English and Chinese, and so is their key. -->
     <div class="key-row hidden" id="key-read">
       <dt><kbd>R</kbd></dt>
       <dd>Read what the focused card means</dd>
@@ -753,8 +753,8 @@
     <fieldset id="account-language" class="account-field account-languages" aria-describedby="account-language-note account-language-status">
       <legend data-i18n="account_language">Tilin kieli</legend>
       <div class="account-language-options">
-        <label lang="fi"><input type="radio" name="account-language" value="fi"> Suomi</label>
         <label lang="en"><input type="radio" name="account-language" value="en"> English</label>
+        <label lang="zh-Hans"><input type="radio" name="account-language" value="zh"> 中文</label>
       </div>
       <p id="account-language-note" class="account-note" data-i18n="account_language_note"></p>
       <p id="account-language-status" class="field-status" aria-live="polite"></p>
@@ -787,8 +787,8 @@
     <div class="account-field">
       <span id="account-language-label" class="account-label" data-i18n="account_language">Tilin kieli</span>
       <div class="segmented" id="account-language-switch" role="group" aria-labelledby="account-language-label" aria-describedby="account-language-menu-note">
-        <button type="button" lang="fi" data-account-lang="fi" aria-pressed="false">Suomi</button>
         <button type="button" lang="en" data-account-lang="en" aria-pressed="false">English</button>
+        <button type="button" lang="zh-Hans" data-account-lang="zh" aria-pressed="false">中文</button>
       </div>
       <p id="account-language-menu-note" class="account-note" data-i18n="account_language_note"></p>
     </div>

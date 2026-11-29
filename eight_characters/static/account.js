@@ -9,7 +9,12 @@
 // and the page asks for a sign-in again.
 (() => {
   const TURNSTILE_SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-  const LANGUAGES = ['fi', 'en'];
+  // The languages an account can be in: those offered, and Finnish, which is kept but no
+  // longer offered (an account restored from an older backup can hold it; the page
+  // reads it in English, EC_I18N.normalizeLanguage).
+  const LANGUAGES = ['fi', 'en', 'zh'];
+  // Turnstile's name for each language the page speaks.
+  const TURNSTILE_LANGUAGES = { en: 'en', zh: 'zh-cn', fi: 'fi' };
   // When an account last changed, as the server writes it: the fixed form orders as
   // text the way the moments do, and each change moves it on.
   const CHANGED = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
@@ -201,7 +206,7 @@
         widgetLanguage = language();
         widget = turnstile.render(check, {
           sitekey: siteKey,
-          language: widgetLanguage,
+          language: TURNSTILE_LANGUAGES[widgetLanguage],
           theme: 'auto',
           size: 'flexible',
           'response-field': false,

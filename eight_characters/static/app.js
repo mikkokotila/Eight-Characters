@@ -77,7 +77,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const chartPanel = document.getElementById('chart-panel');
   if (!chartDate || !chartSolarTime || !displaySwitch || !chartLanguage || !newChartBtn
     || !relationshipsTopic || !relationshipsSection || !chartPanel) throw new Error('Chart view is incomplete.');
-  const locale = () => (currentLanguage === 'en' ? 'en' : 'fi');
+  // The language's formats: English, Simplified Chinese, Finnish.
+  const locale = () => i18n.tag(currentLanguage);
+  // The canon is written in English and Chinese; a chart in either reads it.
+  const hasReadings = (lang) => lang === 'en' || lang === 'zh';
   // A clock reading, held as a UTC date so that formatting never moves it into the
   // viewer's own time zone. Readings no calendar has, such as 24:10, give null.
   const parseWallClock = (text) => {
@@ -311,9 +314,9 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   const applyLanguage = () => {
-    document.documentElement.lang = currentLanguage;
-    // Readings, and so their key, are English only.
-    document.getElementById('key-read').classList.toggle('hidden', currentLanguage !== 'en');
+    document.documentElement.lang = i18n.tag(currentLanguage);
+    // Readings, and so their key, are in the canon's languages only: English and Chinese.
+    document.getElementById('key-read').classList.toggle('hidden', !hasReadings(currentLanguage));
     const textNodes = document.querySelectorAll('[data-i18n]');
     textNodes.forEach((node) => {
       const key = node.getAttribute('data-i18n');
@@ -610,11 +613,11 @@ document.addEventListener('DOMContentLoaded', () => {
   // refusal for a chart no longer wanted (`wanted` says) is not acted on: a newer
   // chart may have signed in since, and that account must not be forgotten.
   const askForPillars = async (request, wanted) => {
-    // The canon speaks English: its readings come with an English chart only.
+    // The canon speaks English and Chinese: its readings come with a chart in either.
     const post = (asked) => window.EC_REQUEST.send('/api/four_pillars', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...asked, include_reading: asked.lang === 'en' }),
+      body: JSON.stringify({ ...asked, include_reading: hasReadings(asked.lang) }),
     });
     let asked = request;
     if (!account.signedIn()) {
@@ -647,7 +650,7 @@ document.addEventListener('DOMContentLoaded', () => {
       throw err;
     }
     const { asked: request, response: pillarsRes } = answer;
-    const withReading = request.lang === 'en';
+    const withReading = hasReadings(request.lang);
     const pillarsData = await window.EC_REQUEST.read(pillarsRes, t('pillars_error'));
     if (serial !== drawing) return false;
     if (!pillarsRes.ok) {
@@ -718,7 +721,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // Characters never stand alone.
     const pillarsLine = ['hour', 'day', 'month', 'year'].map((name, index) => {
       const { stem, branch } = chartData.pillars[index];
-      return `${requiredTranslation('pillar_' + name)} ${stem.char}${branch.char} ${stem.pinyin} ${branch.pinyin}`;
+      const py = i18n.pinyin(`${stem.pinyin} ${branch.pinyin}`, currentLanguage);
+      return `${requiredTranslation('pillar_' + name)} ${stem.char}${branch.char}${py ? ` ${py}` : ''}`;
     }).join(' · ');
     const zi = request.conventions?.zi_convention ?? ZI_CONVENTIONS[0];
     const text = [
@@ -918,7 +922,7 @@ document.addEventListener('DOMContentLoaded', () => {
   chartLanguage.addEventListener('click', (event) => {
     const button = event.target.closest('button[data-chart-lang]');
     if (!button || button.getAttribute('aria-pressed') === 'true') return;
-    currentLanguage = i18n.setLanguage(button.dataset.chartLang === 'en' ? 'en' : 'fi');
+    currentLanguage = i18n.setLanguage(button.dataset.chartLang);
     applyLanguage();
     reshow({ lang: currentLanguage }, `button[data-chart-lang="${currentLanguage}"]`);
   });
@@ -971,7 +975,7 @@ document.addEventListener('DOMContentLoaded', () => {
           return `
             <div class='hidden-stem-item' data-hidden-stem='${esc(hs.char)}'>
               <span class='hidden-stem-dot ${esc(hs.element)}'></span>
-              <span class='hidden-stem-label'><span lang='zh-Hant'>${esc(hs.char)}</span> <span class='line-separator'>${esc(hs.pinyin)} ·</span> <span class='hidden-stem-element'>${esc(hs.polarity)} ${esc(elementName)}</span></span>
+              <span class='hidden-stem-label'><span lang='zh-Hant'>${esc(hs.char)}</span> <span class='line-separator'>${i18n.pinyin(hs.pinyin, currentLanguage) ? `${esc(hs.pinyin)} ` : ''}·</span> <span class='hidden-stem-element'>${esc(i18n.polarityElement(hs.polarity, elementName, currentLanguage))}</span></span>
               <span class='hidden-stem-type'>${esc(qiLabel)}</span>
             </div>`;
         })
@@ -1597,7 +1601,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   languageButtons.forEach((button) => {
     button.addEventListener('click', () => {
-      const selectedLang = button.dataset.lang === 'en' ? 'en' : 'fi';
+      const selectedLang = button.dataset.lang;
       currentLanguage = i18n.setLanguage(selectedLang);
       applyLanguage();
       // The saved charts at the top of the start page are written in it too.
@@ -1742,7 +1746,9 @@ document.addEventListener('DOMContentLoaded', () => {
     // it is unknown, and the chart is the first chart's (first.js).
     const time = checked('time', text('time'), (value) => value === 'unknown' || (/^\d{2}:\d{2}(:\d{2})?$/.test(value)
       && Boolean(parseWallClock(`${date ?? '2000-01-01'}T${value}`))));
-    const lang = checked('lang', text('lang'), (value) => ['fi', 'en'].includes(value));
+    // A link made in Finnish, which is no longer offered, opens in English.
+    const linked = checked('lang', text('lang'), (value) => ['fi', 'en', 'zh'].includes(value));
+    const lang = linked === null ? null : i18n.normalizeLanguage(linked);
     // Which pass of a time the place's clocks repeat, 0 or 1: only a saved birth names one.
     const fold = optional('fold', (value) => value === '0' || value === '1');
     const place = {
@@ -3156,7 +3162,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const openKeys = () => {
     const onToday = today.isShown();
     chartKeys.forEach((row) => row.classList.toggle('hidden', onToday));
-    readKey.classList.toggle('hidden', onToday || currentLanguage !== 'en');
+    readKey.classList.toggle('hidden', onToday || !hasReadings(currentLanguage));
     luckKeys.forEach((row) => row.classList.toggle('hidden', onToday || !luck.has()));
     todayKeys.forEach((row) => row.classList.toggle('hidden', !onToday));
     const note = onToday ? 'key_note_today' : 'key_note';
@@ -3328,7 +3334,7 @@ function renderChart(data, plainNames, enter = false) {
         <button type='button' class='pillar-identity' data-pillar='${pillarKeys[i]}'
           aria-expanded='false' aria-controls='pillar-detail'>
           <span class='pillar-chars' lang='zh-Hant'>${esc(p.stem.char + p.branch.char)}</span>
-          <span class='pillar-pinyin'>${esc(`${p.stem.pinyin} ${p.branch.pinyin}`)}</span>
+          ${window.EC_I18N.pinyin(p.stem.pinyin) ? `<span class='pillar-pinyin'>${esc(`${p.stem.pinyin} ${p.branch.pinyin}`)}</span>` : ''}
         </button>
         <p class='pillar-mark'></p>
       </div>

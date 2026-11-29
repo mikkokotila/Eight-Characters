@@ -59,7 +59,8 @@
       return Math.abs(elapsed - (side === 'previous' ? -change.seconds : change.seconds)) < 120;
     });
 
-    const identity = (pillar) => `${pillar.chars} ${pillar.names}`;
+    // A pillar by its characters and their pinyin; in Chinese, by its characters.
+    const identity = (pillar) => (window.EC_I18N.isChinese() ? pillar.chars : `${pillar.chars} ${pillar.names}`);
 
     const whereText = (change) => {
       if (change.term) return t('pillar_change_term', { term: change.term });

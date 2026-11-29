@@ -31,7 +31,7 @@ from typing import Any, Final, Literal, NotRequired
 
 from typing_extensions import TypedDict
 
-from eight_characters.canon import load_canon
+from eight_characters.canon import CanonLanguage, load_canon
 from eight_characters.conventions import (
     ALLOWED_ZI_CONVENTIONS,
     ZI_CONVENTION_SPLIT_MIDNIGHT,
@@ -284,30 +284,38 @@ def _changes_within(
     return [entry for _, entry in found]
 
 
-def _lead(paragraphs: Sequence[str]) -> tuple[str, list[str]]:
+def _lead(paragraphs: Sequence[str], language: CanonLanguage) -> tuple[str, list[str]]:
     """A passage's first sentence, and its rest, as the app splits a passage for its
     line: the first paragraph's other sentences, then the other paragraphs."""
     first, *others = paragraphs
-    lead, *rest = sentences(first)
-    return lead, ([' '.join(rest)] if rest else []) + others
+    lead, *rest = sentences(first, language)
+    joined = ('' if language == 'zh' else ' ').join(rest)
+    return lead, ([joined] if rest else []) + others
 
 
-def _day_master(stem: str, branches: Mapping[PillarName, str]) -> DayMaster:
-    """The Day Master of a chart whose pillars have these branches."""
-    canon = load_canon()
+def _day_master(
+    stem: str, branches: Mapping[PillarName, str], language: CanonLanguage
+) -> DayMaster:
+    """The Day Master of a chart whose pillars have these branches, in the canon's
+    words in `language`."""
+    canon = load_canon(language)
     lens = canon['day_masters'][stem]
     stem_data = STEMS[stem]
-    first, rest = _lead(lens['core'])
+    first, rest = _lead(lens['core'], language)
     parts: list[DayMasterPart] = [
         {'part': 'core', 'first': first, 'rest': rest},
         {
             'part': 'grounds',
-            'first': _lead(canon['stems_on_branches'][stem]['introduction'])[0],
+            'first': _lead(canon['stems_on_branches'][stem]['introduction'], language)[
+                0
+            ],
         },
     ]
     for name in LENS_ORDER:
         if name in branches:
-            parts.append({'part': name, 'first': _lead([lens['pillars'][name]])[0]})
+            parts.append(
+                {'part': name, 'first': _lead([lens['pillars'][name]], language)[0]}
+            )
     stages = [
         canon['stages'][life_stage(stem, branches[name])]['name']
         for name in PILLAR_NAMES
@@ -331,7 +339,7 @@ def _day_start(day: date, zone: Any) -> datetime:
     return datetime.combine(day, time(0), tzinfo=zone).astimezone(UTC)
 
 
-def build_first_chart(birth: FirstBirth) -> FirstChart:
+def build_first_chart(birth: FirstBirth, language: CanonLanguage = 'en') -> FirstChart:
     if birth.place is None:
         # A date alone: the year and month wherever the birth was.
         noon = datetime.combine(birth.day, NOON, tzinfo=UTC)
@@ -396,6 +404,7 @@ def build_first_chart(birth: FirstBirth) -> FirstChart:
         'day_master': _day_master(
             payload['pillars']['day']['stem']['chinese'],
             {name: payload['pillars'][name]['branch']['chinese'] for name in names},
+            language,
         ),
         'engine': payload['engine'],
     }
