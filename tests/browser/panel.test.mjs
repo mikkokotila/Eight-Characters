@@ -240,12 +240,13 @@ for (const profile of profiles) {
     });
 
     if (profile.name === 'desktop') {
-      it('a note holds 60–75 characters to the line where there is room, never more than 75, and in Chinese 30–35', {
+      it('a note holds 60–75 characters to the line where there is room, never more than 75, and in Chinese 28–35', {
         timeout: 90000,
       }, () => withPage(profile, async (page) => {
         // A line of Chinese is counted in its full-width characters, which take an em each: the
-        // same 35em holds about half as many as a line of English, and no space ends a line.
-        const MEASURE = { en: [60, 75], zh: [30, 35] };
+        // same 35em holds about half as many as a line of English, and no space ends a line. A
+        // line breaks before punctuation that may not begin one, so it can end a little short.
+        const MEASURE = { en: [60, 75], zh: [28, 35] };
         const perLine = (page, lang) => page.locator('#chart-panel').evaluate((panel, spaced) => {
           const note = [...panel.querySelectorAll('.relationship-note')].find((node) => node.checkVisibility());
           const range = document.createRange();
@@ -273,7 +274,7 @@ for (const profile of profiles) {
               full.push(...lines.slice(0, -1));
               if (lines.some((count) => count > most)) failures.push(`${lang} ${width} ${name}: ${lines}`);
             });
-            // Where the page is wider than the note, its lines hold 60–75 characters (30–35 in
+            // Where the page is wider than the note, its lines hold 60–75 characters (28–35 in
             // Chinese): a long word left for the next line makes one shorter now and then.
             const average = full.reduce((sum, count) => sum + count, 0) / full.length;
             if (width === 1024 && (average < least || average > most)) failures.push(`${lang} ${width}: ${average.toFixed(1)} on average`);

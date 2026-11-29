@@ -1201,8 +1201,13 @@ for (const profile of profiles) {
         assert.deepEqual(rows, payload.health.elements.map((e) => [percent(e.today_share), percent(e.chart_share)]));
         assert.match(rows[0][0], /^\d+\.\d%$/);
       }
-      // In Chinese the heading writes the date and then its day of the week, as Chinese does.
-      assert.equal(await page.locator('#today-date').textContent(), '2026年10月11日星期日');
+      // In Chinese the heading writes the date and then its day of the week, as the browser's
+      // Chinese writes them (engines differ on a space between the two).
+      const chinese = await page.evaluate(() => new Intl.DateTimeFormat('zh-Hans', {
+        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
+      }).format(new Date(Date.UTC(2026, 9, 11))));
+      assert.match(chinese, /^2026年10月11日 ?星期日$/);
+      assert.equal(await page.locator('#today-date').textContent(), chinese);
     });
 
     check('printed, the day keeps its run with each band as a word, and loses its controls', async (page) => {
