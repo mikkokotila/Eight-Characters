@@ -114,7 +114,7 @@ const refusedWhileSigningIn = async (page, first) => {
   await page.locator('#chart-language button[data-chart-lang="zh"]').click();
   await chart.answered;
   await page.keyboard.press('ControlOrMeta+k');
-  await page.locator('#palette-input').fill('tili');
+  await page.locator('#palette-input').fill('账户');
   await page.keyboard.press('Enter');
   await dialogOpens(page);
   await page.locator('#account-start').waitFor({ state: 'visible' });
@@ -809,7 +809,7 @@ for (const profile of profiles) {
       await page.waitForFunction(() => document.documentElement.lang === 'zh-Hans');
       assert.equal(await text(page, '#account-btn'), '账户');
       await page.keyboard.press('ControlOrMeta+k');
-      await page.locator('#palette-input').fill('tili');
+      await page.locator('#palette-input').fill('账户');
       await page.keyboard.press('Enter');
       await dialogOpens(page);
       await page.locator('#account-who').filter({ hasText: signing.email }).waitFor();
@@ -879,7 +879,7 @@ for (const profile of profiles) {
       await page.locator('#chart-language button[data-chart-lang="zh"]').click();
       // The account's menu opens, and names the account.
       await page.keyboard.press('ControlOrMeta+k');
-      await page.locator('#palette-input').fill('tili');
+      await page.locator('#palette-input').fill('账户');
       await page.keyboard.press('Enter');
       await dialogOpens(page);
       await page.locator('#account-who').filter({ hasText: account.email }).waitFor();
