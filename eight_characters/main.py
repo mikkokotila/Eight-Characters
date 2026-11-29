@@ -45,7 +45,7 @@ from eight_characters.accounts.web import (
 )
 from eight_characters.accounts.web import provider_router as billing_provider_router
 from eight_characters.accounts.web import router as account_router
-from eight_characters.canon import load_canon
+from eight_characters.canon import CANON_LANGUAGES, load_canon
 from eight_characters.conventions import ConventionSettings
 from eight_characters.data import (
     BRANCHES,
@@ -845,8 +845,10 @@ _load_hidden_stems_lookup()
 _load_ten_gods_lookup()
 earth_series()
 nutation_series()
-# The canon's taxonomy, and every sentence and label the readings rely on in it.
-check_reading_canon(load_canon())
+# The canon's taxonomy in each of its languages, and every sentence and label the
+# readings rely on in each.
+for _language in CANON_LANGUAGES:
+    check_reading_canon(load_canon(_language))
 
 
 def _build_ten_gods_result(

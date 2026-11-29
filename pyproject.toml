@@ -4,7 +4,7 @@ build-backend = 'setuptools.build_meta'
 
 [project]
 name = 'eight-characters'
-version = '0.83.0'
+version = '0.84.0'
 description = 'BaZi Four Pillars chart generator'
 readme = 'README.md'
 requires-python = '>=3.11'
@@ -41,6 +41,7 @@ eight_characters = [
   'resources/mappings/*.csv',
   'resources/astronomy/*',
   'resources/canon/*.md',
+  'resources/canon/zh/*.md',
 ]
 
 [tool.ruff]
@@ -71,8 +72,10 @@ ignore = [
 # The canon's own typography, which the readings quote and match exactly: the en
 # dash of its pillar pairings (Year–Month), the multiplication sign of its section
 # titles (10×3) and its apostrophe (’); and the full-width comma of the classical
-# sentences the schools cite. The app's own words take the same apostrophe.
-allowed-confusables = ["–", "×", "’", "，", "；", "？"]
+# sentences the schools cite. The app's own words take the same apostrophe. The
+# Chinese canon's punctuation, which its readings match as exactly: its full-width
+# brackets, colon, exclamation mark and solidus, and its opening single quote.
+allowed-confusables = ["–", "×", "’", "，", "；", "？", "（", "）", "：", "！", "／", "‘"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**/*.py" = ["S101", "BLE001", "PLR2004", "ANN"]

@@ -111,9 +111,15 @@ stays open. See [the chart by keyboard](Standard-Keyboard.md).
 
 ## Language
 
-The canon speaks English, so readings are English only. A Finnish chart asks the
-API for no reading, and every page is as it was before readings. The language
-switch asks for the chart again, with or without its reading.
+The canon speaks English and Chinese. `canon/zh/Taxonomy.md` is the English
+taxonomy translated at the source, for the modern Chinese reader: the same
+headings and paragraphs, sentence for sentence, in Simplified Chinese, with the
+classical names of the system's parts (比肩, 七杀, 长生) where the English coins
+its own. `canon/zh/Glossary.md` holds the terms. The app reads both and checks
+both when it starts, though its pages show the English readings only until
+Chinese is one of its languages. A Finnish chart asks the API for no reading, and
+every page is as it was before readings. The language switch asks for the chart
+again, with or without its reading.
 
 The app writes pinyin without diacritics, and so does the canon: a test refuses
 any. A reading names a stem or branch by its pinyin and its character, as in
@@ -140,19 +146,27 @@ page that brings what they wait for. They are listed, with why, in
 
 - **The canon is packaged.** The API reads the canon from the package:
   `eight_characters/resources/canon/Taxonomy.md` is a byte-for-byte copy of
-  `canon/Taxonomy.md`. After any change to the canon, copy it again. A test
-  fails while the two differ.
+  `canon/Taxonomy.md`, and `resources/canon/zh/Taxonomy.md` of
+  `canon/zh/Taxonomy.md`. After any change to either, copy it again. A test
+  fails while a pair differs.
 - **The parser.** `eight_characters/canon.py` reads the canon into keyed
-  passages. It refuses a canon whose sections, entries or placements are
-  missing or repeated, or whose passages hold Markdown other than emphasis and
-  strong.
+  passages, either language through its own words for the sections, labels and
+  stages, into the same keys. It refuses a canon whose sections, entries or
+  placements are missing or repeated, or whose passages hold Markdown other than
+  emphasis and strong.
+- **The translation.** A change to the English canon is made to the Chinese in
+  the same commit. `tests/test_chinese_canon.py` fails when the two differ in
+  shape (headings, paragraphs, labels, sentences per paragraph), when the Chinese
+  holds a Latin letter, and when any chart or luck pillar reads differently in
+  the two but for its words.
 - **The reading.** `eight_characters/reading.py` chooses the passages for a
   chart, under the policy `canon_taxonomy_v1`. Where it relies on the canon's
   exact words, it checks them when the app starts, and refuses to start if they
   changed. These are the six sentences that hold only for a Day Pillar, the
   Zi–Wu season sentences, the stem combinations' labels, the punishments' and
-  self-punishments' labels, the frames' points and half-frame paragraphs, and the
-  stage table.
+  self-punishments' labels, the frames' points and half-frame paragraphs, the
+  sentences that wait for a Luck Pillar, and the stage table, in each language
+  (`_Anchors`). A Chinese sentence ends at 。！？ or the closing quote after it.
 - **The page.** `static/readings.js` builds the lines.
 
 See [the API](api.md#canon-readings-include_reading) and the
