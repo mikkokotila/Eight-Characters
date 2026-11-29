@@ -190,6 +190,9 @@
     const heading = document.createElement('strong'); const purpose = document.createElement('span'); tip.append(heading, purpose); document.body.append(tip);
     let active = null; let pending = null; let hoverTimer = null; let exitTimer = null; let fadeTimer = null;
     let keyboard = false; let escapeKeyDown = false; let dismissed = null; let touch = null; let suppressedClick = null; let hoveringTip = false;
+    // The keys that move focus from one control to the next, and whether the last key was one.
+    const STEPS = new Set(['Tab', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End']);
+    let stepped = false;
     let touchInput = false;
     // From a key press until the mouse moves, layout passing controls below a still
     // pointer is not hover: it must not take the tip from the control in focus. Its place,
@@ -289,17 +292,19 @@
       }, 100);
       if (dismissed === node) dismissed = null;
     });
+    // A tip shows for focus a key moved (Tab, the arrows), not for focus the page moved
+    // itself: a window opened from the keyboard, or Escape returning to its opener.
     document.addEventListener('focusin', event => {
       const node = trigger(event.target);
       if (node && escapeKeyDown) dismissed = node;
-      else if (node && keyboard) show(node); else if (active && active !== node) hide();
+      else if (node && keyboard && stepped) show(node); else if (active && active !== node) hide();
     });
     document.addEventListener('focusout', event => {
       if (active?.contains(event.target) && !active.contains(event.relatedTarget)) hide();
       if (dismissed?.contains(event.target)) dismissed = null;
     });
     document.addEventListener('keydown', event => {
-      keyboard = true; stillAt = pointerAt;
+      keyboard = true; stillAt = pointerAt; stepped = STEPS.has(event.key);
       if (pending) cancelHover();
       if (event.key === 'Escape') { escapeKeyDown = true; dismissed = active ?? pending; hide(); }
     }, true);

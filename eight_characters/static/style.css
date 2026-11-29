@@ -369,6 +369,7 @@ button, input, select, textarea { font-family: inherit; }
 .life-group-name,
 .settings-school-name,
 :is(.today-hours, .today-parts, .today-health) thead th,
+.today-group-name,
 .today-run-label,
 .today-pillars-note {
   font-family: var(--font-serif);
@@ -392,6 +393,8 @@ body {
   justify-content: center;
   padding: var(--page-block) var(--space-4);
 }
+/* Running text never leaves one word alone on its last line ("depends / on it."). */
+p, li, .field-status { text-wrap: pretty; }
 
 
 /* ═══════════════════════════════════════════════════════
@@ -1955,18 +1958,13 @@ body {
   transition: box-shadow var(--flow-feedback) var(--flow-feedback-ease);
 }
 
-/* At rest only the facing side is shown, drawn flat so its text stays crisp.
-   It alone sizes the card; the other side waits hidden on top of it. */
+/* At rest only the facing side is shown, drawn flat so its text stays crisp. Both sides
+   stand in the card's one cell and size it together, so a card is as tall turned as not:
+   turning one, or all of them by the display, never moves the page. */
+.card-inner > .card-face { grid-area: 1 / 1; }
 .card-back,
-.card.is-flipped .card-front {
-  position: absolute;
-  inset: 0;
-  visibility: hidden;
-}
-.card.is-flipped .card-back {
-  position: relative;
-  visibility: visible;
-}
+.card.is-flipped .card-front { visibility: hidden; }
+.card.is-flipped .card-back { visibility: visible; }
 
 /* While turning (app.js animates rotation and height), both sides are drawn in 3D. */
 .card.is-turning .card-inner {
@@ -4147,22 +4145,26 @@ body:has(> .compare-container:not(.hidden)) { padding: var(--space-4); }
 }
 .today-pillar-open .today-cards { width: 72px; }
 .today-pillar-scale { display: block; width: 100%; max-width: 160px; }
+/* A pillar of the day opens its page as a chart's pillar does: its outline on hover, in
+   the ink while its page is open. */
 .today-pillar-open {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--space-1);
-  padding: 0;
-  border: 0;
+  padding: var(--space-1);
+  border: 1px solid transparent;
+  border-radius: var(--radius-3);
   background: none;
   color: var(--ink-1);
   font: inherit;
   text-align: left;
   cursor: pointer;
+  transition: background var(--flow-feedback) var(--flow-feedback-ease), border-color var(--flow-feedback) var(--flow-feedback-ease);
 }
-.today-pillar-open:focus-visible { outline: 2px solid var(--ink-2); outline-offset: 2px; border-radius: var(--radius-2); }
-.today-pillar-open[aria-expanded='true'] .today-chars { text-decoration: underline; text-underline-offset: 4px; }
-.today-pillar-open .today-chars { font-family: var(--font-glyph); font-size: var(--text-5); line-height: var(--leading-1); }
+.today-pillar-open:hover { background: var(--surface-2); border-color: var(--line-2); }
+.today-pillar-open[aria-expanded='true'] { border-color: var(--ink-1); }
+.today-pillar-open:focus-visible { outline: 2px solid var(--ink-2); outline-offset: 2px; }
 /* A pillar's name: its characters and their pinyin, as one name that never parts. */
 .today-name { white-space: nowrap; }
 .today-pinyin { color: var(--ink-2); }
@@ -4190,6 +4192,33 @@ body:has(> .compare-container:not(.hidden)) { padding: var(--space-4); }
   flex-direction: column;
   padding: 0;
 }
+/* The relationships by the pillar of the day they come from: each group a line with its
+   count, which folds it, its chevron after its words as every row's. */
+.today-relationship-group + .today-relationship-group { margin-top: var(--space-2); }
+.today-group-heading { margin: 0; }
+/* Its count in lining figures: the serif's old-style ones sink below the capitals. */
+.today-group-name { font-variant-numeric: lining-nums; }
+.today-group-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--control-touch);
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line-1);
+  background: none;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.today-group-toggle:hover .today-group-name { color: var(--ink-1); }
+.today-group-toggle:focus-visible { outline: 2px solid var(--ink-2); outline-offset: 2px; }
+.today-group-chevron { width: 14px; height: 14px; margin-left: auto; transition: transform var(--flow-feedback) var(--flow-feedback-ease); }
+.today-group-toggle[aria-expanded='true'] .today-group-chevron { transform: rotate(180deg); }
+@media print {
+  .today-group-list[hidden] { display: block !important; }
+  .today-group-chevron { display: none; }
+}
 .today-relationship {
   display: flex;
   flex-wrap: wrap;
@@ -4215,8 +4244,6 @@ body:has(> .compare-container:not(.hidden)) { padding: var(--space-4); }
 .today-relationship-link { align-self: center; width: 24px; height: 1px; background: var(--ink-2); }
 
 /* ── The couple: both pulls of the day, on one neutral scale ── */
-.today-couple-day { display: grid; justify-items: start; gap: var(--space-1); }
-.today-couple-day .today-cards { width: 56px; }
 .today-couple-sides { list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); padding: 0; }
 .today-couple-side { display: flex; align-items: baseline; gap: var(--space-2); }
 /* Each of the two is a name, and a mark of its own on the scale: a triangle pointing

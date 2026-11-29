@@ -160,8 +160,9 @@ for (const profile of profiles) {
       }));
       assert.ok(dates.length >= 3);
       assert.deepEqual([...new Set(dates)], [1]);
-      // The couple's day is named, and each person's mark is a triangle, not a pull's mark.
-      assert.equal((await page.locator('.today-couple-day .today-member-place').innerText()).toLowerCase(), 'this day');
+      // The couple's section draws the day's pillar no third time (the page's head and At
+      // noon draw it), and each person's mark is a triangle, not a pull's mark.
+      assert.equal(await page.locator('#today-couple .today-cards').count(), 0);
       const marks = await page.locator('.today-couple-key, .today-couple .today-scale-marker').evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).clipPath));
       assert.equal(marks.length, 4);
       for (const mark of marks) assert.match(mark, /^polygon/);

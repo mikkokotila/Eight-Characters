@@ -891,7 +891,6 @@
         ? [[partnerName(partner), answer.layers.day.pull], [selfName(), m.partner.pull]]
         : [[selfName(), answer.layers.day.pull], [partnerName(partner), m.partner.pull]];
       couple.innerHTML = `<h3 id="today-couple-title" class="today-section-title">${esc(t('today_couple'))}</h3>
-        <div class="today-couple-day"><span class="today-member-place">${esc(placeName('daily'))}</span>${cards(answer.layers.day.pillar, 'small')}</div>
         <ul class="today-couple-sides">${sides.map(([name, value], index) => `<li class="today-couple-side is-${index === 0 ? 'first' : 'second'}">
             <span class="today-couple-key" aria-hidden="true"></span>
             <span class="today-couple-name">${esc(name)}</span>
@@ -930,15 +929,35 @@
       if (saved !== null && saved.id === shownSettings?.my_chart) return t('today_in_chart');
       return saved?.name ? t('today_in_chart_of', { name: saved.name }) : t('today_in_this_chart');
     };
+    // The relationships by the pillar of the day they come from: the day's open, what the
+    // month, the year and the luck pillar bring (which change seldom) folded, each a
+    // line with its count; each stays as it was left while the page is open.
+    const openGroups = new Set(['day']);
     const drawInChart = () => {
-      const all = LAYERS.flatMap((name) => (answer.layers[name]?.relationships ?? []));
+      const groups = LAYERS.map((name) => ({ name, list: answer.layers[name]?.relationships ?? [] }))
+        .filter((group) => group.list.length > 0);
       const partner = shownSettings === null ? null : partnerOf(shownSettings);
       const title = state.who === 'partner' && partner !== null
         ? t('today_in_chart_of', { name: partnerName(partner) }) : inThisChart();
       inChart.innerHTML = `<h3 id="today-in-chart-title" class="today-section-title">${esc(title)}</h3>
-        ${all.length ? relationshipList(all, true)
-          : `<p class="settings-note">${esc(t('today_in_chart_none'))}</p>`}`;
+        ${groups.length ? groups.map(({ name, list }) => {
+          const open = openGroups.has(name);
+          return `<section class="today-relationship-group" data-layer="${name}">
+            <h4 class="today-group-heading"><button type="button" class="today-group-toggle" data-today-group="${name}"
+              aria-expanded="${open}" aria-controls="today-group-${name}"><span class="today-group-name">${esc(`${layerName(name)} · ${list.length}`)}</span>${window.EC_ICONS.markup('chevron-down', 'today-group-chevron')}</button></h4>
+            <div id="today-group-${name}" class="today-group-list"${open ? '' : ' hidden'}>${relationshipList(list, true)}</div>
+          </section>`;
+        }).join('') : `<p class="settings-note">${esc(t('today_in_chart_none'))}</p>`}`;
     };
+    inChart.addEventListener('click', (event) => {
+      const toggle = event.target.closest('.today-group-toggle');
+      if (!toggle) return;
+      const name = toggle.dataset.todayGroup;
+      const open = toggle.getAttribute('aria-expanded') !== 'true';
+      if (open) openGroups.add(name); else openGroups.delete(name);
+      toggle.setAttribute('aria-expanded', String(open));
+      window.EC_MOTION.disclose(inChart.querySelector(`#today-group-${name}`), open);
+    });
 
     // ── The hours: a dial of the twelve double hours, by branch (Zi at the top, clockwise),
     // in their elements' colours, each with its call's mark; and the table, which says it
@@ -1174,7 +1193,8 @@
     // Drawing replaces the page's buttons: the one that had focus hands it to its
     // counterpart in the new markup (the same topic, day or action), or, gone, to the
     // day's heading, so that focus stays on the page and its keys keep working.
-    const COUNTERPARTS = [['todayTopic', 'data-today-topic'], ['todayDay', 'data-today-day'], ['todayAction', 'data-today-action']];
+    const COUNTERPARTS = [['todayTopic', 'data-today-topic'], ['todayDay', 'data-today-day'], ['todayAction', 'data-today-action'],
+      ['todayGroup', 'data-today-group']];
     // A control can take focus while it is in the page, shown and enabled.
     const focusable = (node) => node.isConnected && !node.closest('.hidden') && !node.disabled;
     const keepingFocus = (change) => {
