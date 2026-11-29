@@ -596,7 +596,7 @@
       schoolsBody.innerHTML = catalog.settings.map((setting) => {
         const chosen = settings.schools[setting.id];
         return `
-          <fieldset class="settings-school" data-setting="${esc(setting.id)}">
+          <div class="settings-school-box"><fieldset class="settings-school" data-setting="${esc(setting.id)}">
             <legend class="settings-school-name">${esc(text(setting.name))}</legend>
             <p class="settings-note">${esc(text(setting.question))}</p>
             ${setting.presets.map((preset) => {
@@ -611,7 +611,7 @@
                   <p class="settings-sources">${esc(t('settings_sources', { sources: preset.sources.join('; ') }))}</p>
                 </div>`;
             }).join('')}
-          </fieldset>`;
+          </fieldset></div>`;
       }).join('') + (language() === 'fi' && catalog.finnish_provisional ? `<p class="settings-note">${esc(t('settings_finnish_provisional'))}</p>` : '');
     };
     // ── The toolbar: this browser's own, taken at once (toolbar.js) ──
