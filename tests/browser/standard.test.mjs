@@ -105,11 +105,15 @@ for (const profile of profiles) {
     check('every field a person types in takes one focus', async (page) => {
       await page.goto(new URL('/#', process.env.EC_BASE_URL).href);
       await page.locator('#location').waitFor({ state: 'visible' });
-      const focus = (selector) => page.locator(selector).evaluate((node) => {
-        node.focus();
-        const s = getComputedStyle(node);
-        return { outline: s.outlineStyle, border: s.borderTopColor, shadow: s.boxShadow };
-      });
+      // Read once the focus has settled: a field eases into it.
+      const focus = async (selector) => {
+        await page.locator(selector).focus();
+        await settled(page);
+        return page.locator(selector).evaluate((node) => {
+          const s = getComputedStyle(node);
+          return { outline: s.outlineStyle, border: s.borderTopColor, shadow: s.boxShadow };
+        });
+      };
       const form = await focus('#location');
       assert.equal(form.outline, 'none');
       // The commands, from a chart.

@@ -1513,6 +1513,13 @@ document.addEventListener('DOMContentLoaded', () => {
     keyCard = { pillar: card.dataset.pillar, component: card.classList.contains('stem') ? 'stem' : 'branch' };
     pillarsContainer.querySelectorAll('.card').forEach((node) => node.setAttribute('tabindex', node === card ? '0' : '-1'));
   };
+  // A topic that takes the focus comes whole into sight, in the row that scrolls sideways
+  // on a phone: the browser's own scroll on focus stops once part of it shows.
+  const topicRow = chartView.querySelector('#day-master-context .topic-row');
+  if (!topicRow) throw new Error('The chart has no row of topics.');
+  topicRow.addEventListener('focusin', (event) => {
+    if (topicRow.scrollWidth > topicRow.clientWidth) event.target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  });
   pillarsContainer.addEventListener('focusin', (event) => {
     const card = event.target;
     if (!card.matches('.card')) return;
