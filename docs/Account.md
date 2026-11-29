@@ -11,7 +11,7 @@ offer of the whole chart.
 Create my free account, on the first chart, opens the account window to create one.
 (Sign in, at the top of the start page, opens it to sign in; "No account yet? Create a
 free one" turns it to creating one.)
-- Type your email address and choose the account's language, Finnish or English.
+- Type your email address and choose the account's language, English or Chinese.
   Nothing is chosen for you.
 - Wait for the check that you are a person (Cloudflare Turnstile) to finish, and send
   the code.
@@ -56,7 +56,7 @@ or Ctrl+K):
 The site's admins, the addresses its settings name, have Admin in the account window.
 It lists every account, the newest first: its address, its language, its plan and when
 it joined. There:
-- **Add an account**: type an address and choose its language, Finnish or English,
+- **Add an account**: type an address and choose its language, English or Chinese,
   as when creating one; nothing is chosen for you. The account is made, free, and its
   welcome email goes to the address at once, saying how to sign in. Its person signs in
   as anyone does. If the email cannot be sent, the page says so, and the account is

@@ -17,7 +17,7 @@ it quotes as the decade page does. Nothing here predicts.
 
 Three settings choose the rules. Each is a school, named for the classics it comes
 from, with one default; a person picks a preset and never a number. `GET /api/schools`
-lists them in Finnish and English, with their sources.
+lists them in English, Chinese and Finnish, with their sources.
 
 | Setting | Presets (default first) |
 | --- | --- |
@@ -343,8 +343,8 @@ For each of the four pillars, the canon's passages as the decade page reads a lu
 pillar (`eight_characters/reading.py`, `build_luck_reading`): its stem's Ten God, its
 branch, the Day Master on that branch (without the sentences that hold only for a Day
 Pillar) and the Day Master's stage there, and each relationship as its entry reads,
-without a pairing paragraph. The canon is English; a Finnish answer carries no
-readings and no lines, as a Finnish chart asks for none.
+without a pairing paragraph. The canon is English and Chinese: an answer in either
+reads it in its language; a Finnish answer carries no readings and no lines.
 
 ## What the answer carries
 

@@ -3077,7 +3077,8 @@ kbd {
 }
 .relationship-roles .hidden-stem-label { font-size: var(--text-1); overflow-wrap: break-word; }
 /* The page's note on what it does and does not claim: one paragraph at its foot,
-   of about 60 to 75 characters to the line where the panel has room. */
+   of about 60 to 75 characters to the line where the panel has room, and 30 to 35 in
+   Chinese, whose characters are an em wide. */
 .relationship-note { max-width: 35em; margin-top: var(--space-5); }
 
 /* ── A pillar's changes: the one before the birth and the one after ── */

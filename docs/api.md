@@ -585,9 +585,11 @@ of the date, time or place, with both coordinates and a city, or with another
 
 Every school Today can follow (see [Today: the rules](Today.md)): three settings,
 `favourable`, `season` and `transits`, each with its `name` and `question`, and its
-presets. A preset has an `id`, its `name` and `summary` in Finnish and English (`fi`,
-`en`), its characters with their pinyin (`han`: `{chinese, pinyin}`, or `null`), its
-`sources`, and whether it is the `default`. `finnish_provisional` is `true` while the
+presets. A preset has an `id`, its `name` and `summary` in English, Chinese and
+Finnish (`en`, `zh`, `fi`), its characters with their pinyin (`han`: `{chinese,
+pinyin}`, or `null`), its `sources` in each language (`{en, zh, fi}`: the Chinese quote
+the classics in their own words, Finnish cites them as English does), and whether it is
+the `default`. `finnish_provisional` is `true` while the
 Finnish wording awaits confirmation.
 
 ### `POST /api/today`
@@ -631,7 +633,7 @@ The answer, by [Today: the rules](Today.md):
 - `layers`: `day`, `month`, `year` and `luck` (`null` before the first luck pillar),
   each with its pillar, the Ten Gods of its stem and hidden stems, its `pull` (`score`,
   `band`, `parts`), its relationships with the natal chart (each with the canon's
-  `line`, `null` in Finnish) and the halves they absorb; the luck pillar with its
+  `line`, in the answer's language, `null` in Finnish) and the halves they absorb; the luck pillar with its
   decade and phase;
 - every pillar of the answer (`layers`, `run`, `natal`, the partner's luck pillar) as
   the first chart gives one, its stem and branch each with `lines`, the lines Standard
@@ -647,8 +649,8 @@ The answer, by [Today: the rules](Today.md):
   Ten Gods the day brings with the canon's sentence on each;
 - `health`: each element the day brings, its share of your birth tally, and its organs
   in the canon's words;
-- `readings`: the canon's passages for each pillar, as the decade page's; `null` in
-  Finnish.
+- `readings`: the canon's passages for each pillar, as the decade page's, in English
+  or Chinese; `null` in Finnish.
 
 ### `POST /api/today/days`
 

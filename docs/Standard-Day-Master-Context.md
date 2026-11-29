@@ -9,7 +9,8 @@ Relationships.
 
 Every page in the panel reads from the left. First its title and a line on what
 it found, then its evidence. At its foot is one note on what the page does and
-does not claim, of about 60 to 75 characters to the line where the panel has room.
+does not claim, of about 60 to 75 characters to the line where the panel has room
+(30 to 35 in Chinese, whose characters are an em wide).
 A stem is one line of text:
 - its element's colour, its characters, and its qi position when hidden;
 - below that, what the page says of it: its Ten God, and for a root, how it
