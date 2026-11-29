@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.85.0
+
+### Added
+- **Chinese is one of the app's languages**, beside English, in Simplified Chinese for the
+  modern reader: every page, Today, Settings, the account window, Admin, the emails, the
+  charts' names, months, animals and elements, and the schools. A chart in Chinese reads
+  the Chinese canon (0.84.0): its readings, the luck pillars' and the day's, with the same
+  passages, lines and settled sentences as in English. Chinese writes no pinyin: a
+  character stands as itself (壬坐子), a pillar as 时 壬申. It takes its own punctuation
+  (：、。), its dates and numbers (1988年2月4日, 12.3%), ages with their unit (8 岁,
+  2 个月), and Simplified Chinese faces beside the page's own stems and branches.
+- `POST /api/first_chart` takes `language` (`en` or `zh`), and `/api/today` takes `zh`.
+
+### Changed
+- **Finnish is kept but no longer offered.** The switches offer English and 中文. A link, a
+  saved choice or a browser in Finnish opens in English. The accounts' schema 6 accepts
+  Chinese and moves each Finnish account to English, logging each change; the API refuses
+  `fi` for a new account or a change of language.
+- The page's own words before the app sets them are English, as its language says.
+- A language change never animates: the main action and the language buttons transition
+  only what their states change.
+- On a phone the language's choices take the icons' compact padding, so the bar keeps its
+  two lines with 中文 in it.
+
+### Tests
+- Every browser check that ran in Finnish runs in Chinese, with the Chinese the app writes;
+  the glyph audit counts the text DevTools counts and exempts Chinese punctuation with the
+  Han characters; the mail helper decodes a Chinese subject.
+- The API's Chinese charts, days, first charts and schools; the accounts' schema 6; the
+  dictionaries complete, the Chinese one with no Latin word.
+- Version bumped to `0.85.0`; the regression fixture changes only in `engine.version`.
+
 ## 0.84.0
 
 ### Added

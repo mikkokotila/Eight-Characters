@@ -21,7 +21,7 @@
     '#today-print',
   ].join(',');
   const text = (key, vars = {}) => {
-    const lang = document.documentElement.lang;
+    const lang = window.EC_I18N.fromTag(document.documentElement.lang);
     const value = window.EC_I18N.dictionaries[lang]?.[key];
     if (typeof value !== 'string') throw new Error(`Missing control translation: ${lang}/${key}.`);
     return value.replace(/\{(\w+)\}/g, (_, token) => String(vars[token] ?? ''));
@@ -67,7 +67,7 @@
     } else if (node.matches('#page-switch button, #today-page-switch button')) {
       [icon, key] = node.dataset.page === 'chart' ? ['columns-4', 'page_chart'] : ['sun', 'page_today']; only = true; words = 'label';
     } else if (node.matches('#chart-language button, #compare-language button, #today-language button, .lang-btn')) {
-      key = (node.dataset.chartLang ?? node.dataset.compareLang ?? node.dataset.todayLang ?? node.dataset.lang) === 'fi' ? 'finnish' : 'english';
+      key = { fi: 'finnish', en: 'english', zh: 'chinese' }[node.dataset.chartLang ?? node.dataset.compareLang ?? node.dataset.todayLang ?? node.dataset.lang];
     } else if (node.id === 'relationships-topic') {
       icon = 'waypoints'; key = 'relationships'; only = true; count = node.dataset.controlCount; caption = withLuck(node, count);
       label = text('relationships'); words = 'title'; title = label;
@@ -107,7 +107,9 @@
     } else if (node.matches('.today-now')) { icon = 'calendar-check'; key = 'day_today'; only = true; words = 'icon-label'; }
     else if (node.matches('.luck-chip')) {
       key = node.dataset.luck === 'before' ? 'before' : 'decade';
-      label = node.dataset.luck === 'before' ? text('luck_before') : node.querySelector('.luck-chip-names').textContent.trim();
+      // A decade by the name its chip was drawn with: its pinyin, or in Chinese its characters.
+      if (node.dataset.luck !== 'before' && !node.dataset.luckName) throw new Error('A decade\'s chip has no name.');
+      label = node.dataset.luck === 'before' ? text('luck_before') : node.dataset.luckName;
     } else if (node.matches('.luck-phase')) {
       [icon, key] = node.dataset.luckPhase === 'stem' ? ['panel-top', 'stem_phase'] : ['panel-bottom', 'branch_phase'];
       place = node.querySelector('.luck-phase-name'); label = place.textContent.trim();

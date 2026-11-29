@@ -37,7 +37,12 @@ from eight_characters.accounts.billing_schema import BILLING_SCHEMA_5
 from eight_characters.accounts.billing_storage import restore_billing
 from eight_characters.accounts.records import RecordError, canonical_json, new_id
 from eight_characters.accounts.restore import RestoreError, restore_backup
-from eight_characters.accounts.store import AccountStore, BillingReadOnly, StoreError
+from eight_characters.accounts.store import (
+    SCHEMA_VERSION,
+    AccountStore,
+    BillingReadOnly,
+    StoreError,
+)
 from eight_characters.accounts.web import Accounts, ConfigError, load_config
 from eight_characters.main import app
 from tests.accounts_support import account_environment, all_object_contents, git
@@ -325,7 +330,7 @@ class BillingRecovery(BackupTestCase):
         target = self.directory / 'empty-future.sqlite3'
         restore_backup(self.checkout, self.identity, target)
         recovered = AccountStore.open(target)
-        self.assertEqual(recovered.schema_version(), 5)
+        self.assertEqual(recovered.schema_version(), SCHEMA_VERSION)
         with closing(sqlite3.connect(target)) as connection, connection:
             self.assertEqual(
                 connection.execute('SELECT ready FROM billing_runtime').fetchone()[0], 0
@@ -353,10 +358,11 @@ class BillingRecovery(BackupTestCase):
         try:
             connection.execute('PRAGMA foreign_keys=ON')
             connection.execute('BEGIN IMMEDIATE')
+            # A database the writer has migrated already stays at its schema.
             if connection.execute('PRAGMA user_version').fetchone()[0] < 5:
                 for statement in BILLING_SCHEMA_5:
                     connection.execute(statement)
-            connection.execute('PRAGMA user_version=5')
+                connection.execute('PRAGMA user_version=5')
             if tombstone:
                 connection.execute('DELETE FROM users WHERE id=?', (user.id,))
                 connection.execute(
@@ -399,7 +405,7 @@ class BillingRecovery(BackupTestCase):
         self.assertFalse((self.checkout / 'billing').exists())
         AccountStore.open(self.store.path)
         self.backup()
-        self.assertEqual(self.store.schema_version(), 5)
+        self.assertEqual(self.store.schema_version(), SCHEMA_VERSION)
         self.assertEqual(read_manifest(self.checkout).billing_count, 0)
 
     def test_preopened_handle_fences_future_business_writes_and_unknown_reads(self):
@@ -414,7 +420,7 @@ class BillingRecovery(BackupTestCase):
         self.assertEqual(self.store.user_by_id(user.id), user)
         self.backup()  # Progress commits remain permitted.
         with closing(sqlite3.connect(self.store.path)) as connection, connection:
-            connection.execute('PRAGMA user_version=6')
+            connection.execute(f'PRAGMA user_version={SCHEMA_VERSION + 1}')
         with self.assertRaises(StoreError):
             self.store.users()
 
@@ -534,7 +540,8 @@ class BillingRecovery(BackupTestCase):
         restore_backup(self.checkout, self.identity, target)
         recovered = AccountStore.open(target)
         self.assertEqual(
-            (recovered.schema_version(), recovered.backup_snapshot().after_seq), (5, 0)
+            (recovered.schema_version(), recovered.backup_snapshot().after_seq),
+            (SCHEMA_VERSION, 0),
         )
         self.assertEqual(recovered.billing_records(), ())
 

@@ -17,7 +17,7 @@ from typing_extensions import TypedDict
 
 from eight_characters import first_chart
 from eight_characters.accounts.records import Birth, Language, Place, Schools
-from eight_characters.canon import load_canon
+from eight_characters.canon import CanonLanguage, load_canon
 from eight_characters.conventions import ConventionSettings
 from eight_characters.data import (
     BRANCHES,
@@ -109,13 +109,23 @@ ALLIED: Final[frozenset[InteractionKind]] = frozenset(
 HOSTILE: Final[frozenset[InteractionKind]] = frozenset(
     {'branch_clash', 'harm', 'punishment', 'half_punishment', 'self_punishment'}
 )
-# The canon's Background: "Wood is east, green, the liver …".
-ORGANS: Final[dict[ElementName, str]] = {
-    'wood': 'the liver',
-    'fire': 'the heart',
-    'earth': 'the spleen and stomach',
-    'metal': 'the lungs',
-    'water': 'the kidneys',
+# The canon's Background: "Wood is east, green, the liver …", in each of the canon's
+# languages (canon/zh: 木……主肝).
+ORGANS: Final[dict[CanonLanguage, dict[ElementName, str]]] = {
+    'en': {
+        'wood': 'the liver',
+        'fire': 'the heart',
+        'earth': 'the spleen and stomach',
+        'metal': 'the lungs',
+        'water': 'the kidneys',
+    },
+    'zh': {
+        'wood': '肝',
+        'fire': '心',
+        'earth': '脾胃',
+        'metal': '肺',
+        'water': '肾',
+    },
 }
 
 Tie = InteractionKind | Literal['repeat']
@@ -416,7 +426,7 @@ def _read(
     natal: Natal,
     layer: LayerName,
     pair: tuple[str, str],
-    english: bool,
+    canon: CanonLanguage | None,
     active: PhaseName | None = None,
 ) -> _Read:
     """The pillar read against the natal chart as the decade page reads a luck
@@ -439,9 +449,9 @@ def _read(
     )
     decade = context['decades'][0]
     reading: LuckDecadeReading | None = None
-    if english:
+    if canon is not None:
         reading = build_luck_reading(
-            load_canon(),
+            load_canon(canon),
             natal.pillars,
             ten_gods_lookup(),
             detect_interactions(natal.pillars),
@@ -614,7 +624,7 @@ def _layer(
     weights: Mapping[ElementName, float],
     season: Season,
     schools: Schools,
-    english: bool,
+    canon: CanonLanguage | None,
     luck: LuckSpan | None = None,
 ) -> tuple[Layer, LuckDecadeReading | None]:
     # By phase, a luck pillar counts and acts as its phase lets it; the other schools
@@ -622,7 +632,7 @@ def _layer(
     active = (
         luck['phase'] if luck is not None and schools.transits == 'phases' else None
     )
-    read = _read(natal, layer, pair, english, active)
+    read = _read(natal, layer, pair, canon, active)
     view: Layer = {
         'layer': layer,
         'position': POSITIONS[layer],
@@ -830,8 +840,10 @@ def _hours(
     return hours
 
 
-def _work(natal: Natal, layers: Mapping[LayerName, Layer | None]) -> Work:
-    canon = load_canon()
+def _work(
+    natal: Natal, layers: Mapping[LayerName, Layer | None], words: CanonLanguage
+) -> Work:
+    canon = load_canon(words)
     month_branch = natal.pillars['month'][1]
     day_layer = layers['day']
     month_layer = layers['month']
@@ -855,7 +867,11 @@ def _work(natal: Natal, layers: Mapping[LayerName, Layer | None]) -> Work:
 
 
 def _health(
-    natal: Natal, schools: Schools, day_pair: tuple[str, str], season: Season
+    natal: Natal,
+    schools: Schools,
+    day_pair: tuple[str, str],
+    season: Season,
+    words: CanonLanguage,
 ) -> Health:
     tally = chart_tally(natal.pillars, _birth_season(natal, schools)['standings'])
     total = sum(tally.values())
@@ -878,7 +894,7 @@ def _health(
                 'today': rounded(brought[element]),
                 'today_share': share(brought[element] * 100, whole, 1),
                 'chart_share': share(tally[element] * 100, total, 1),
-                'organs': ORGANS[element],
+                'organs': ORGANS[words][element],
             }
             for element in ELEMENTS
         ]
@@ -898,7 +914,11 @@ def build_today(
     `other`'s as the partner's (docs/Today.md)."""
     _check_range(day)
     natal = chart_birth(subject)
-    english = language == 'en'
+    # The canon is read in the answer's language where it is written in it: in English
+    # and in Chinese. A Finnish answer has no readings, and names the roles and the
+    # organs in English.
+    canon: CanonLanguage | None = None if language == 'fi' else language
+    words: CanonLanguage = 'en' if canon is None else canon
     favourable = favourable_for(natal, schools)
     weights = favourable['weights']
     noon = _noon(day, place)
@@ -924,7 +944,7 @@ def build_today(
     readings: dict[LayerName, LuckDecadeReading] = {}
     for layer in ('day', 'month', 'year'):
         view, reading = _layer(
-            natal, layer, pairs[layer], weights, season, schools, english
+            natal, layer, pairs[layer], weights, season, schools, canon
         )
         layers[layer] = view
         if reading is not None:
@@ -939,7 +959,7 @@ def build_today(
             weights,
             season,
             schools,
-            english,
+            canon,
             luck=in_force[1],
         )
         layers['luck'] = view
@@ -970,7 +990,7 @@ def build_today(
                 partner_weights,
                 season,
                 schools,
-                english,
+                canon,
                 luck=partner_in_force[1],
             )[0]
         own_score = day_layer['pull']['score']
@@ -985,7 +1005,7 @@ def build_today(
                 'pinyin': BRANCHES[spouse_branch]['pinyin'],
                 'relationships': _touching(day_layer['relationships'], 'day'),
             },
-            'partner_chart': _read(partner, 'day', pairs['day'], english).relationships,
+            'partner_chart': _read(partner, 'day', pairs['day'], canon).relationships,
         }
     return {
         'policy': POLICY,
@@ -1013,7 +1033,7 @@ def build_today(
         'run': _run(natal, day, place, weights, schools),
         'hours': _hours(place, noon, pairs['day'][1], weights),
         'marriage': marriage,
-        'work': _work(natal, layers),
-        'health': _health(natal, schools, pairs['day'], season),
-        'readings': readings if english else None,
+        'work': _work(natal, layers, words),
+        'health': _health(natal, schools, pairs['day'], season, words),
+        'readings': readings if canon is not None else None,
     }

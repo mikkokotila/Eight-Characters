@@ -143,7 +143,11 @@
     let clockDrawn = null;
 
     // ── Words and numbers in the page's language ──
-    const lang = () => state?.lang ?? 'fi';
+    const i18n = window.EC_I18N;
+    const lang = () => state?.lang ?? i18n.getLanguage();
+    // A character by its pinyin after it, as English names it (子 Zi); in Chinese, alone.
+    const han = (char, py) => `<span lang="zh-Hant">${esc(char)}</span>${i18n.pinyin(py, lang()) ? ` ${esc(py)}` : ''}`;
+    const pinyinOf = (...names) => i18n.pinyin(names.join(' '), lang());
     // A negative number takes the minus sign (−), as a typesetter sets it, never a hyphen:
     // English formats give a hyphen; Finnish ones already give the sign.
     const minus = (text) => text.replaceAll('-', '\u2212');
@@ -201,8 +205,8 @@
       if (!match) throw new Error(t('today_answer_error'));
       return format.time(new Date(Date.UTC(2000, 0, 1, Number(match[1]), Number(match[2]))), false);
     };
-    const characters = (stem, branch) => `<span class="today-name"><span class="today-chars" lang="zh-Hant">${esc(stem.chinese + branch.chinese)}</span> `
-      + `<span class="today-pinyin">${esc(`${stem.pinyin} ${branch.pinyin}`)}</span></span>`;
+    const characters = (stem, branch) => `<span class="today-name"><span class="today-chars" lang="zh-Hant">${esc(stem.chinese + branch.chinese)}</span>`
+      + `${pinyinOf(stem.pinyin) ? ` <span class="today-pinyin">${esc(pinyinOf(stem.pinyin, branch.pinyin))}</span>` : ''}</span>`;
     const layerName = (layer) => t('today_layer_' + layer);
     // A school by the name Settings gives it, in the day's language: never by its id.
     const schoolName = (setting, id) => {
@@ -212,7 +216,7 @@
     };
     // "Schools: Support and restrain, Earth's 18 days, By phase": those the day followed.
     const schoolsUsed = () => t('today_schools_used', {
-      schools: SCHOOL_SETTINGS.map((setting) => schoolName(setting, answer.schools[setting])).join(', '),
+      schools: SCHOOL_SETTINGS.map((setting) => schoolName(setting, answer.schools[setting])).join(t('list_separator')),
     });
     // A natal pillar by its name; a pillar of the day as this day's, month's or year's.
     const placeName = (pillar) => (FIFTH[pillar] ? t('today_member_' + FIFTH[pillar]) : t('pillar_' + pillar));
@@ -491,13 +495,13 @@
     // stem's polarity and element, the branch's animal over its polarity and element. A
     // relationship's member is outlined on its card. ──
     const gua = (lines) => `<span class="gua" aria-hidden="true">${lines.map((line) => `<i class="${line === 'L' ? 'L' : 'B'}"></i>`).join('')}</span>`;
-    const elementOf = (glyph) => `${glyph.polarity} ${t('element_' + glyph.element)}`;
+    const elementOf = (glyph) => i18n.polarityElement(glyph.polarity, t('element_' + glyph.element), lang());
     const names = (part, glyph) => (part === 'stem'
       ? `<span class="element-name">${esc(elementOf(glyph))}</span>`
       : `<span class="animal-name">${esc(t('animal_' + glyph.sign.toLowerCase()))}</span><span class="animal-element">${esc(elementOf(glyph))}</span>`);
     const card = (part, glyph, large, member) => `<span class="today-card is-${part} ${esc(glyph.element)}${member ? ' is-member' : ''}">
         <span class="today-card-glyph glyph" lang="zh-Hant">${esc(glyph.chinese)}</span>
-        <span class="today-card-pinyin card-pinyin">${esc(glyph.pinyin)}</span>
+        ${pinyinOf(glyph.pinyin) ? `<span class="today-card-pinyin card-pinyin">${esc(glyph.pinyin)}</span>` : ''}
         ${large ? `${gua(glyph.lines)}${names(part, glyph)}` : ''}
       </span>`;
     const cards = (pillar, size, member = null) => `<span class="today-cards is-${size}">${card('stem', pillar.stem, size === 'large', member === pillar.stem.chinese)}${card('branch', pillar.branch, size === 'large', member === pillar.branch.chinese)}</span>`;
@@ -831,13 +835,13 @@
         <span id="today-run-label" class="today-run-label">${esc(t('today_run_label'))}</span>
         <div class="today-run-track" style="--for: var(--${gods.useful}-bg); --against: var(--${gods.unfavourable}-bg)">${answer.run.map((day) => `
           <button type="button" class="today-run-day band-${esc(day.band)}${day.date === state.day ? ' is-selected' : ''}${day.date === today ? ' is-today' : ''}" data-today-day="${esc(day.date)}"
-            ${day.date === state.day ? 'aria-current="date"' : ''} aria-label="${esc(t('today_run_day', { day: shortDate(day.date), pillar: `${day.pillar.stem.pinyin} ${day.pillar.branch.pinyin}`, pull: pull(day) }))}">
+            ${day.date === state.day ? 'aria-current="date"' : ''} aria-label="${esc(t('today_run_day', { day: shortDate(day.date), pillar: pinyinOf(day.pillar.stem.pinyin, day.pillar.branch.pinyin) || `${day.pillar.stem.chinese}${day.pillar.branch.chinese}`, pull: pull(day) }))}">
             <span class="today-run-bar ${day.score < 0 ? 'is-against' : 'is-for'}" style="--size: ${Math.min(Math.abs(day.score) / SCALE, 1).toFixed(3)}" aria-hidden="true"></span>
             <span class="today-run-number" aria-hidden="true">${esc(dayOfMonth(day.date))}</span>
             <span class="today-run-text" aria-hidden="true">
               <span class="today-run-date">${esc(shortDate(day.date))}</span>
               <span class="today-run-chars" lang="zh-Hant">${esc(day.pillar.stem.chinese + day.pillar.branch.chinese)}</span>
-              <span class="today-run-pinyin">${esc(`${day.pillar.stem.pinyin} ${day.pillar.branch.pinyin}`)}</span>
+              ${pinyinOf(day.pillar.stem.pinyin) ? `<span class="today-run-pinyin">${esc(pinyinOf(day.pillar.stem.pinyin, day.pillar.branch.pinyin))}</span>` : ''}
               <span class="today-run-mark"></span>
               <span class="today-run-score">${esc(score(day.score))}</span>
               <span class="today-run-band">${esc(bandName(day.band))}</span>
@@ -915,7 +919,7 @@
     // says it once, after the last).
     const relationshipItem = (r, figure = false, line = true) => `<li class="today-relationship" data-relationship="${esc(r.id)}">
         <span class="today-relationship-kind">${esc(relationshipName(r.kind))}</span>
-        <span class="today-relationship-members">${r.members.map((m) => `<span class="today-member"><span lang="zh-Hant">${esc(m.char)}</span> ${esc(m.pinyin)} · ${esc(placeName(m.pillar))}</span>`).join('')}</span>
+        <span class="today-relationship-members">${r.members.map((m) => `<span class="today-member">${han(m.char, m.pinyin)} · ${esc(placeName(m.pillar))}</span>`).join('')}</span>
         ${figure ? relationshipFigure(r) : ''}
         ${r.line && line ? `<span class="today-relationship-line">${esc(r.line)}</span>` : ''}
       </li>`;
@@ -990,14 +994,14 @@
         return `<g class="today-dial-hour ${esc(hour.element)}${isNow(hour) ? ' is-now' : ''}">
           <path d="M ${point(from, outer)} A ${outer} ${outer} 0 0 1 ${point(to, outer)} L ${point(to, inner)} A ${inner} ${inner} 0 0 0 ${point(from, inner)} Z"/>
           <text class="today-dial-glyph" x="${lx.toFixed(2)}" y="${(ly - 7).toFixed(2)}" lang="zh-Hant">${esc(hour.branch)}</text>
-          <text class="today-dial-pinyin" x="${lx.toFixed(2)}" y="${(ly + 10).toFixed(2)}">${esc(hour.pinyin)}</text>
+          ${pinyinOf(hour.pinyin) ? `<text class="today-dial-pinyin" x="${lx.toFixed(2)}" y="${(ly + 10).toFixed(2)}">${esc(hour.pinyin)}</text>` : ''}
           ${mark(hour.call, Number(cx.toFixed(2)), Number(cy.toFixed(2)))}
         </g>`;
       }).join('');
       const current = answer.hours.find(isNow);
       return `<svg class="today-dial" viewBox="0 0 ${DIAL} ${DIAL}" aria-hidden="true">${wedges}
         ${current ? `<g class="today-dial-now"><text class="today-dial-now-label" x="${centre}" y="${centre - 6}">${esc(t('today_hour_now'))}</text>
-          <text class="today-dial-now-hour" x="${centre}" y="${centre + 14}"><tspan lang="zh-Hant">${esc(current.branch)}</tspan> ${esc(current.pinyin)}</text></g>` : ''}
+          <text class="today-dial-now-hour" x="${centre}" y="${centre + 14}"><tspan lang="zh-Hant">${esc(current.branch)}</tspan>${pinyinOf(current.pinyin) ? ` ${esc(current.pinyin)}` : ''}</text></g>` : ''}
       </svg>`;
     };
     const drawHours = () => {
@@ -1013,9 +1017,9 @@
               <th scope="col">${esc(t('today_hour_call'))}</th>
             </tr></thead>
             <tbody>${answer.hours.map((hour, index) => `<tr class="${hour.call === null ? '' : `call-${esc(hour.call)}`}"${index === clockDrawn.hour ? ' aria-current="time"' : ''}>
-              <th scope="row"><span lang="zh-Hant">${esc(hour.branch)}</span> <span class="line-separator">${esc(hour.pinyin)} ·</span> <span class="today-hour-sign">${esc(t('animal_' + hour.sign.toLowerCase()))}${index === clockDrawn.hour ? ` <span class="today-hour-now">· ${esc(t('today_hour_now'))}</span>` : ''}</span></th>
+              <th scope="row"><span lang="zh-Hant">${esc(hour.branch)}</span> <span class="line-separator">${pinyinOf(hour.pinyin) ? `${esc(hour.pinyin)} ` : ''}·</span> <span class="today-hour-sign">${esc(t('animal_' + hour.sign.toLowerCase()))}${index === clockDrawn.hour ? ` <span class="today-hour-now">· ${esc(t('today_hour_now'))}</span>` : ''}</span></th>
               <td>${hour.spans.map((span) => `<span class="today-hour-span">${esc(clock(span.start))}–${esc(clock(span.end))}</span>`).join('<br>')}</td>
-              <td>${hour.ties.length ? esc(hour.ties.map(tieName).join(', ')) : `<span class="sr-only">${esc(t('today_none'))}</span>`}</td>
+              <td>${hour.ties.length ? esc(hour.ties.map(tieName).join(t('list_separator'))) : `<span class="sr-only">${esc(t('today_none'))}</span>`}</td>
               <td>${hour.call === null ? `<span class="sr-only">${esc(t('today_none'))}</span>` : `<span class="today-call"><span class="today-call-mark" aria-hidden="true"></span>${esc(t('today_call_' + hour.call))}</span>`}</td>
             </tr>`).join('')}</tbody>
           </table>
@@ -1033,7 +1037,7 @@
           <th scope="col">${esc(t('today_part_value'))}</th>
         </tr></thead>
         <tbody>${layer.pull.parts.map((part) => `<tr>
-          <th scope="row"><span class="today-part-name"><span lang="zh-Hant">${esc(part.char)}</span> ${esc(part.pinyin)} · ${esc(t('today_role_' + part.role))}</span>
+          <th scope="row"><span class="today-part-name">${han(part.char, part.pinyin)} · ${esc(t('today_role_' + part.role))}</span>
             <span class="today-part-element">${esc(t('element_' + part.element))}</span></th>
           <td>${esc(score(part.weight))}</td>
           <td>${esc(number(part.factor, 2))}</td>
@@ -1057,7 +1061,7 @@
           branch: { char: branch.chinese, pinyin: branch.pinyin },
           role: (god) => t('ten_god_' + god),
         }, `${name}:`)}
-        ${found.map(([id, r]) => canon.relationship(id, r, answer.natal.month.branch.pinyin, `${name}:${id}:`)).join('')}
+        ${found.map(([id, r]) => canon.relationship(id, r, i18n.isChinese(lang()) ? answer.natal.month.branch.chinese : answer.natal.month.branch.pinyin, `${name}:${id}:`)).join('')}
         ${canon.aboutFamilies(found.map(([, r]) => r), `${name}:`)}
         ${reading.settles.map((s) => `<p class="canon-condition">${esc(s.sentence)}</p>`).join('')}
       </div>`;
@@ -1074,7 +1078,7 @@
         ${readingOf(name, layer)}
       </section>`;
     };
-    const palace = (title, place) => `<h4 class="today-detail-subtitle">${esc(title)} · <span lang="zh-Hant">${esc(place.branch)}</span> ${esc(place.pinyin)}</h4>
+    const palace = (title, place) => `<h4 class="today-detail-subtitle">${esc(title)} · ${han(place.branch, place.pinyin)}</h4>
       ${place.relationships.length ? relationshipList(place.relationships)
         : `<p class="settings-note">${esc(t('today_palace_quiet'))}</p>`}`;
     const topicMarkup = (topic) => {
@@ -1110,7 +1114,7 @@
         return `<h3 id="today-detail-title" class="panel-heading">${esc(t('today_topic_work'))}</h3>
           ${palace(t('today_career_house'), w.career_house)}
           <h4 class="today-detail-subtitle">${esc(t('today_gods_in_play'))}</h4>
-          <ul class="today-gods">${w.ten_gods.map((god) => `<li><span lang="zh-Hant">${esc(god.char)}</span> ${esc(god.pinyin)} · ${esc(t('ten_god_' + god.ten_god))}${lang() === 'en' && god.relation ? ` · ${esc(god.relation)}` : ''}</li>`).join('')}</ul>`;
+          <ul class="today-gods">${w.ten_gods.map((god) => `<li>${han(god.char, god.pinyin)} · ${esc(t('ten_god_' + god.ten_god))}${lang() !== 'fi' && god.relation ? ` · ${esc(god.relation)}` : ''}</li>`).join('')}</ul>`;
       }
       const h = answer.health;
       return `<h3 id="today-detail-title" class="panel-heading">${esc(t('today_topic_health'))}</h3>
@@ -1669,15 +1673,15 @@
           const layer = answer.layers[name];
           if (layer === null) return `${layerName(name)}: ${t('today_no_luck')}`;
           const { stem, branch } = layer.pillar;
-          return `${layerName(name)}: ${stem.chinese}${branch.chinese} ${stem.pinyin} ${branch.pinyin} · ${pull(layer.pull)}`;
+          return `${layerName(name)}${i18n.colon(lang())}${stem.chinese}${branch.chinese}${pinyinOf(stem.pinyin) ? ` ${pinyinOf(stem.pinyin, branch.pinyin)}` : ''} · ${pull(layer.pull)}`;
         }),
         ...(answer.marriage === null ? [] : [
           `${other}: ${pull(answer.marriage.partner.pull)} · ${apart(answer.marriage.pull_apart)}`,
         ]),
         `${t('today_run_label')}:`,
-        ...answer.run.map((day) => `  ${shortDate(day.date)} ${day.pillar.stem.chinese}${day.pillar.branch.chinese} ${day.pillar.stem.pinyin} ${day.pillar.branch.pinyin} · ${pull(day)}`),
+        ...answer.run.map((day) => `  ${shortDate(day.date)} ${day.pillar.stem.chinese}${day.pillar.branch.chinese}${pinyinOf(day.pillar.stem.pinyin) ? ` ${pinyinOf(day.pillar.stem.pinyin, day.pillar.branch.pinyin)}` : ''} · ${pull(day)}`),
         `${t('today_hours')}:`,
-        ...answer.hours.map((hour) => `  ${hour.branch} ${hour.pinyin} ${hour.spans.map((s) => `${clock(s.start)}–${clock(s.end)}`).join(', ')}${hour.call === null ? '' : ` · ${t('today_call_' + hour.call)}`}`),
+        ...answer.hours.map((hour) => `  ${hour.branch}${pinyinOf(hour.pinyin) ? ` ${hour.pinyin}` : ''} ${hour.spans.map((s) => `${clock(s.start)}–${clock(s.end)}`).join(', ')}${hour.call === null ? '' : ` · ${t('today_call_' + hour.call)}`}`),
       ];
       return lines.join('\n');
     };

@@ -31,6 +31,40 @@ class TestApiChartEndpoint(unittest.TestCase):
         self.assertIn('pillars', payload)
         self.assertEqual(len(payload['pillars']), 4)
 
+    def test_a_chinese_chart_is_labelled_in_chinese(self) -> None:
+        response = self.client.post(
+            '/api/chart',
+            json={
+                'date': '1988-02-04',
+                'time': '16:30',
+                'hour_stem': '壬',
+                'hour_branch': '申',
+                'day_stem': '己',
+                'day_branch': '丑',
+                'month_stem': '癸',
+                'month_branch': '丑',
+                'year_stem': '丁',
+                'year_branch': '卯',
+                'lang': 'zh',
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertEqual(payload['header'], '1988年2月4日 · 16:30')
+        hour, day, month, year = payload['pillars']
+        self.assertEqual(
+            [p['label'] for p in payload['pillars']],
+            ['行动之门', '内在之光', '内在季节', '生命场域'],
+        )
+        self.assertEqual(month['value'], '2月')
+        self.assertEqual(
+            (hour['stem']['label'], hour['branch']['element_label']), ('阳水', '阳金')
+        )
+        self.assertEqual(
+            (day['stem']['label'], day['branch']['animal_name']), ('阴土', '牛')
+        )
+        self.assertEqual(year['branch']['animal_name'], '兔')
+
     def test_chart_rejects_invalid_stem(self) -> None:
         response = self.client.post(
             '/api/chart',

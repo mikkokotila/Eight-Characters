@@ -233,8 +233,8 @@ for (const profile of profiles) {
 
     check('changing language updates the same birth without replaying pillar entrances', async (page) => {
       await openChart(page);
-      await page.locator('#chart-language [data-chart-lang="fi"]').click();
-      await page.waitForFunction(() => document.querySelector('#chart-language [data-chart-lang="fi"]').getAttribute('aria-pressed') === 'true');
+      await page.locator('#chart-language [data-chart-lang="zh"]').click();
+      await page.waitForFunction(() => document.querySelector('#chart-language [data-chart-lang="zh"]').getAttribute('aria-pressed') === 'true');
       await settled(page);
       assert.equal(await page.locator('.pillar[data-flow-enter]').count(), 0);
       assert.equal(await page.locator('.pillar').evaluateAll((nodes) => nodes.every((node) => getComputedStyle(node).animationName === 'none')), true);

@@ -5,7 +5,7 @@
 // own words go to the console, for whoever looks into it.
 (() => {
   const text = (key) => {
-    const lang = document.documentElement.lang;
+    const lang = window.EC_I18N.fromTag(document.documentElement.lang);
     const value = window.EC_I18N.dictionaries[lang]?.[key];
     if (typeof value !== 'string') throw new Error(`Missing request translation: ${lang}/${key}.`);
     return value;

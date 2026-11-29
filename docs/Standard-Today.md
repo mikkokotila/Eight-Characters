@@ -38,7 +38,7 @@ at any time.
 
 From the top:
 
-- **The bar:** the date (in Finnish the day's own name, capitalised: "Sunnuntai 11.
+- **The bar:** the date (in Chinese as Chinese writes it, 2026年11月29日星期日; in Finnish the day's own name, capitalised: "Sunnuntai 11.
   lokakuuta 2026"); the chart's birth ("14. elokuuta 1975 · 7.45 · Helsinki") and where
   you are; the library's button, as on the chart's page, naming the chart by its saved
   name, or that it is unsaved: it opens the saved charts, and a chart chosen there opens
@@ -251,12 +251,15 @@ Alt or AltGr on many keyboards. The commands (⌘K or Ctrl+K) hold the steps, th
 partner's day, the topics, the chart, Copy link, Copy as text and Print (once the day
 is drawn) and Settings.
 
-## In Finnish
+## In Chinese, and Finnish
 
-The canon's readings are in English only: a Finnish day has none, and the day's page
-shows the pulls' parts. The owner confirmed the Finnish names on 2026-10-11; the new
-Today's words (the five gods, the days' name, "Keskipäivällä", "nyt", "Pari") are
-provisional until confirmed. Numbers are written the Finnish way.
+A Chinese day reads the Chinese canon: its readings and its relationships' lines are
+the Chinese taxonomy's (`canon/zh`), its roles and organs are named in Chinese (正财,
+肝), and no pinyin stands beside its characters. Its dates and numbers are written the
+Chinese way (2026年11月29日星期日), its lists with 、.
+
+Finnish is kept in the app but no longer offered. A Finnish day, asked for by the API,
+has no readings and shows the pulls' parts, as before.
 
 ## Copy and print
 

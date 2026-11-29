@@ -173,12 +173,12 @@ for (const profile of profiles) {
       await count(page, '.card.is-flipped', 8);
     });
 
-    check('Finnish labels and narrow layouts remain readable', async (page) => {
-      await openChart(page, { date: '1990-01-08', time: '12:00', lang: 'fi' });
-      assert.equal(await page.locator('#relationships-heading').textContent(), 'Yhteydet');
+    check('Chinese labels and narrow layouts remain readable', async (page) => {
+      await openChart(page, { date: '1990-01-08', time: '12:00', lang: 'zh' });
+      assert.equal(await page.locator('#relationships-heading').textContent(), '关系');
       await openRelationships(page);
       await page.locator('.relationship-chip').first().click();
-      assert.match(await page.locator('#relationship-detail').innerText(), /Muuntumista ei ole arvioitu/);
+      assert.match(await page.locator('#relationship-detail').innerText(), /是否合化，未作评估。/);
       assert.doesNotMatch(await page.locator('#chart-view').innerText(), /relationship_|ten_god_|qi_/);
       for (const width of [320, 390, 768]) {
         await resize(page, { width, height: 900 });
@@ -188,7 +188,7 @@ for (const profile of profiles) {
       await showDisplay(page, 'ten-gods');
       await count(page, '.card.is-flipped', 8);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
-      await screenshot(page, `${profile.name}-finnish`);
+      await screenshot(page, `${profile.name}-chinese`);
     });
 
     check('reduced motion flips immediately without turn animations', async (page) => {

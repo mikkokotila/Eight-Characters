@@ -6,8 +6,9 @@
 // account by its key, so a change made after another account signed in, in another
 // tab, is refused (409) and changes nothing.
 (() => {
-  // Each language by its own name, as the account window offers them.
-  const LANGUAGES = { fi: 'Suomi', en: 'English' };
+  // Each language an account can be in by its own name, as the account window offers them
+  // (Finnish is kept, though no longer offered).
+  const LANGUAGES = { fi: 'Suomi', en: 'English', zh: '中文' };
   const KEY = /^[0-9a-f]{64}$/;
   const MOMENT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
 

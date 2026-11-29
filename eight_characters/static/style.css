@@ -232,6 +232,27 @@
   }
 }
 
+/* A page in Chinese (lang zh-Hans): its text in the device's own Simplified Chinese
+   faces, a Song serif where the page sets serif and its sans where it sets sans; the
+   stems and branches stay in the page's Noto Serif TC subset, so they look the same as
+   on every other page. Chinese takes no capitals' tracking, wants a little more
+   leading, and marks emphasis with dots beside the characters, not italics. */
+:root:lang(zh-Hans) {
+  --font-han: 'Noto Serif TC', 'Songti SC', 'Noto Serif CJK SC', 'Source Han Serif SC', 'STSong', 'SimSun';
+  --font-serif: 'Cormorant Garamond', var(--font-han), serif;
+  --font-sans: 'Manrope', 'Noto Serif TC', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Source Han Sans SC', 'Microsoft YaHei', sans-serif;
+  --tracking-1: 0;
+  --tracking-2: 0.06em;
+  --tracking-3: 0.12em;
+  --leading-3: 1.7;
+  --leading-4: 1.8;
+}
+:lang(zh-Hans) em {
+  font-style: normal;
+  text-emphasis: filled dot;
+  text-emphasis-position: under right;
+}
+
 /* The browser's own parts take the page's ink: a radio button's mark, and the
    scrollbars where the system always shows them (a thumb in the stronger line). */
 :root {
@@ -435,7 +456,11 @@ p, li, .field-status { text-wrap: pretty; }
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-pill);
   cursor: pointer;
-  transition: all var(--flow-feedback) var(--flow-feedback-ease);
+  /* What its state changes, and nothing else: a language's own spacing and faces take
+     their place at once, never in a transition. */
+  transition-property: background-color, color;
+  transition-duration: var(--flow-feedback);
+  transition-timing-function: var(--flow-feedback-ease);
 }
 
 .lang-btn.is-active {
@@ -820,7 +845,11 @@ p, li, .field-status { text-wrap: pretty; }
   min-height: var(--control-3);
   padding: var(--space-3) var(--space-7);
   cursor: pointer;
-  transition: all var(--flow-feedback) var(--flow-feedback-ease);
+  /* What its states change (hover, unavailable, working), and nothing else: a language's
+     own spacing and faces take their place at once, never in a transition. */
+  transition-property: color, background-color, border-color, opacity, box-shadow, transform;
+  transition-duration: var(--flow-feedback);
+  transition-timing-function: var(--flow-feedback-ease);
 }
 
 .submit-btn:hover {
@@ -3056,7 +3085,8 @@ kbd {
 }
 .relationship-roles .hidden-stem-label { font-size: var(--text-1); overflow-wrap: break-word; }
 /* The page's note on what it does and does not claim: one paragraph at its foot,
-   of about 60 to 75 characters to the line where the panel has room. */
+   of about 60 to 75 characters to the line where the panel has room, and 28 to 35 in
+   Chinese, whose characters are an em wide. */
 .relationship-note { max-width: 35em; margin-top: var(--space-5); }
 
 /* ── A pillar's changes: the one before the birth and the one after ── */
@@ -4703,6 +4733,8 @@ body:has(> .compare-container:not(.hidden)) { padding: var(--space-4); }
     padding: var(--space-2);
   }
   :root[data-toolbar='words']:not(.is-embedded) :is(#display-switch, #luck-switch) > button > .control-icon { display: inline-block; }
+  /* The language's choices beside them as compact: 中文 is wider than a two-letter code. */
+  :root[data-toolbar='words']:not(.is-embedded) :is(#chart-language, #today-language) > button { padding-inline: var(--space-2); }
   :root[data-toolbar='words']:not(.is-embedded) .bar-account.icon-control {
     min-width: var(--control-touch);
     justify-content: center;

@@ -29,12 +29,25 @@ in with a code sent by email. Charts need an account; the start page does not.
   neither builds over an existing file.
 - Each call opens its own connection; writes take the write lock first
   (`BEGIN IMMEDIATE`), so two sign-ups with one address make one account.
+- **Schema 6: Chinese.** The `users.language` and `sign_in_codes.new_language`
+  checks take `zh` beside `fi` and `en`. SQLite keeps a table's check only in its
+  schema text, and a looser check changes nothing stored, so the migration edits that
+  text in place (SQLite's procedure for schema changes that leave the content as it is)
+  instead of rebuilding `users`, which sessions, settings and billing rows refer to; it
+  bumps the schema counter and runs `PRAGMA integrity_check`. In the same transaction
+  every Finnish account becomes English, each change logged for the backup with its
+  `updated_at` moved on, and a pending code that would create a Finnish account creates
+  an English one. The billing layout check knows the edited text
+  (`require_billing_layout(…, upgrades)`), and the billing writer acts on schema 5 or
+  any later schema with the reviewed billing layout. A backup made before schema 6 can
+  still restore a Finnish account: the page reads it in English, its emails come in
+  Finnish. As with every migration, rolling the app back after it needs a restore.
 
 ### Records
 
 | Record | Fields | Backup path |
 |---|---|---|
-| user | `id` (32 hex digits), `email` (trimmed, lowercase), `language` (`fi`/`en`), `plan` (`free`/`basic`/`pro`/`max`), `created_at`, `updated_at` (UTC, `2026-10-07T12:00:00Z`), `settings` (below, or `null`) | `users/<id[:2]>/<id>/user.json.age` |
+| user | `id` (32 hex digits), `email` (trimmed, lowercase), `language` (`en`/`zh`, or `fi` from before schema 6), `plan` (`free`/`basic`/`pro`/`max`), `created_at`, `updated_at` (UTC, `2026-10-07T12:00:00Z`), `settings` (below, or `null`) | `users/<id[:2]>/<id>/user.json.age` |
 
 A record's file is canonical JSON (UTF-8, keys sorted, two-space indents, a final
 newline) with `"schema"` and `"kind"`. A file that decodes to a valid record but is
@@ -107,7 +120,7 @@ There is no password and no separate sign-up form. A code sent to an address pro
 it; the first code redeemed for a new address creates its account.
 
 1. The page asks for a code (`POST /api/account/code`) with the address, the purpose
-   (`create` or `sign_in`), the account's language when creating (`fi` or `en`), the
+   (`create` or `sign_in`), the account's language when creating (`en` or `zh`; Finnish is no longer offered), the
    page's language, and a Cloudflare Turnstile token.
 2. The server checks the token with Cloudflare, then the hourly limits (per address and
    per client), and sends one of four emails:

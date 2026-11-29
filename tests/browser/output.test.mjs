@@ -23,20 +23,22 @@ async function stubClipboard(page) {
 }
 
 // The pillars in the chart's order, hour to year, each by its name in the page's
-// language: its characters from the API's own record, then their pinyin.
+// language: its characters from the API's own record, then their pinyin (Chinese writes
+// none).
 const NAMES = {
   en: { hour: 'Hour', day: 'Day', month: 'Month', year: 'Year' },
-  fi: { hour: 'Tunti', day: 'Päivä', month: 'Kuukausi', year: 'Vuosi' },
+  zh: { hour: '时', day: '日', month: '月', year: '年' },
 };
 const ORDER = ['hour', 'day', 'month', 'year'];
 const charactersOf = (payload, name) => `${payload.four_pillars[name].stem.chinese}${payload.four_pillars[name].branch.chinese}`;
 // The pillars as the chart shows them: its cards' characters and its header's pinyin.
-const onCards = (page, lang) => page.evaluate(({ names, order }) => order.map((name) => {
+const onCards = (page, lang) => page.evaluate(({ names, order, written }) => order.map((name) => {
   const stem = document.querySelector(`.card.stem[data-pillar="${name}"]`).dataset.char;
   const branch = document.querySelector(`.card.branch[data-pillar="${name}"]`).dataset.char;
-  const pinyin = document.querySelector(`.pillar-identity[data-pillar="${name}"] .pillar-pinyin`).textContent;
-  return `${names[name]} ${stem}${branch} ${pinyin}`;
-}).join(' · '), { names: NAMES[lang], order: ORDER });
+  const pinyin = document.querySelector(`.pillar-identity[data-pillar="${name}"] .pillar-pinyin`);
+  if (written !== (pinyin !== null)) throw new Error(`${name}: pinyin ${pinyin === null ? 'missing' : 'shown'}`);
+  return written ? `${names[name]} ${stem}${branch} ${pinyin.textContent}` : `${names[name]} ${stem}${branch}`;
+}).join(' · '), { names: NAMES[lang], order: ORDER, written: lang !== 'zh' });
 
 // What the screen shows of the chart: its name, its true solar time (before the clock
 // offset) and the convention the chart was read with.
@@ -54,23 +56,23 @@ for (const profile of profiles) {
 
     check('Copy as text gives the pillars, the birth, the true solar time and the convention, as on screen', async (page) => {
       await stubClipboard(page);
-      for (const lang of ['en', 'fi']) {
+      for (const lang of ['en', 'zh']) {
         const payload = await openChart(page, { lang });
         await press(page, '#copy-text-btn');
         await page.waitForFunction(() => document.querySelector('.toast').classList.contains('is-shown'));
         const [pillars, line] = (await page.evaluate(() => window.__copied.at(-1))).split('\n');
         assert.equal(pillars, await onCards(page, lang));
-        // Each pillar's characters are the API's, and none stands without its pinyin.
+        // Each pillar's characters are the API's, and in English none stands without its pinyin.
         assert.deepEqual(pillars.split(' · ').map((part) => part.split(' ')[1]), ORDER.map((name) => charactersOf(payload, name)));
         assert.equal(pillars, {
           en: 'Hour 壬申 Ren Shen · Day 己丑 Ji Chou · Month 癸丑 Gui Chou · Year 丁卯 Ding Mao',
-          fi: 'Tunti 壬申 Ren Shen · Päivä 己丑 Ji Chou · Kuukausi 癸丑 Gui Chou · Vuosi 丁卯 Ding Mao',
+          zh: '时 壬申 · 日 己丑 · 月 癸丑 · 年 丁卯',
         }[lang]);
         const shown = await onScreen(page);
         // Outside the Zi hour the convention is the engine's default: the day changes at midnight.
         assert.equal(shown.zi, null);
-        assert.equal(line, `${shown.heading} · ${shown.solar} · ${lang === 'en' ? 'Day changes at midnight' : 'Päivä vaihtuu keskiyöllä'}`);
-        assert.equal(await page.locator('.toast').textContent(), lang === 'en' ? 'Text copied' : 'Teksti kopioitu');
+        assert.equal(line, `${shown.heading} · ${shown.solar} · ${lang === 'en' ? 'Day changes at midnight' : '日子在午夜更替'}`);
+        assert.equal(await page.locator('.toast').textContent(), lang === 'en' ? 'Text copied' : '文本已复制');
       }
     });
 
@@ -182,10 +184,10 @@ for (const profile of profiles) {
       // In the page's language: the chart is asked for again in it, and drawn anew (the
       // chart is busy meanwhile).
       await page.emulateMedia({ media: 'screen' });
-      await page.locator('[data-chart-lang="fi"]').click();
+      await page.locator('[data-chart-lang="zh"]').click();
       await page.waitForFunction(() => !document.getElementById('chart-view').hasAttribute('aria-busy'));
       await settled(page);
-      assert.match(await line.textContent(), /^Yhteydet: /);
+      assert.match(await line.textContent(), /^关系：三合局/);
     });
 
     check('printed, each arc stands on its cards as on screen, and a Zi-hour chart shows its convention as text', async (page) => {

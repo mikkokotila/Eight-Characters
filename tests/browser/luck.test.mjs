@@ -174,9 +174,9 @@ for (const profile of profiles) {
     check('the gender is optional, and a chart without one has no luck pillars and asks for none', async (page) => {
       const sent = requests(page);
       await page.goto(new URL('/', process.env.EC_BASE_URL).href);
-      await page.locator('[data-lang="fi"]').click();
-      assert.equal(await page.locator('.gender-group legend').textContent(), 'Sukupuoli (valinnainen)');
-      assert.deepEqual(await page.locator('#chart-form .gender-option').allTextContents(), ['Ei annettu', 'Nainen', 'Mies']);
+      await page.locator('[data-lang="zh"]').click();
+      assert.equal(await page.locator('.gender-group legend').textContent(), '性别（可选）');
+      assert.deepEqual(await page.locator('#chart-form .gender-option').allTextContents(), ['不填', '女', '男']);
       await page.locator('[data-lang="en"]').click();
       assert.equal(await page.locator('.gender-group legend').textContent(), 'Gender (optional)');
       assert.deepEqual(await page.locator('#chart-form .gender-option').allTextContents(), ['Not given', 'Female', 'Male']);
@@ -444,8 +444,9 @@ for (const profile of profiles) {
           'Mar 5, 1988 – Mar 11, 1988 · age 0–6 d', 'No luck pillar falls here: the first starts at age 6 d. The chart reads as natal.'],
         ['1988-03-05', '16:50', 'en', '0–6 h', 'Before the first luck pillar, age 0 to 6 h', 'No luck pillar until age 6 h',
           'Mar 5, 1988 · age 0–6 h', 'No luck pillar falls here: the first starts at age 6 h 54 min. The chart reads as natal.'],
-        ['1988-03-06', '10:00', 'fi', '0–2 kk', 'Ennen ensimmäistä onnenpilaria, ikä 0–2 kk', 'Ei onnenpilaria ennen ikää 2 kk',
-          '6.3.1988 – 1.6.1988 · ikä 0–2 kk', 'Tähän aikaan ei osu onnenpilaria: ensimmäinen alkaa iässä 2 kk 26 pv. Kartta luetaan syntymäkarttana.'],
+        // Chinese writes an age with its unit after it, and no word for "age" before it.
+        ['1988-03-06', '10:00', 'zh', '0–2 个月', '第一步大运之前，0 至 2 个月', '未满 2 个月，没有大运',
+          '1988年3月6日 – 1988年6月1日 · 0–2 个月', '这里没有大运：第一步从 2 个月 26 天开始。命盘按本命盘来读。'],
       ]) {
         await openSample(page, { date, time, lang, place: CHENGDU, gender: 'female' }, new Date('2026-10-07T12:00:00Z'));
         await showLuck(page);
@@ -654,21 +655,24 @@ for (const profile of profiles) {
       }
     });
 
-    check('in Finnish, and through a change of language that keeps the luck pillars', async (page) => {
-      await openSample(page, { lang: 'fi' });
-      assert.deepEqual(await page.locator('#luck-switch button').allTextContents(), ['Syntymäkartta', 'Onnen kanssa']);
+    check('in Chinese, and through a change of language that keeps the luck pillars', async (page) => {
+      await openSample(page, { lang: 'zh' });
+      assert.deepEqual(await page.locator('#luck-switch button').allTextContents(), ['本命', '加大运']);
       await showLuck(page);
       assert.deepEqual((await ribbon(page)).map((group) => group.name),
-        ['Ennen', 'Länsi · Syksy', 'Pohjoinen · Talvi', 'Itä · Kevät', 'Etelä · Kesä']);
-      assert.equal(await page.locator('[data-luck-today]').textContent(), 'Tänään');
-      assert.equal(await page.locator('[data-luck="5"]').getAttribute('aria-label'), 'Ji Chou, 2023–2033, ikä 48, nyt');
+        ['起运前', '西方 · 秋', '北方 · 冬', '东方 · 春', '南方 · 夏']);
+      assert.equal(await page.locator('[data-luck-today]').textContent(), '今天');
+      // A whole-year age as Chinese writes it, with its unit.
+      assert.equal(await page.locator('.luck-chip.is-before').getAttribute('aria-label'), '第一步大运之前，0 至 8\u00a0岁');
+      // Chinese names a decade by its characters: it writes no pinyin.
+      assert.equal(await page.locator('[data-luck="5"]').getAttribute('aria-label'), '己丑，2023 至 2033，48 岁，现在');
       await click(page, '[data-luck-today]');
       const shown = await decadePage(page);
-      assert.equal(shown.sequence, 'Onnenpilari 5/10 · eteenpäin');
-      assert.equal(shown.meta, '18.12.2023 – 18.12.2033 · ikä 48–58 · Pohjoinen, talvi');
-      assert.deepEqual(shown.phases.map((phase) => phase.name), ['Rungon vaihe · nyt', 'Haaran vaihe']);
-      assert.equal(shown.stage, 'Päivän mestari haarassa 丑 Chou: Heikkeneminen, vaihe 6/12');
-      assert.equal(shown.relationships[0].name, 'Runkojen yhdistelmä');
+      assert.equal(shown.sequence, '第 5 步大运，共 10 步 · 顺行');
+      assert.equal(shown.meta, '2023年12月18日 – 2033年12月18日 · 48–58 岁 · 北方，冬');
+      assert.deepEqual(shown.phases.map((phase) => phase.name), ['天干阶段 · 现在', '地支阶段']);
+      assert.equal(shown.stage, '日主在丑：衰，十二运的第 6 阶段');
+      assert.equal(shown.relationships[0].name, '天干合');
       await click(page, '[data-chart-lang="en"]');
       await page.locator('#chart-view:not([aria-busy])').waitFor();
       assert.equal(await linkPart(page, 'gender'), 'female');
@@ -940,14 +944,14 @@ for (const profile of profiles) {
         assert.equal(await focused(page), 'luck stem');
       };
       await reachLuck();
-      await click(page, '[data-chart-lang="fi"]');
+      await click(page, '[data-chart-lang="zh"]');
       await page.locator('#chart-view:not([aria-busy])').waitFor();
       assert.equal(await page.locator('#form-error').isVisible(), false);
-      assert.deepEqual([await linkPart(page, 'lang'), await linkPart(page, 'luck')], ['fi', '5/stem']);
+      assert.deepEqual([await linkPart(page, 'lang'), await linkPart(page, 'luck')], ['zh', '5/stem']);
       assert.equal(await page.locator('.card[tabindex="0"]').getAttribute('data-pillar'), 'year');
       // Another chart, through the address, as Back and Forward reach one.
       await reachLuck();
-      const other = sampleLink({ date: '1975-08-15', lang: 'fi' });
+      const other = sampleLink({ date: '1975-08-15', lang: 'zh' });
       await page.evaluate((hash) => { location.hash = hash; }, other.slice(other.indexOf('#')));
       await page.waitForFunction(() => new URLSearchParams(location.hash.split('?')[1]).get('date') === '1975-08-15'
         && !document.getElementById('chart-view').hasAttribute('aria-busy'));
@@ -1247,13 +1251,24 @@ for (const profile of profiles) {
       assert.deepEqual(await page.locator('#relationship-detail .canon-line').evaluateAll((lines) => lines.map((line) => line.dataset.canonPart)), ['entry']);
       assert.equal(await page.locator('.relationship-chip[data-relationship="punishment:34:year-luck"] .canon-chip-line').textContent(),
         read[3].relationships['punishment:34:year-luck'].line);
-      // A Finnish chart has no readings, natal or the luck pillar's.
+      await screenshot(page, `${profile.name}-luck-readings`);
+      // In Chinese a decade reads the same parts, from the Chinese canon, and settles the same.
       await page.goto('about:blank');
       await page.clock.setFixedTime(TODAY);
-      const fi = await openLink(page, sampleLink({ lang: 'fi', luck: '4/branch', topic: 'luck/4/branch' }), { place: HELSINKI });
-      assert.equal('luck_reading' in fi, false);
-      assert.equal(await page.locator('#luck-detail .canon-line, #luck-detail .canon-chip-line, #luck-detail .luck-settles').count(), 0);
-      await screenshot(page, `${profile.name}-luck-readings`);
+      const zh = await openLink(page, sampleLink({ lang: 'zh', luck: '4/branch', topic: 'luck/4/branch' }), { place: HELSINKI });
+      const zhRead = zh.luck_reading.decades;
+      assert.deepEqual(Object.keys(zhRead[3].relationships).sort(), Object.keys(read[3].relationships).sort());
+      assert.equal(await page.locator('#luck-detail .luck-settles').count(), 1);
+      assert.equal(await page.locator('#luck-detail .luck-settles').getAttribute('data-settles'), 'cradle');
+      await click(page, '#luck-ribbon [data-luck="5"]');
+      assert.deepEqual(await keys(), [
+        ['luck-stem', '它的天干 · 正官'],
+        ['luck-ground-about', '关于牛'],
+        ['luck-meets', '你的水在这片地上 · 壬坐丑'],
+        ['luck-stage', '你的水在这里的阶段 · 衰'],
+      ]);
+      assert.deepEqual(await page.locator('#luck-detail .luck-relationship .canon-chip-line').allTextContents(),
+        ['stem_combination:1:month-luck', 'stem_combination:1:hour-luck'].map((id) => zhRead[4].relationships[id].line));
     });
 
     check('with no natal root, the luck branch\'s root names the Roots topic and its page', async (page) => {

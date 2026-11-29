@@ -79,7 +79,7 @@ for (const profile of profiles) {
       const widths = profile.name === 'desktop' ? WIDE : [profile.viewport.width];
       // Four pillars side by side above 640px; below it two rows of two.
       const groups = profile.name === 'desktop' ? [['hour', 'day', 'month', 'year']] : [['hour', 'day'], ['month', 'year']];
-      for (const lang of ['en', 'fi']) {
+      for (const lang of ['en', 'zh']) {
         await openChart(page, { lang });
         for (const width of widths) {
           await page.setViewportSize({ width, height: profile.viewport.height });
@@ -94,8 +94,8 @@ for (const profile of profiles) {
     });
 
     check('a wrapped pillar label keeps the names level', async (page) => {
-      // Finnish "SISÄINEN VUODENAIKA" wraps in a narrow column.
-      await openChart(page, { lang: 'fi' });
+      // In a narrow column a Chinese pillar label wraps.
+      await openChart(page, { lang: 'zh' });
       if (profile.name === 'desktop') await page.setViewportSize({ width: 700, height: profile.viewport.height });
       await settled(page);
       // Lines of each label: its text's line boxes, told apart by their tops.
@@ -107,12 +107,12 @@ for (const profile of profiles) {
       assert.ok(lines.some((count) => count > 1), `a label wraps: ${lines}`);
       const names = await rows(page);
       const groups = profile.name === 'desktop' ? [['hour', 'day', 'month', 'year']] : [['hour', 'day'], ['month', 'year']];
-      assert.deepEqual(misaligned(names, groups, 'fi'), []);
+      assert.deepEqual(misaligned(names, groups, 'zh'), []);
     });
 
     check("the branch chevron clears its card's text", async (page) => {
       const failures = [];
-      for (const lang of ['en', 'fi']) {
+      for (const lang of ['en', 'zh']) {
         await openChart(page, { lang });
         const widths = profile.name === 'desktop' ? [641, 1440] : [profile.viewport.width];
         for (const width of widths) {
@@ -168,7 +168,7 @@ for (const profile of profiles) {
       await page.emulateMedia({ reducedMotion: 'reduce' });
       const widths = profile.name === 'desktop' ? [641, 700, 900, 1024, 1200, 1440] : [320, 360, profile.viewport.width];
       const failures = [];
-      for (const lang of ['en', 'fi']) {
+      for (const lang of ['en', 'zh']) {
         // The longest words: Lohikäärme and Hevonen among the animals, Ruokajumala among the Ten Gods.
         for (const [date, time] of [['2000-06-15', '08:00'], ['1985-05-20', '10:10']]) {
           await openChart(page, { lang, date, time });

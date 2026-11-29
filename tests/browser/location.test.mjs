@@ -137,7 +137,7 @@ for (const profile of profiles) {
       await stubSuggestions(page);
       for (const colorScheme of ['light', 'dark']) {
         await page.emulateMedia({ colorScheme });
-        for (const lang of ['en', 'fi']) {
+        for (const lang of ['en', 'zh']) {
           await page.goto(baseURL);
           await page.locator(`[data-lang="${lang}"]`).click();
           await page.evaluate(() => document.fonts.ready);

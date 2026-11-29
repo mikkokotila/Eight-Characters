@@ -278,7 +278,7 @@ the name's case.
   - a line in `--ink-2`;
   - its content;
   - one note at its foot in `--text-1`, at most 35em wide: about 60 to 75
-    characters to the line.
+    characters to the line, and 28 to 35 in Chinese.
 
   Its labels, a pillar's plain name or a group of roles, take the column
   header's capitals. The roles matrix is no wider than `--panel-width`, so on a

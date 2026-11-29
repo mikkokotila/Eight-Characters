@@ -75,7 +75,7 @@
     }
     const tile = (part, glyph) => `<span class="saved-glyph ${part} ${esc(glyph.element)}">
         <span class="saved-char glyph" lang="zh-Hant">${esc(glyph.chinese)}</span>
-        <span class="saved-pinyin card-pinyin">${esc(glyph.pinyin)}</span>
+        ${window.EC_I18N.pinyin(glyph.pinyin) ? `<span class="saved-pinyin card-pinyin">${esc(glyph.pinyin)}</span>` : ''}
       </span>`;
     return `<ol class="saved-strip">${PILLARS.map((name) => {
       const { stem, branch } = chart.pillars[name];

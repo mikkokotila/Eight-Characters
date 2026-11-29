@@ -37,6 +37,7 @@ from eight_characters.accounts.billing_records import (
     resource_claims,
     validate_billing_graph,
 )
+from eight_characters.accounts.billing_schema import BILLING_SCHEMA_VERSION
 from eight_characters.accounts.billing_webhook import Delivery
 from eight_characters.accounts.records import (
     canonical_json,
@@ -111,7 +112,9 @@ class Authority:
         with account_connection(self.store.path) as connection:
             connection.execute('BEGIN IMMEDIATE')
             try:
-                if check_database_version(connection) != 5:
+                # The writer acts only on the reviewed billing layout: schema 5's, or a
+                # later schema's, which check_database_version has just verified.
+                if check_database_version(connection) < BILLING_SCHEMA_VERSION:
                     raise BillingHold('unverified')
                 if (
                     connection.execute(

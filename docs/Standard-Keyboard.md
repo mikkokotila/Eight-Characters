@@ -18,11 +18,11 @@ The eight cards take a single tab stop between them, and keys of their own.
   the card's own reading open: who stands on a stem, or the ground of a branch. While
   a pillar's page is open, the arrow keys turn it too. The focused card's pillar opens
   at its line, and the readings that are open stay open. See
-  [Readings](Standard-Readings.md). A Finnish chart has no readings, and no R.
+  [Readings](Standard-Readings.md). A chart in Chinese reads as one in English.
 - A hint above the card with keyboard focus says its keys. In an English chart that
   is "R: read · T: Ten Gods", and on a branch "Enter: hidden stems · R: read · T: Ten
-  Gods". In Finnish it is "T: kymmenen jumalaa", and on a branch "Enter: piilorungot ·
-  T: kymmenen jumalaa".
+  Gods". In Chinese it is "R：阅读 · T：十神", and on a branch "Enter：藏干 · R：阅读 ·
+  T：十神".
 - Escape closes the open topic, as it does anywhere on the chart.
 
 A branch card is a button that opens its hidden stems (`aria-expanded`); a stem card

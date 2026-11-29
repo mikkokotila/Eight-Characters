@@ -45,7 +45,7 @@
       const count = new Set(records.map((r) => r.pillar)).size;
       return t(count === 0 ? 'context_roots_none' : count === 1 ? 'context_roots_one' : 'context_roots_many', { count });
     };
-    const stemTitle = (s) => `${t('pillar_' + s.pillar)} · ${s.char} ${s.pinyin}`;
+    const stemTitle = (s) => `${t('pillar_' + s.pillar)} · ${window.EC_I18N.named(s.char, s.pinyin)}`;
     const roleName = (name) => t('ten_god_' + name);
     const pLabel = (value) => t('roles_presence_' + value);
     // A stem's roots control points at the roots it leads to.
@@ -102,7 +102,7 @@
     const placeMarkup = (pillar, branch = null) => `
       <div class="role-occurrence-place">
         <span class="relationship-position">${esc(t('pillar_' + pillar))}</span>
-        ${branch ? `<span class="role-occurrence-branch">${esc(branch)} ${esc(chart[pillar].branch.pinyin)}</span>` : ''}
+        ${branch ? `<span class="role-occurrence-branch">${esc(window.EC_I18N.named(branch, chart[pillar].branch.pinyin))}</span>` : ''}
       </div>`;
 
     // Each page carries its path, as the chart's address names it: roles, roles/<role>,
@@ -178,7 +178,7 @@
       const rootPillars = DISPLAY.filter((name) => s.roots.some((r) => r.pillar === name));
       const content = s.roots.length ? `<div class="relationship-members" style="--member-count: ${rootPillars.length}">
         ${rootPillars.map((name) => branchMarkup(name, s.roots.filter((r) => r.pillar === name), true)).join('')}</div>`
-        : `<p class="relationship-empty role-empty">${esc(t('roles_no_roots', { stem: `${s.char} ${s.pinyin}` }))}</p>`;
+        : `<p class="relationship-empty role-empty">${esc(t('roles_no_roots', { stem: window.EC_I18N.named(s.char, s.pinyin) }))}</p>`;
       const reference = { ...s, component: 'stem', branch: null, qi_type: null };
       return { path: fromRole ? `roles/${fromRole}/stem/${pillar}` : `roles/stem/${pillar}`,
         title: `${t('roles_stem_roots')} · ${stemTitle(s)}`, evidence: s.roots, reference,

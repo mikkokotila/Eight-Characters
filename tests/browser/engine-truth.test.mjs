@@ -95,11 +95,11 @@ for (const profile of profiles) {
         'True solar time 15:12:24\u00a0· 1\u00a0h\u00a017\u00a0min\u00a036\u00a0s behind clock time');
     });
 
-    check('Finnish writes its times with periods', async (page) => {
-      await openChart(page, { lang: 'fi' });
-      assert.equal(await page.locator('#chart-date').textContent(), '4. helmikuuta 1988 · 16.30 · Chengdu');
+    check('Chinese writes its dates and times as Chinese does', async (page) => {
+      await openChart(page, { lang: 'zh' });
+      assert.equal(await page.locator('#chart-date').textContent(), '1988年2月4日 · 16:30 · Chengdu');
       assert.equal(await page.locator('#chart-solar-time').textContent(),
-        'Todellinen aurinkoaika 15.12.24\u00a0· 1\u00a0t\u00a017\u00a0min\u00a036\u00a0s kelloaikaa jäljessä');
+        '真太阳时 15:12:24\u00a0· 比钟表时间慢 1\u00a0小时\u00a017\u00a0分\u00a036\u00a0秒');
     });
 
     check('a true solar time on another day than the clock gives its date', async (page) => {

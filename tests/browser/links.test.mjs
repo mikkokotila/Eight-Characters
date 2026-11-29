@@ -62,7 +62,8 @@ for (const profile of profiles) {
   describe(`${engineName} / ${profile.name} / chart links`, { concurrency: false }, () => {
     const check = (name, run) => it(name, { timeout: 60000 }, () => withPage(profile, run));
 
-    // Another tab, with nothing of this one's: no stored language, and a Finnish browser.
+    // Another tab, with nothing of this one's: no stored language, and a Finnish browser,
+    // whose language the app keeps but no longer offers: it reads in English.
     async function inNewTab(page, run) {
       const { name, ...options } = profile;
       const tab = await page.context().browser().newPage({ ...options, locale: 'fi-FI' });
@@ -192,12 +193,12 @@ for (const profile of profiles) {
       await showDisplay(page, 'hidden-stems');
       await page.locator('#zi-switch button[data-zi-convention="whole_zi_23"]').click();
       await page.waitForFunction(() => !document.getElementById('chart-view').hasAttribute('aria-busy'));
-      await page.locator('#chart-language button[data-chart-lang="fi"]').click();
+      await page.locator('#chart-language button[data-chart-lang="zh"]').click();
       await page.waitForFunction(() => !document.getElementById('chart-view').hasAttribute('aria-busy'));
       await settled(page);
       assert.equal(await entries(page), count);
       const parts = await linkParts(page);
-      assert.deepEqual([parts.display, parts.zi, parts.lang], ['hidden-stems', 'whole_zi_23', 'fi']);
+      assert.deepEqual([parts.display, parts.zi, parts.lang], ['hidden-stems', 'whole_zi_23', 'zh']);
       const before = await onScreen(page);
       await page.reload();
       await page.locator('#chart-view').waitFor({ state: 'visible' });
@@ -253,19 +254,19 @@ for (const profile of profiles) {
       assert.deepEqual(await linkParts(page), { ...CANONICAL, zi: 'whole_zi_23' });
       // In the page's language, the reader's, whatever language the link names.
       await page.goto('about:blank');
-      await openLink(page, link({ ...CANONICAL, lang: 'fi' }));
+      await openLink(page, link({ ...CANONICAL, lang: 'zh' }));
       await page.goto('about:blank');
       await openLink(page, link({ ...CANONICAL, date: '1988-02-30' }), { success: false });
-      assert.equal(await page.locator('#form-error').textContent(), 'Linkki ei avaa karttaa: syntymäpäivä ei kelpaa.');
+      assert.equal(await page.locator('#form-error').textContent(), '这个链接打不开命盘：出生日期无效。');
       await page.goto('about:blank');
       await openLink(page, `${link(CANONICAL)}&lang=en`, { success: false });
-      assert.equal(await page.locator('#form-error').textContent(), 'Linkki ei avaa karttaa: siinä on kieli useammin kuin kerran.');
+      assert.equal(await page.locator('#form-error').textContent(), '这个链接打不开命盘：它不止一次给出语言。');
       await page.goto('about:blank');
       await openLink(page, link({ ...CANONICAL, colour: 'red' }), { success: false });
-      assert.equal(await page.locator('#form-error').textContent(), 'Linkki ei avaa karttaa: sovellus ei tunne sen osaa ”colour”.');
+      assert.equal(await page.locator('#form-error').textContent(), '这个链接打不开命盘：应用不认识其中的“colour”。');
       await page.goto('about:blank');
       await openLink(page, link({ ...CANONICAL, city: '' }), { success: false });
-      assert.equal(await page.locator('#form-error').textContent(), 'Linkki ei avaa karttaa: kaupunki puuttuu.');
+      assert.equal(await page.locator('#form-error').textContent(), '这个链接打不开命盘：缺少城市。');
       await page.goto('about:blank');
       await openLink(page, link({ ...CANONICAL, lang: 'en' }));
       // A birth the chart has, with a relationship it has not: the chart is not shown, but

@@ -498,15 +498,15 @@ for (const profile of profiles) {
       await setSettings(page);
       await page.goto(new URL(todayLink(), process.env.EC_BASE_URL).href);
       await shown(page);
-      await page.locator('#today-language [data-today-lang="fi"]').click();
+      await page.locator('#today-language [data-today-lang="zh"]').click();
       await shown(page);
-      assert.equal(await part(page, 'lang'), 'fi');
-      assert.equal(answers.at(-1).request.lang, 'fi');
+      assert.equal(await part(page, 'lang'), 'zh');
+      assert.equal(answers.at(-1).request.lang, 'zh');
       await page.locator('#today-page-switch [data-page="chart"]').click();
       await page.locator('#chart-view').waitFor({ state: 'visible' });
       await page.waitForFunction(() => !document.getElementById('chart-view').hasAttribute('aria-busy'));
-      assert.equal(await part(page, 'lang'), 'fi');
-      assert.equal(await page.evaluate(() => document.documentElement.lang), 'fi');
+      assert.equal(await part(page, 'lang'), 'zh');
+      assert.equal(await page.evaluate(() => document.documentElement.lang), 'zh-Hans');
     });
 
     check('until its answer is drawn, a day is neither copied as text nor printed, and then its own text is', async (page) => {
@@ -826,9 +826,9 @@ for (const profile of profiles) {
       await page.locator('.today-step[data-today-step="1"]').click();
       await shown(page);
       assert.deepEqual([await part(page, 'day'), await part(page, 'partner')], ['2026-10-12', ids.second]);
-      await page.locator('#today-language [data-today-lang="fi"]').click();
+      await page.locator('#today-language [data-today-lang="zh"]').click();
       await shown(page);
-      assert.deepEqual([await part(page, 'lang'), await part(page, 'partner')], ['fi', ids.second]);
+      assert.deepEqual([await part(page, 'lang'), await part(page, 'partner')], ['zh', ids.second]);
       assert.deepEqual(read(), ['self', SECOND.name]);
       await page.reload();
       await shown(page);
@@ -1111,24 +1111,30 @@ for (const profile of profiles) {
       for (const text of texts) assert.doesNotMatch(text, /-\d/, text);
     });
 
-    check('in Finnish the day has no readings, and its numbers are written the Finnish way', async (page) => {
+    check('in Chinese the day reads the Chinese canon, and its numbers are written the Chinese way', async (page) => {
       await page.clock.setFixedTime(NOW);
       const { answers } = await recordToday(page);
       await page.goto(new URL('/', process.env.EC_BASE_URL).href);
       await setSettings(page);
-      await page.goto(new URL(todayLink({ topic: 'day' }, { lang: 'fi' }), process.env.EC_BASE_URL).href);
+      await page.goto(new URL(todayLink({ topic: 'day' }, { lang: 'zh' }), process.env.EC_BASE_URL).href);
       await shown(page);
       const { request, payload } = answers.at(-1);
-      assert.equal(request.lang, 'fi');
-      assert.equal(payload.readings, null);
-      assert.equal(await page.locator('#today-panel .canon-line').count(), 0);
-      const finnish = new Intl.NumberFormat('fi', { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero' })
+      assert.equal(request.lang, 'zh');
+      // Each layer's readings, as in English: its four lines, each keyed in Chinese words.
+      assert.notEqual(payload.readings, null);
+      const parts = await page.locator('#today-detail .canon-line').evaluateAll((lines) => lines.map((line) => line.dataset.canonPart));
+      for (const name of Object.keys(payload.readings)) {
+        for (const part of ['luck-stem', 'luck-ground-about', 'luck-meets', 'luck-stage']) assert.ok(parts.includes(`${name}:${part}`), `${name}:${part}`);
+      }
+      const keys = await page.locator('#today-detail .canon-line-key').allTextContents();
+      assert.deepEqual(keys.filter((key) => /[A-Za-z]/.test(key)), []);
+      const chinese = new Intl.NumberFormat('zh-Hans', { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero' })
         .format(payload.layers.day.pull.score);
-      assert.ok((await page.locator('#today-pull-line').textContent()).includes(finnish));
-      assert.equal(await page.evaluate(() => document.documentElement.lang), 'fi');
-      // The schools by the names Settings gives them, in Finnish.
+      assert.ok((await page.locator('#today-pull-line').textContent()).includes(chinese));
+      assert.equal(await page.evaluate(() => document.documentElement.lang), 'zh-Hans');
+      // The schools by the names Settings gives them, in Chinese.
       const notes = await page.locator('#today-detail > .settings-note').allTextContents();
-      assert.equal(notes[1], 'Koulukunnat: Tue ja hillitse, Maan 18 päivää, Vaiheittain');
+      assert.equal(notes[1], '流派：扶抑、土王十八日、分阶段');
     });
 
     check('the day’s page names its schools as Settings does, and reads the canon in the chart’s lines', async (page) => {
@@ -1179,12 +1185,12 @@ for (const profile of profiles) {
       assert.equal(await page.locator('#today-detail .canon-line-toggle[aria-expanded="true"]').count(), 1);
     });
 
-    check('Health reads the day and the chart in one measure, as each language writes a share; a Finnish heading names its day', async (page) => {
+    check('Health reads the day and the chart in one measure, as each language writes a share; a Chinese heading names its day', async (page) => {
       await page.clock.setFixedTime(NOW);
       const { answers } = await recordToday(page);
       await page.goto(new URL('/', process.env.EC_BASE_URL).href);
       await setSettings(page);
-      for (const lang of ['en', 'fi']) {
+      for (const lang of ['en', 'zh']) {
         await page.goto(new URL(todayLink({ topic: 'health' }, { lang }), process.env.EC_BASE_URL).href);
         await shown(page);
         const { payload } = answers.at(-1);
@@ -1193,10 +1199,15 @@ for (const profile of profiles) {
         const rows = await page.locator('.today-health tbody tr').evaluateAll((trs) => trs.map((tr) => [...tr.querySelectorAll('td')]
           .slice(0, 2).map((td) => td.textContent)));
         assert.deepEqual(rows, payload.health.elements.map((e) => [percent(e.today_share), percent(e.chart_share)]));
-        assert.match(rows[0][0], lang === 'en' ? /^\d+\.\d%$/ : /^\d+,\d\s%$/);
+        assert.match(rows[0][0], /^\d+\.\d%$/);
       }
-      // In Finnish the heading names the day itself, capitalised, as the days' cards do.
-      assert.equal(await page.locator('#today-date').textContent(), 'Sunnuntai 11. lokakuuta 2026');
+      // In Chinese the heading writes the date and then its day of the week, as the browser's
+      // Chinese writes them (engines differ on a space between the two).
+      const chinese = await page.evaluate(() => new Intl.DateTimeFormat('zh-Hans', {
+        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
+      }).format(new Date(Date.UTC(2026, 9, 11))));
+      assert.match(chinese, /^2026年10月11日 ?星期日$/);
+      assert.equal(await page.locator('#today-date').textContent(), chinese);
     });
 
     check('printed, the day keeps its run with each band as a word, and loses its controls', async (page) => {
@@ -1438,10 +1449,10 @@ for (const profile of profiles) {
       await page.mouse.down();
       for (const step of [20, 60, 120]) await page.mouse.move(x - step, y + 3);
       assert.equal(await page.locator('#today-days').getAttribute('class'), 'today-days is-dragging');
-      // Finnish chosen by its button while the mouse is still down, and drawn.
+      // Chinese chosen by its button while the mouse is still down, and drawn.
       const asked = answers.length;
-      await page.evaluate(() => document.querySelector('#today-language [data-today-lang="fi"]').click());
-      await page.waitForFunction(() => new URLSearchParams(location.hash.split('?')[1]).get('lang') === 'fi');
+      await page.evaluate(() => document.querySelector('#today-language [data-today-lang="zh"]').click());
+      await page.waitForFunction(() => new URLSearchParams(location.hash.split('?')[1]).get('lang') === 'zh');
       await page.waitForFunction(() => !document.getElementById('today-view').hasAttribute('aria-busy'));
       assert.equal(answers.length, asked + 1);
       assert.equal(await page.locator('#today-days').getAttribute('class'), 'today-days');
@@ -1796,7 +1807,7 @@ for (const profile of profiles) {
       await shown(page);
       await until(page, () => fetched.asked.length === 1, fetched.seen);
       // Another language read while those days are on their way: they arrive late.
-      await page.locator('#today-language [data-today-lang="fi"]').click();
+      await page.locator('#today-language [data-today-lang="zh"]').click();
       await shown(page);
       const releaseNew = fetched.hold((request) => request.after !== '2026-10-25');
       releaseOld();
@@ -2335,16 +2346,16 @@ describeOnce(`${engineName} / today and the session`, { concurrency: false }, ()
 
   it('signed in on a day’s link, the day is in the account’s language, and so is its address', { timeout: 120000 }, () => withPage(desktop, async (page) => {
     await page.clock.setFixedTime(NOW);
-    const own = await ownAccount(page, 'fi', 'today-language');
+    const own = await ownAccount(page, 'zh', 'today-language');
     const { answers } = await recordToday(page);
     await page.goto(new URL(todayLink(), process.env.EC_BASE_URL).href);
     await dialogOpens(page);
     await signInThroughDialog(page, own.email);
     await shown(page);
-    assert.equal(await part(page, 'lang'), 'fi');
-    assert.equal(await page.evaluate(() => document.documentElement.lang), 'fi');
-    assert.equal(answers.at(-1).request.lang, 'fi');
-    assert.equal(await page.locator('#today-language [data-today-lang="fi"]').getAttribute('aria-pressed'), 'true');
+    assert.equal(await part(page, 'lang'), 'zh');
+    assert.equal(await page.evaluate(() => document.documentElement.lang), 'zh-Hans');
+    assert.equal(answers.at(-1).request.lang, 'zh');
+    assert.equal(await page.locator('#today-language [data-today-lang="zh"]').getAttribute('aria-pressed'), 'true');
   }, { signedIn: false }));
 });
 

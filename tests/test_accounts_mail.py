@@ -40,7 +40,7 @@ ORIGIN = 'https://bazi.nektari.fi'
 
 
 class TestMessages(unittest.TestCase):
-    def test_every_kind_has_both_languages(self) -> None:
+    def test_every_kind_has_every_language(self) -> None:
         expected = {
             (kind, language) for kind in get_args(MessageKind) for language in LANGUAGES
         }
@@ -79,6 +79,18 @@ class TestMessages(unittest.TestCase):
         assert body is not None
         self.assertIn('yritettiin kirjautua', body.get_content())
 
+    def test_chinese_survives_the_trip(self) -> None:
+        message = render(
+            CodeMessage('create_code', 'reader@example.com', 'zh', '482913'),
+            SENDER,
+            ORIGIN,
+        )
+        parsed = email.message_from_bytes(bytes(message), policy=default)
+        self.assertEqual(parsed['Subject'], '创建账户的验证码：482 913')
+        body = parsed.get_body()
+        assert body is not None
+        self.assertIn('即可创建你的账户', body.get_content())
+
     def test_readable_codes(self) -> None:
         self.assertEqual(readable_code('012345'), '012 345')
 
@@ -98,7 +110,7 @@ def _parts(message: EmailMessage) -> tuple[str, str, EmailMessage]:
 
 
 class TestWelcome(unittest.TestCase):
-    def test_both_languages_have_every_word(self) -> None:
+    def test_every_language_has_every_word(self) -> None:
         self.assertEqual(set(WELCOME), set(LANGUAGES))
         for language, words in WELCOME.items():
             with self.subTest(language=language):
@@ -121,13 +133,15 @@ class TestWelcome(unittest.TestCase):
                 self.assertEqual(image.get_content_disposition(), 'inline')
                 cid = str(image['Content-ID']).strip('<>')
                 self.assertIn(f'src="cid:{cid}"', page)
-                self.assertIn(f'<html lang="{language}"', page)
+                page_language = 'zh-Hans' if language == 'zh' else language
+                self.assertIn(f'<html lang="{page_language}"', page)
                 for shown in (text, page):
                     self.assertIn('reader@example.com', shown)
                     self.assertIn(f'{ORIGIN}/', shown)
                     # Where to come back to, and for how long a code works.
-                    self.assertRegex(shown, r'(At|osoitteessa) bazi\.nektari\.fi')
-                    self.assertIn(' 10 ', shown)
+                    self.assertRegex(shown, r'(At|osoitteessa|在) bazi\.nektari\.fi')
+                    # Chinese sets no space after its comma: ，10 分钟.
+                    self.assertRegex(shown, r'(?<![\d])10 ')
                     self.assertNotRegex(shown, r'\{(email|host|minutes)\}')
                     for page_name in ('method', 'terms', 'privacy'):
                         self.assertIn(f'https://eightchord.com/{page_name}/', shown)
@@ -157,6 +171,17 @@ class TestWelcome(unittest.TestCase):
         text, page, _ = _parts(message)
         self.assertIn('Päiväsi', text)
         self.assertIn('Päiväsi', page)
+
+    def test_chinese_survives_the_trip(self) -> None:
+        message = render_welcome('reader@example.com', 'zh', SENDER, ORIGIN)
+        parsed = email.message_from_bytes(bytes(message), policy=default)
+        self.assertEqual(parsed['Subject'], '欢迎来到 Eightchord')
+        text, page, _ = _parts(message)
+        for shown in (text, page):
+            self.assertIn('你的日子', shown)
+        # Its text stops and points as Chinese does.
+        self.assertIn('你的账户已经就绪。', text)
+        self.assertIn('打开 Eightchord：http', text)
 
 
 class TestTransports(unittest.TestCase):

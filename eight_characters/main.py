@@ -379,6 +379,8 @@ class FirstChartRequest(BaseModel):
     time: str | None = None
     location: FirstChartPlace | None = None
     conventions: FirstChartConventions | None = None
+    # The language of the Day Master's words: the canon's, English or Chinese.
+    language: Literal['en', 'zh'] = 'en'
 
 
 class SchoolsChoice(BaseModel):
@@ -412,7 +414,7 @@ class TodayBasis(BaseModel):
 class TodayRequest(TodayBasis):
     # A day, and the language its readings are in.
     date: str
-    lang: Literal['fi', 'en']
+    lang: Literal['fi', 'en', 'zh']
 
 
 class DaysRequest(TodayBasis):
@@ -1261,8 +1263,11 @@ async def calculate_four_pillars(payload: FourPillarsRequest) -> dict[str, Any]:
         if payload.include_reading:
             components = _chart_components_from_four_pillars(four_pillars)
             natal_interactions = detect_interactions(components)
+            # The canon is written in English and Chinese: a Chinese chart reads it
+            # in Chinese, any other in English (a Finnish page asks for none).
+            canon = load_canon('zh' if payload.lang == 'zh' else 'en')
             response['reading'] = build_reading(
-                load_canon(),
+                canon,
                 components,
                 _load_ten_gods_lookup(),
                 natal_interactions,
@@ -1270,7 +1275,7 @@ async def calculate_four_pillars(payload: FourPillarsRequest) -> dict[str, Any]:
             # With its luck context, a chart reads each of its luck pillars too.
             if payload.include_luck_context:
                 response['luck_reading'] = build_luck_reading(
-                    load_canon(),
+                    canon,
                     components,
                     _load_ten_gods_lookup(),
                     natal_interactions,
@@ -1326,7 +1331,7 @@ def first_chart(
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     count_chart_request(request, accounts)
     try:
-        return build_first_chart(birth)
+        return build_first_chart(birth, payload.language)
     except FirstChartInputError as exc:
         # A clock time the place skipped, or repeated without a fold.
         raise HTTPException(status_code=400, detail=str(exc)) from exc

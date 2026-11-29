@@ -187,9 +187,9 @@ for (const profile of profiles) {
       assert.doesNotMatch(await page.locator('#context-detail').innerText(), /Winter/);
     });
 
-    check('Finnish context and four-root layouts fit narrow and desktop viewports', async (page) => {
-      await openChart(page, { date: '1990-01-13', time: '12:00', lang: 'fi' });
-      assert.match(await page.locator('#day-master-heading').innerText(), /Päivän mestari/);
+    check('Chinese context and four-root layouts fit narrow and desktop viewports', async (page) => {
+      await openChart(page, { date: '1990-01-13', time: '12:00', lang: 'zh' });
+      assert.match(await page.locator('#day-master-heading').innerText(), /日主/);
       for (const key of ['season', 'roots', 'roles']) {
         await page.locator(`[data-context="${key}"]`).click();
         for (const width of [320, 390, 641, 768, 1440]) {
@@ -204,7 +204,7 @@ for (const profile of profiles) {
       await showDisplay(page, 'ten-gods');
       await count(page, '.card.is-flipped', 8);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
-      await screenshot(page, `${profile.name}-context-finnish`);
+      await screenshot(page, `${profile.name}-context-chinese`);
     });
 
     check('reduced motion does not introduce animations when inspecting evidence', async (page) => {

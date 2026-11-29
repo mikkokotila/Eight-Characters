@@ -3,7 +3,7 @@
 import re
 import secrets
 import sqlite3
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from functools import lru_cache
 
 from eight_characters.accounts.billing_records import (
@@ -37,22 +37,36 @@ def _layout(connection: sqlite3.Connection) -> tuple[tuple[str, ...], ...]:
     )
 
 
-@lru_cache(maxsize=1)
-def _expected(migrations: tuple[tuple[str, ...], ...]) -> tuple[tuple[str, ...], ...]:
-    connection = sqlite3.connect(':memory:')
+# A schema change after schema 5, applied to a connection as its migration applies it.
+LayoutUpgrade = Callable[[sqlite3.Connection], None]
+
+
+@lru_cache(maxsize=4)
+def _expected(
+    migrations: tuple[tuple[str, ...], ...], upgrades: tuple[LayoutUpgrade, ...]
+) -> tuple[tuple[str, ...], ...]:
+    connection = sqlite3.connect(':memory:', isolation_level=None)
     try:
         for migration in (*migrations, BILLING_SCHEMA_5):
             for statement in migration:
                 connection.execute(statement)
+        for upgrade in upgrades:
+            connection.execute('BEGIN IMMEDIATE')
+            upgrade(connection)
+            connection.execute('COMMIT')
         return _layout(connection)
     finally:
         connection.close()
 
 
 def require_billing_layout(
-    connection: sqlite3.Connection, migrations: tuple[tuple[str, ...], ...]
+    connection: sqlite3.Connection,
+    migrations: tuple[tuple[str, ...], ...],
+    upgrades: tuple[LayoutUpgrade, ...] = (),
 ) -> None:
-    if _layout(connection) != _expected(migrations):
+    """The database has the reviewed billing layout: schema 5's, with the schema
+    changes since then (`upgrades`, in order) applied to it."""
+    if _layout(connection) != _expected(migrations, upgrades):
         raise RecordError(
             'The schema-5 database differs from the reviewed billing layout.'
         )

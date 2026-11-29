@@ -1,18 +1,28 @@
 // The canon's taxonomy, read in the pages the chart already has. Each reading is one
 // line, its passage's own first sentence, and the rest opens beneath it. The words are
 // the canon's, as the API gives them: the engine chose them for this chart, and nothing
-// here writes, shortens or rephrases them. The canon speaks English, so readings show
-// only when the chart's language is English; otherwise every part of this is empty.
-// The cards stay as they are.
+// here writes, shortens or rephrases them. The canon speaks English and Chinese, so
+// readings show when the chart's language is one of them, in it; otherwise (Finnish)
+// every part of this is empty. The cards stay as they are.
 (() => {
+  const i18n = window.EC_I18N;
+  const { t } = i18n;
   const ORDER = ['year', 'month', 'day', 'hour'];
   const DISPLAY = ['hour', 'day', 'month', 'year'];
-  const PLAIN = { year: 'Year', month: 'Month', day: 'Day', hour: 'Hour' };
-  const ELEMENT = { wood: 'Wood', fire: 'Fire', earth: 'Earth', metal: 'Metal', water: 'Water' };
-  const ANIMAL = {
-    子: 'Rat', 丑: 'Ox', 寅: 'Tiger', 卯: 'Rabbit', 辰: 'Dragon', 巳: 'Snake',
-    午: 'Horse', 未: 'Goat', 申: 'Monkey', 酉: 'Rooster', 戌: 'Dog', 亥: 'Pig',
+  const PLAIN = (name) => t(`pillar_${name}`);
+  const ELEMENTS = ['wood', 'fire', 'earth', 'metal', 'water'];
+  const ELEMENT = (name) => (ELEMENTS.includes(name) ? t(`element_${name}`) : '');
+  const ANIMALS = {
+    子: 'rat', 丑: 'ox', 寅: 'tiger', 卯: 'rabbit', 辰: 'dragon', 巳: 'snake',
+    午: 'horse', 未: 'goat', 申: 'monkey', 酉: 'rooster', 戌: 'dog', 亥: 'pig',
   };
+  const ANIMAL = (char) => (Object.hasOwn(ANIMALS, char) ? t(`animal_${ANIMALS[char]}`) : '');
+  // A stage as a line names it: its name and its characters (Birth 长生); in Chinese,
+  // whose name is its characters, once (长生).
+  const stageName = (stage) => (stage.name === stage.chinese ? stage.chinese : `${stage.name} ${stage.chinese}`);
+  // An entry's title is its characters, then its name: '子午冲 — Zi-Wu Clash (…)',
+  // 子午冲——鼠对马：水对火.
+  const TITLE_SEPARATOR = { en: ' — ', zh: '——' };
   // Each kind of relationship by its family in the canon, whose introduction says what
   // the kind is. The list's 'About' lines go by family, in the canon's sections' order;
   // each keeps the name its first kind gave it.
@@ -22,19 +32,18 @@
     punishment: 'punishments', half_punishment: 'punishments', self_punishment: 'punishments', harm: 'harms',
   };
   const ABOUT_FAMILY = [
-    ['stem_combinations', 'about-stem_combination', 'About stem combinations'],
-    ['six_harmonies', 'about-branch_combination', 'About the six harmonies'],
-    ['clashes', 'about-branch_clash', 'About clashes'],
-    ['three_harmonies', 'about-harmony_frame', 'About the three harmonies'],
-    ['directional', 'about-directional_combination', 'About the directional combinations'],
-    ['punishments', 'about-punishment', 'About punishments'],
-    ['harms', 'about-harm', 'About harms'],
+    ['stem_combinations', 'about-stem_combination', 'reading_about_stem_combinations'],
+    ['six_harmonies', 'about-branch_combination', 'reading_about_six_harmonies'],
+    ['clashes', 'about-branch_clash', 'reading_about_clashes'],
+    ['three_harmonies', 'about-harmony_frame', 'reading_about_three_harmonies'],
+    ['directional', 'about-directional_combination', 'reading_about_directional'],
+    ['punishments', 'about-punishment', 'reading_about_punishments'],
+    ['harms', 'about-harm', 'reading_about_harms'],
   ];
   // The chevron the branches use for their hidden stems.
   const CHEVRON = '<svg class="canon-line-chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>';
-  const NOTE = 'Readings quote the canon’s Taxonomy, after San Ming Tong Hui 三命通会. The chart chooses which apply; nothing in them assesses strength or predicts.';
-  // The canon reads no luck position: a luck pillar reads as its stem and its branch do.
-  const LUCK_NOTE = 'The canon has no passages for the luck position. These are its passages for this stem and this branch, read from the Day Master’s seat.';
+  // The canon reads no luck position: a luck pillar reads as its stem and its branch do
+  // (reading_luck_note).
 
   // Lines outside the chart's panel point at nothing on the page.
   const NO_SPOT = { attr: () => '' };
@@ -61,9 +70,15 @@
     const marks = (text) => arrows(esc(text)
       .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
       .replace(/\*([^*]+)\*/g, '<em>$1</em>'));
-    // A sentence ends at its stop, or just after the closing quote that follows it.
-    const sentences = (text) => text.split(/(?<=[.!?]["”]?)\s+/);
-    const paragraphMarkup = (p) => `<p class="canon-text">${p.label === null ? '' : `<strong>${arrows(esc(p.label))}:</strong>${p.text ? ' ' : ''}`}${marks(p.text)}</p>`;
+    // A sentence ends at its stop, or just after the closing quote that follows it, as
+    // the language writes it (EC_I18N.sentences, as reading.py splits it).
+    const sentences = (text) => i18n.sentences(text);
+    const paragraphMarkup = (p) => {
+      const label = p.label === null ? '' : i18n.isChinese()
+        ? `<strong>${arrows(esc(p.label))}：</strong>`
+        : `<strong>${arrows(esc(p.label))}:</strong>${p.text ? ' ' : ''}`;
+      return `<p class="canon-text">${label}${marks(p.text)}</p>`;
+    };
 
     // A line: a key that names what it is, the passage's first sentence, and the rest of
     // the passage beneath, open while its kind is open. A single labelled paragraph gives
@@ -76,7 +91,7 @@
       if (!labelled && !key) fail(`${part}: its key`);
       const [lead, ...rest] = sentences(first.text);
       if (head === null && !lead) fail(`${part}: its first sentence`);
-      const remainder = [...(rest.length ? [{ label: null, text: rest.join(' ') }] : []), ...others];
+      const remainder = [...(rest.length ? [{ label: null, text: rest.join(i18n.joiner()) }] : []), ...others];
       passages += 1;
       const id = `canon-passage-${passages}`;
       const isOpen = open.has(part);
@@ -96,15 +111,15 @@
     const lines = (markup) => (markup ? `<div class="canon-lines">${markup}</div>` : '');
 
     // A relationship, read as its entry reads: what decides it in this chart (its month,
-    // `monthPinyin`), then its pairing and its other parts where the canon gives them.
-    // `prefix` keeps apart the kinds of reading of more than one relationship on a page.
-    const relationship = (id, r, monthPinyin, prefix = '') => {
-      if (r.condition && !monthPinyin) fail(`the month of ${id}`);
+    // `month`, named as the language names a branch), then its pairing and its other parts
+    // where the canon gives them. `prefix` keeps apart the kinds of reading of more than
+    // one relationship on a page.
+    const relationship = (id, r, month, prefix = '') => {
+      if (r.condition && !month) fail(`the month of ${id}`);
       const condition = r.condition
-        ? `<p class="canon-condition">In this chart: born in the ${esc(monthPinyin)} month, in ${esc(r.condition.season)}. The entry reads <q>${marks(r.condition.sentence)}</q></p>`
+        ? `<p class="canon-condition">${esc(t('reading_condition', { month, season: t(`reading_season_${r.condition.season}`) }))} <q>${marks(r.condition.sentence)}</q></p>`
         : '';
-      // An entry's title is its characters, then its name: '子午冲 — Zi-Wu Clash (…)'.
-      const parts = r.entry.title.split(' — ');
+      const parts = r.entry.title.split(TITLE_SEPARATOR[i18n.isChinese() ? 'zh' : 'en']);
       if (parts.length !== 2) fail(`the title of ${id}`);
       const [title, subtitle] = parts;
       return lines([
@@ -113,7 +128,7 @@
         r.neither_day_master ? line({ part: `${prefix}neither-day-master`, paragraphs: [r.neither_day_master], tokens: [`arc:${id}`] }) : '',
         line({ part: `${prefix}entry`, key: `${title} · ${subtitle}`, paragraphs: r.entry.paragraphs, tokens: [`arc:${id}`], before: condition }),
         r.dynamic ? line({ part: `${prefix}dynamic`, paragraphs: [r.dynamic], tokens: [`arc:${id}`] }) : '',
-        r.mechanics.length ? line({ part: `${prefix}mechanics`, key: 'When a combination transforms', paragraphs: r.mechanics, tokens: [`arc:${id}`] }) : '',
+        r.mechanics.length ? line({ part: `${prefix}mechanics`, key: t('reading_mechanics'), paragraphs: r.mechanics, tokens: [`arc:${id}`] }) : '',
       ].join(''));
     };
     // What each family of the relationships `found` is, in the canon's sections' order.
@@ -121,7 +136,7 @@
       found.forEach((r) => { if (!Object.hasOwn(FAMILY_OF, r.kind)) fail(`the kind ${r.kind}`); });
       return lines(ABOUT_FAMILY.filter(([family]) => found.some((r) => FAMILY_OF[r.kind] === family))
         .map(([family, part, key]) => line({
-          part: `${prefix}${part}`, key, paragraphs: found.find((r) => FAMILY_OF[r.kind] === family).introduction,
+          part: `${prefix}${part}`, key: t(key), paragraphs: found.find((r) => FAMILY_OF[r.kind] === family).introduction,
         })).join(''));
     };
     // A luck pillar's reading, or a pillar of the day's: its stem by its role, its branch,
@@ -129,15 +144,17 @@
     // `dayMaster` is the chart's (char, pinyin, element), `branch` the pillar's (char,
     // pinyin), and `role` names a stem's role in the app's words.
     const decade = (d, { dayMaster: dm, branch, role }, prefix = '') => {
-      const el = ELEMENT[dm.element];
-      if (!el) fail('the Day Master’s element');
-      if (!ANIMAL[branch.char]) fail(`the branch ${branch.char}`);
+      const element = ELEMENT(dm.element);
+      if (!element) fail('the Day Master’s element');
+      const animal = ANIMAL(branch.char);
+      if (!animal) fail(`the branch ${branch.char}`);
+      const on = t('reading_on_branch', { dm: i18n.named(dm.char, dm.pinyin), branch: i18n.named(branch.char, branch.pinyin) });
       return lines([
-        line({ part: `${prefix}luck-stem`, key: `Its stem · ${role(d.stem.ten_god)}`, paragraphs: d.stem.core, tokens: ['stem:luck'] }),
-        line({ part: `${prefix}luck-ground-about`, key: `About the ${ANIMAL[branch.char]}`, paragraphs: d.branch.about, tokens: ['branch:luck'] }),
-        line({ part: `${prefix}luck-meets`, key: `Your ${el} on this ground · ${dm.char} ${dm.pinyin} on ${branch.char} ${branch.pinyin}`,
+        line({ part: `${prefix}luck-stem`, key: t('reading_its_stem', { role: role(d.stem.ten_god) }), paragraphs: d.stem.core, tokens: ['stem:luck'] }),
+        line({ part: `${prefix}luck-ground-about`, key: t('reading_about_animal', { animal }), paragraphs: d.branch.about, tokens: ['branch:luck'] }),
+        line({ part: `${prefix}luck-meets`, key: t('reading_on_ground', { element, on }),
           paragraphs: d.branch.meets, tokens: ['branch:luck'] }),
-        line({ part: `${prefix}luck-stage`, key: `Your ${el}’s stage here · ${d.branch.stage.name} ${d.branch.stage.chinese}`,
+        line({ part: `${prefix}luck-stage`, key: t('reading_stage_here', { element, stage: stageName(d.branch.stage) }),
           paragraphs: d.branch.stage.paragraphs, tokens: ['branch:luck'] }),
       ].join(''));
     };
@@ -176,9 +193,13 @@
     // A relationship's name as the list names it (relationships.js).
     let relationshipLabel = null;
     const role = (name) => roleName(name);
-    const element = () => ELEMENT[chart.day.stem.element];
-    // The Day Master on a pillar's branch, each named with its character: 'Ren 壬 on Chen 辰'.
-    const onBranch = (name) => `${chart.day.stem.char} ${chart.day.stem.pinyin} on ${chart[name].branch.char} ${chart[name].branch.pinyin}`;
+    const element = () => ELEMENT(chart.day.stem.element);
+    // The Day Master on a pillar's branch, each named as the language names a character:
+    // '壬 Ren on 辰 Chen', 壬坐辰.
+    const onBranch = (name) => t('reading_on_branch', {
+      dm: i18n.named(chart.day.stem.char, chart.day.stem.pinyin),
+      branch: i18n.named(chart[name].branch.char, chart[name].branch.pinyin),
+    });
 
     // ── What each page reads ──
     const pillar = (name) => {
@@ -189,28 +210,28 @@
       const touching = Object.entries(reading.relationships)
         .filter(([id]) => id.split(':')[2].split('-').includes(name));
       return lines([
-        line({ part: 'lens', key: `Your ${el} in the ${PLAIN[name]}`, paragraphs: r.lens, tokens: [`stem:${name}`, `branch:${name}`] }),
+        line({ part: 'lens', key: t('reading_lens', { element: el, pillar: PLAIN(name) }), paragraphs: r.lens, tokens: [`stem:${name}`, `branch:${name}`] }),
         stem.kind === 'day_master'
-          ? line({ part: 'stem', key: 'Who stands here · the Day Master', paragraphs: stem.paragraphs, tokens: ['stem:day'],
+          ? line({ part: 'stem', key: t('reading_who_day_master'), paragraphs: stem.paragraphs, tokens: ['stem:day'],
             links: [link(roleName('day_master'), 'day-master', ['stem:day'])] })
-          : line({ part: 'stem', key: `Who stands here · ${role(stem.ten_god)}`, paragraphs: stem.paragraphs, tokens: [`stem:${name}`],
+          : line({ part: 'stem', key: t('reading_who', { role: role(stem.ten_god) }), paragraphs: stem.paragraphs, tokens: [`stem:${name}`],
             links: [link(role(stem.ten_god), `roles/${stem.ten_god}`, [`stem:${name}`])] }),
         r.own_stage
-          ? line({ part: 'own-stage', key: `${role(stem.ten_god)}’s own stage here · ${r.own_stage.name} ${r.own_stage.chinese}`,
+          ? line({ part: 'own-stage', key: t('reading_own_stage', { role: role(stem.ten_god), stage: stageName(r.own_stage) }),
             paragraphs: r.own_stage.paragraphs, tokens: [`stem:${name}`, `branch:${name}`] })
           : '',
-        line({ part: 'ground', key: `The ground · ${ANIMAL[r.branch]}`, paragraphs: r.ground, tokens: [`branch:${name}`],
+        line({ part: 'ground', key: t('reading_ground', { animal: ANIMAL(r.branch) }), paragraphs: r.ground, tokens: [`branch:${name}`],
           links: (chart.gods[name]?.hidden_stems || []).map((h) => link(`${h.char} ${role(h.ten_god)}`, `roles/${h.ten_god}`, [`hidden:${name}:${h.char}`])) }),
-        line({ part: 'ground-about', key: `About the ${ANIMAL[r.branch]}`, paragraphs: r.ground_about, tokens: [`branch:${name}`] }),
-        line({ part: 'meets', key: name === 'day' ? `Your seat · ${onBranch(name)}` : `Your ${el} on this ground · ${onBranch(name)}`,
+        line({ part: 'ground-about', key: t('reading_about_animal', { animal: ANIMAL(r.branch) }), paragraphs: r.ground_about, tokens: [`branch:${name}`] }),
+        line({ part: 'meets', key: name === 'day' ? t('reading_seat', { on: onBranch(name) }) : t('reading_on_ground', { element: el, on: onBranch(name) }),
           paragraphs: r.meets, tokens: [`branch:${name}`] }),
-        line({ part: 'stage', key: `Your ${el}’s stage here · ${r.stage.name} ${r.stage.chinese}`, paragraphs: r.stage.paragraphs, tokens: [`branch:${name}`],
-          links: [link('The whole cycle', 'day-master#dm-cycle')] }),
+        line({ part: 'stage', key: t('reading_stage_here', { element: el, stage: stageName(r.stage) }), paragraphs: r.stage.paragraphs, tokens: [`branch:${name}`],
+          links: [link(t('reading_whole_cycle'), 'day-master#dm-cycle')] }),
         touching.length
-          ? `<div class="canon-here"><p class="canon-line-key">Relationships here</p><p class="canon-links">${touching.map(([id, rel]) => link(
+          ? `<div class="canon-here"><p class="canon-line-key">${esc(t('reading_here'))}</p><p class="canon-links">${touching.map(([id, rel]) => link(
             relationshipLabel(id), `relationships/${id}`, [`arc:${id}`], rel.line)).join('')}</p></div>`
           : '',
-        line({ part: 'about-pillar', key: 'About these readings', paragraphs: [...reading.branches_introduction, ...reading.day_master.grounds_introduction] }),
+        line({ part: 'about-pillar', key: t('reading_about_these'), paragraphs: [...reading.branches_introduction, ...reading.day_master.grounds_introduction] }),
       ].join(''));
     };
 
@@ -220,7 +241,7 @@
       if (!r) fail(`relationship ${id}`);
       return relationshipMarkup(id, r);
     };
-    const relationshipMarkup = (id, r) => canon.relationship(id, r, chart.month.branch.pinyin);
+    const relationshipMarkup = (id, r) => canon.relationship(id, r, i18n.isChinese() ? chart.month.branch.char : chart.month.branch.pinyin);
     // The meaning under a relationship's name in the list: the canon's sentence about its
     // own form, which the reading chooses (a pairing's first sentence, a half's own pair).
     const chipLine = (id) => {
@@ -234,33 +255,33 @@
     const relationshipsAbout = () => (reading ? canon.aboutFamilies(Object.values(reading.relationships)) : '');
 
     const rolesAbout = () => (reading
-      ? lines(line({ part: 'about-roles', key: 'About the roles', paragraphs: reading.roles_introduction })) : '');
+      ? lines(line({ part: 'about-roles', key: t('reading_about_roles'), paragraphs: reading.roles_introduction })) : '');
     const roleCore = (name) => {
       if (!reading) return '';
       const r = reading.roles[name];
       if (!r) fail(`the ${name} role`);
       // The app names the role; the canon's own name for it stays in its passages.
-      return lines(line({ part: 'role-core', key: `What it is · ${r.relation}`, paragraphs: r.core }));
+      return lines(line({ part: 'role-core', key: t('reading_what_it_is', { relation: r.relation }), paragraphs: r.core }));
     };
     const roleStem = (name, pillarName) => {
       if (!reading) return '';
       // A role stands on the Year, Month or Hour stem; the canon reads it on each.
       const paragraphs = reading.roles[name]?.stems[pillarName];
       if (!paragraphs) fail(`the ${name} role on the ${pillarName} stem`);
-      return lines(line({ part: 'role-stem', key: `On the ${PLAIN[pillarName]} stem`, paragraphs, tokens: [`stem:${pillarName}`] }));
+      return lines(line({ part: 'role-stem', key: t('reading_on_stem', { pillar: PLAIN(pillarName) }), paragraphs, tokens: [`stem:${pillarName}`] }));
     };
     const rootGround = (pillarName) => {
       if (!reading) return '';
       const r = reading.pillars[pillarName];
-      return lines(line({ part: 'meets', key: pillarName === 'day' ? `Your seat · ${onBranch(pillarName)}` : `Your ${element()} on this ground · ${onBranch(pillarName)}`,
+      return lines(line({ part: 'meets', key: pillarName === 'day' ? t('reading_seat', { on: onBranch(pillarName) }) : t('reading_on_ground', { element: element(), on: onBranch(pillarName) }),
         paragraphs: r.meets, tokens: [`branch:${pillarName}`] }));
     };
     const season = () => {
       if (!reading) return '';
       const r = reading.pillars.month;
       return lines([
-        line({ part: 'ground', key: `The ground · ${ANIMAL[r.branch]} in the Month`, paragraphs: r.ground, tokens: ['branch:month'] }),
-        line({ part: 'ground-about', key: `About the ${ANIMAL[r.branch]}`, paragraphs: r.ground_about, tokens: ['branch:month'] }),
+        line({ part: 'ground', key: t('reading_ground_month', { animal: ANIMAL(r.branch) }), paragraphs: r.ground, tokens: ['branch:month'] }),
+        line({ part: 'ground-about', key: t('reading_about_animal', { animal: ANIMAL(r.branch) }), paragraphs: r.ground_about, tokens: ['branch:month'] }),
       ].join(''));
     };
 
@@ -284,10 +305,11 @@
         const cos = Math.cos(angle); const sin = Math.sin(angle);
         const on = at[stage.stage] || [];
         const name = stage.name.replace('Emperor’s ', '').replace('Approaching ', '');
+        const py = i18n.pinyin(stage.pinyin);
         const lines = [
           { kind: `canon-ring-stage${on.length ? ' is-on' : ''}`, markup: esc(name) },
-          { kind: `canon-ring-branch${on.length ? ' is-on' : ''}`, markup: `<tspan class="canon-ring-char">${esc(stage.branch)}</tspan> <tspan class="canon-ring-pinyin">${esc(stage.pinyin)}</tspan>` },
-          ...on.map((p) => ({ kind: 'canon-ring-pillar', markup: esc(PLAIN[p].toUpperCase()) })),
+          { kind: `canon-ring-branch${on.length ? ' is-on' : ''}`, markup: `<tspan class="canon-ring-char">${esc(stage.branch)}</tspan>${py ? ` <tspan class="canon-ring-pinyin">${esc(py)}</tspan>` : ''}` },
+          ...on.map((p) => ({ kind: 'canon-ring-pillar', markup: esc(PLAIN(p).toUpperCase()) })),
         ];
         const height = line * (lines.length - 1) + up + down;
         const ideal = cy + off * sin - height * (1 - sin) / 2;
@@ -330,10 +352,12 @@
       // As tall as its labels need.
       const top = Math.min(...labels.map((l) => l.top)) - gap;
       const bottom = Math.max(...labels.map((l) => l.top + l.height)) + gap;
-      // The Day Master in the centre: its character over its pinyin, as a pillar is named.
-      return `<svg class="canon-ring" viewBox="0 ${fixed(top)} ${width} ${fixed(bottom - top)}" role="img" aria-label="${esc(`The twelve stages of ${element()}, with this chart’s branches on them`)}">
+      // The Day Master in the centre: its character over its pinyin, as a pillar is named;
+      // in Chinese, its character alone.
+      const centrePinyin = i18n.pinyin(chart.day.stem.pinyin);
+      return `<svg class="canon-ring" viewBox="0 ${fixed(top)} ${width} ${fixed(bottom - top)}" role="img" aria-label="${esc(t('reading_ring', { element: element() }))}">
         <circle cx="${cx}" cy="${cy}" r="${r}" class="canon-ring-track"/>
-        <text class="canon-ring-center" x="${cx}" y="${cy + 3}" text-anchor="middle"><tspan class="canon-ring-char">${esc(reading.day_master.stem)}</tspan><tspan class="canon-ring-pinyin" x="${cx}" dy="22">${esc(chart.day.stem.pinyin)}</tspan></text>${marksOnRing}</svg>`;
+        <text class="canon-ring-center" x="${cx}" y="${cy + (centrePinyin ? 3 : 14)}" text-anchor="middle"><tspan class="canon-ring-char">${esc(reading.day_master.stem)}</tspan>${centrePinyin ? `<tspan class="canon-ring-pinyin" x="${cx}" dy="22">${esc(centrePinyin)}</tspan>` : ''}</text>${marksOnRing}</svg>`;
     };
     const dayMaster = () => {
       if (!reading) return '';
@@ -343,22 +367,23 @@
       const sentence = ORDER.map((name) => {
         const text = sentences(reading.pillars[name].stage.paragraphs[0].text)[0];
         return `<button type="button" class="canon-clause" data-canon-go="pillar/${name}#stage"${spot.attr([`branch:${name}`])}>${marks(text)}</button>`;
-      }).join(' ');
+      }).join(i18n.joiner());
       return lines([
-        line({ part: 'dm-core', key: `What your ${el} is`, paragraphs: dm.core, tokens: ['stem:day'] }),
-        line({ part: 'dm-grounds', key: `How your ${el} meets any ground`, paragraphs: dm.grounds, tokens: ['stem:day'] }),
+        line({ part: 'dm-core', key: t('reading_dm_core', { element: el }), paragraphs: dm.core, tokens: ['stem:day'] }),
+        line({ part: 'dm-grounds', key: t('reading_dm_grounds', { element: el }), paragraphs: dm.grounds, tokens: ['stem:day'] }),
         ...DISPLAY.map((name) => line({
-          part: `dm-lens-${name}`, key: `${PLAIN[name]} · ${reading.pillars[name].stem}${reading.pillars[name].branch} ${chart[name].stem.pinyin} ${chart[name].branch.pinyin}`,
+          part: `dm-lens-${name}`,
+          key: `${PLAIN(name)} · ${reading.pillars[name].stem}${reading.pillars[name].branch}${i18n.isChinese() ? '' : ` ${chart[name].stem.pinyin} ${chart[name].branch.pinyin}`}`,
           paragraphs: reading.pillars[name].lens, tokens: [`stem:${name}`, `branch:${name}`],
-          links: [link(`The ${PLAIN[name]} pillar`, `pillar/${name}#lens`, [`stem:${name}`, `branch:${name}`])],
+          links: [link(t('reading_pillar_link', { pillar: PLAIN(name) }), `pillar/${name}#lens`, [`stem:${name}`, `branch:${name}`])],
         })),
         line({
-          part: 'dm-cycle', key: `Where your ${el} is in its cycle`, head: ORDER.map((name) => reading.pillars[name].stage.name).join(' · '),
+          part: 'dm-cycle', key: t('reading_dm_cycle', { element: el }), head: ORDER.map((name) => reading.pillars[name].stage.name).join(' · '),
           paragraphs: cycle.narrative, before: `<p class="canon-sentence">${sentence}</p>${ring()}`,
         }),
-        line({ part: 'dm-stages', key: 'The twelve stages', paragraphs: [...cycle.introduction, ...cycle.mapping_introduction] }),
-        line({ part: 'dm-reconception', key: 'The pattern of reconception', paragraphs: cycle.reconception }),
-        line({ part: 'about-lens', key: 'About these readings', paragraphs: dm.introduction }),
+        line({ part: 'dm-stages', key: t('reading_dm_stages'), paragraphs: [...cycle.introduction, ...cycle.mapping_introduction] }),
+        line({ part: 'dm-reconception', key: t('reading_dm_reconception'), paragraphs: cycle.reconception }),
+        line({ part: 'about-lens', key: t('reading_about_these'), paragraphs: dm.introduction }),
       ].join(''));
     };
 
@@ -379,9 +404,9 @@
       return luckDecade(sequence).settles.map((s) => {
         const tokens = [...(s.natal === null ? [] : [`arc:${s.natal}`]), ...s.by.map((id) => `arc:${id}`)];
         const what = s.natal === null
-          ? `This luck pillar brings the Peak the natal Birth and Storage wait for: ${s.by.map(labelOf).join(', ')}.`
-          : `This luck pillar brings what the natal ${labelOf(s.natal)} waits for.`;
-        return `<p class="canon-condition luck-settles" data-settles="${esc(s.source)}"${spot.attr(tokens)}>${esc(what)} The canon reads <q>${marks(s.sentence)}</q></p>`;
+          ? t('reading_settles_cradle', { by: s.by.map(labelOf).join(t('list_separator')) })
+          : t('reading_settles', { natal: labelOf(s.natal) });
+        return `<p class="canon-condition luck-settles" data-settles="${esc(s.source)}"${spot.attr(tokens)}>${esc(what)}${i18n.joiner()}${esc(t('reading_canon_reads'))} <q>${marks(s.sentence)}</q></p>`;
       }).join('');
     };
     // A relationship the luck pillar forms, read as its entry reads: no pairing, which the
@@ -427,7 +452,8 @@
     });
 
     const validate = (data, chartData, gods) => {
-      if (!data || data.policy !== 'canon_taxonomy_v1' || data.language !== 'en') fail('its policy');
+      // A reading is in the page's language: English or Chinese.
+      if (!data || data.policy !== 'canon_taxonomy_v1' || data.language !== i18n.getLanguage()) fail('its policy');
       if (!ORDER.every((name) => data.pillars?.[name])) fail('its pillars');
       // The ring names each of the twelve branches by its pinyin, as the chart names its own.
       const ring = data.day_master?.cycle?.ring;
@@ -444,7 +470,7 @@
       });
       if (data.day_master.stem !== chartData.pillars[1].stem.char) fail('the Day Master');
     };
-    // `data` is the API's reading, or null where none was asked for (Finnish); `luck` is
+    // `data` is the API's reading, or null where none was asked for; `luck` is
     // its luck pillars' reading, or null for a chart without them.
     const render = (data, chartData, gods, labelFor, luck = null) => {
       reading = null;
@@ -460,7 +486,7 @@
       chart = Object.fromEntries(DISPLAY.map((name, index) => [name, chartData.pillars[index]]));
       chart.gods = gods;
       if (luck === null) return;
-      if (luck.policy !== 'canon_taxonomy_v1' || luck.language !== 'en' || !Array.isArray(luck.decades)
+      if (luck.policy !== 'canon_taxonomy_v1' || luck.language !== data.language || !Array.isArray(luck.decades)
         || !luck.decades.every((d, index) => d.sequence === index + 1 && d.stem && d.branch && d.relationships && Array.isArray(d.settles))) {
         fail('its luck pillars');
       }
@@ -470,13 +496,13 @@
     return {
       render,
       has: () => reading !== null,
-      note: () => (reading ? NOTE : ''),
+      note: () => (reading ? t('reading_note') : ''),
       // The canon's own heading for the Day Master, e.g. '壬 Ren — Yang Water'.
       pillar,
       relationship,
       chipLine,
       luckPage,
-      luckNote: () => (luckReading ? LUCK_NOTE : ''),
+      luckNote: () => (luckReading ? t('reading_luck_note') : ''),
       luckSettles,
       luckLine,
       luckRelationship,
