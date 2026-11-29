@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.81.1
+
+### Fixed
+- **Settings' groups wear their names inside their box in Safari too.** 0.81.0 lifted
+  each group's name (Favourable elements, Earth's season, The year and the luck pillar)
+  off its box's border by floating the fieldset's legend, which Chromium honours in a
+  flex fieldset and Safari does not: there the name still sat in the border, notching
+  it. The box is now the group's own wrapper and the fieldset inside it has no border, so
+  in every browser the name is the group's first line, above its choices.
+
+### Tests
+- Browser: the standard suite checks where a group's name stands (inside its box, under
+  its edge), not how it is placed; its WebKit run found the fault.
+- Version bumped to `0.81.1`; the regression fixture changes only in `engine.version`.
+
 ## 0.81.0
 
 ### Changed
