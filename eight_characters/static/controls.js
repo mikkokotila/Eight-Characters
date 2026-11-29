@@ -107,7 +107,9 @@
     } else if (node.matches('.today-now')) { icon = 'calendar-check'; key = 'day_today'; only = true; words = 'icon-label'; }
     else if (node.matches('.luck-chip')) {
       key = node.dataset.luck === 'before' ? 'before' : 'decade';
-      label = node.dataset.luck === 'before' ? text('luck_before') : node.querySelector('.luck-chip-names').textContent.trim();
+      // A decade by the name its chip was drawn with: its pinyin, or in Chinese its characters.
+      if (node.dataset.luck !== 'before' && !node.dataset.luckName) throw new Error('A decade\'s chip has no name.');
+      label = node.dataset.luck === 'before' ? text('luck_before') : node.dataset.luckName;
     } else if (node.matches('.luck-phase')) {
       [icon, key] = node.dataset.luckPhase === 'stem' ? ['panel-top', 'stem_phase'] : ['panel-bottom', 'branch_phase'];
       place = node.querySelector('.luck-phase-name'); label = place.textContent.trim();

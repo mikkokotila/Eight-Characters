@@ -345,7 +345,7 @@
       // On paper the arcs have no words: the relationships they draw, named as the list
       // names them.
       printed.textContent = allEntries().length === 0 ? ''
-        : `${t('relationships')}: ${allEntries().map(labelFor).join(' · ')}`;
+        : `${t('relationships')}${window.EC_I18N.colon()}${allEntries().map(labelFor).join(' · ')}`;
       if (focused !== undefined && focused !== null) {
         const chip = [...list.querySelectorAll('[data-relationship]')].find((node) => node.dataset.relationship === focused);
         (chip ?? root.querySelector('#relationships-topic')).focus({ preventScroll: true });

@@ -105,6 +105,9 @@
     // the first year on, as the decades' ages are written; within the first year, in its
     // largest part, so the period never reads 0–0.
     const onsetAge = () => (luck.startAge.years > 0 ? String(luck.startAge.years) : onsetParts()[0]);
+    // That age where a sentence says it: its whole years as the language writes an age (8, or
+    // in Chinese 8 岁, which has no word before it as "age" is), or its largest part.
+    const onsetWords = () => (luck.startAge.years > 0 ? t('age_years', { n: luck.startAge.years }) : onsetParts()[0]);
 
     // A card's face as the chart draws it (luck_chart), checked against the pillar.
     const readCard = (card, char, component) => {
@@ -237,7 +240,7 @@
     const chipLabel = (key, now) => {
       const decade = key === 'before' ? null : luck.decades[Number(key) - 1];
       const label = decade === null
-        ? t('luck_before_label', { age: onsetAge() })
+        ? t('luck_before_label', { age: onsetWords() })
         : t('luck_chip_label', { names: names(decade.chars), from: year(decade.start), to: year(decade.end), age: decade.startAge });
       return now !== null && keyOf(now) === key ? t('luck_chip_today', { label }) : label;
     };
@@ -296,7 +299,9 @@
         if (last && last.direction === decade.direction[0]) last.decades.push(decade);
         else groups.push({ direction: decade.direction[0], season: decade.direction[1], decades: [decade] });
       });
-      const chip = (key, content) => `<button type="button" class="luck-chip${key === 'before' ? ' is-before' : ''}" data-luck="${key}" aria-controls="luck-detail">
+      // A decade's chip carries its name as the page's language writes it, for the controls'
+      // labels: its pinyin, or in Chinese its characters.
+      const chip = (key, content, name = null) => `<button type="button" class="luck-chip${key === 'before' ? ' is-before' : ''}" data-luck="${key}"${name === null ? '' : ` data-luck-name="${esc(name)}"`} aria-controls="luck-detail">
           <span class="luck-today-dot" aria-hidden="true"></span>${content}</button>`;
       ribbon.innerHTML = `
         <span id="luck-ribbon-label" class="luck-ribbon-label">${esc(t('luck_ribbon_label'))}</span>
@@ -313,7 +318,7 @@
               <span class="luck-chip-chars" lang="zh-Hant" aria-hidden="true">${decade.chars}</span>
               ${shownNames(decade.chars) ? `<span class="luck-chip-names" aria-hidden="true">${esc(names(decade.chars))}</span>` : ''}
               <span class="luck-chip-age" aria-hidden="true">${decade.startAge}</span>
-              <span class="luck-chip-phases" aria-hidden="true">${PHASES.map((phase) => `<i data-phase="${phase}"></i>`).join('')}</span>`)).join('')}</div>
+              <span class="luck-chip-phases" aria-hidden="true">${PHASES.map((phase) => `<i data-phase="${phase}"></i>`).join('')}</span>`, names(decade.chars))).join('')}</div>
           </div>`).join('')}
         </div>
         <button type="button" class="luck-step" data-luck-step="1" aria-label="${esc(t('luck_next'))}">${CHEVRON('9 6 15 12 9 18')}</button>
@@ -400,7 +405,7 @@
       const decade = state === 'on' ? decadeOf(cursor) : luck.decades[0];
       const mark = state === 'on'
         ? t(`luck_mark_${cursor.phase}`, { year: year(cursor.phase === 'stem' ? decade.phases[0].end : decade.end) })
-        : t('luck_mark_before', { age: onsetAge() });
+        : t('luck_mark_before', { age: onsetWords() });
       const poetic = state === 'none'
         ? years(luck.before.start, luck.before.end)
         : t('luck_column_poetic', { n: decade.sequence, count: luck.decades.length, from: year(decade.start), to: year(decade.end) });
@@ -629,7 +634,7 @@
         <div class="relationship-detail-heading">
           <h3 id="luck-detail-title">${esc(t('luck_title_before'))}</h3>
         </div>
-        <p class="luck-meta">${esc(t('luck_before_meta', { dates: dates(luck.before.start, luck.before.end), age: onsetAge() }))}</p>
+        <p class="luck-meta">${esc(t('luck_before_meta', { dates: dates(luck.before.start, luck.before.end), age: onsetWords() }))}</p>
         ${nominalMarkup()}
         <p class="relationship-note">${esc(t('luck_before_note', { age: onsetParts().join(' ') }))}</p>`;
 
@@ -886,7 +891,7 @@
       switcher.classList.remove('hidden');
       drawRibbon();
       life.render({
-        decades: luck.decades, before: luck.before, startAge: luck.startAge.years, onset: onsetAge(), natal: luck.chart.natal, year, names,
+        decades: luck.decades, before: luck.before, startAge: luck.startAge.years, onset: onsetWords(), natal: luck.chart.natal, year, names,
       });
       syncRibbon();
       drawColumn();

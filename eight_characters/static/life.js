@@ -169,7 +169,7 @@
             <span class="life-phase-name">${esc(t('luck_before'))}<span class="life-now">${esc(t('luck_today'))}</span></span>
             <span class="life-phase-role">${esc(t('life_before_none'))}</span>
             <span class="life-phase-years">${life.year(life.before.start)}${life.year(life.before.end) === life.year(life.before.start) ? ''
-              : `<span class="life-phase-to">–${life.year(life.before.end)}</span>`}<span class="life-phase-age"> · ${esc(t('life_age', { age: `0–${life.onset}` }))}</span></span>
+              : `<span class="life-phase-to">–${life.year(life.before.end)}</span>`}<span class="life-phase-age"> · ${esc(t('life_age_before', { age: life.onset }))}</span></span>
             <span class="life-phase-more">${esc(t('life_before_natal'))}</span>
           </button>
         </div>
@@ -302,7 +302,7 @@
 
     // `data` is the luck pillars as luck.js reads them, with the natal pillars and luck.js's
     // ways of naming: { decades, before, startAge, onset, natal, year, names }, `onset`
-    // the age the period before them ends at, as luck.js writes it. Null: no grid.
+    // the age the period before them ends at, as luck.js writes it in a sentence. Null: no grid.
     // Drawn, it shows when sync says the luck pillar does.
     const render = (data) => {
       life = data;
