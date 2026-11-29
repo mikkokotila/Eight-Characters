@@ -2089,10 +2089,13 @@ p, li, .field-status { text-wrap: pretty; }
   gap: var(--space-2);
 }
 
+/* A hidden stem's row: its dot, its name and, at the end, its qi. A row too narrow for
+   them (a card at 641px) takes its qi to a line of its own, never cutting it off. */
 .hidden-stem-item {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
+  gap: 0 var(--space-2);
   line-height: var(--hidden-stem-row);
 }
 
@@ -2113,6 +2116,7 @@ p, li, .field-status { text-wrap: pretty; }
 /* An element is one name: a narrow card parts the label after its dot, never inside it. */
 .hidden-stem-element { white-space: nowrap; }
 .hidden-stem-label {
+  min-width: 0;
   font-family: var(--font-sans);
   font-weight: 500;
   font-size: var(--text-1);
@@ -4471,10 +4475,10 @@ body:has(> .compare-container:not(.hidden)) { padding: var(--space-4); }
     color: var(--ink-1);
   }
 
-  /* The convention the chart was read with, as text. */
-  .zi-switch-options { padding: 0; border: none; background: none; }
-  .zi-switch-options button:not([aria-pressed='true']) { display: none; }
-  .zi-switch-options button[aria-pressed='true'] {
+  /* The convention the chart was read with, as text: over the switch's own pill rules. */
+  #zi-switch .zi-switch-options { padding: 0; border: none; background: none; }
+  #zi-switch .zi-switch-options button:not([aria-pressed='true']) { display: none; }
+  #zi-switch .zi-switch-options button[aria-pressed='true'] {
     padding: 0;
     border: none;
     background: none;
