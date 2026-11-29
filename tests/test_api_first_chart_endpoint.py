@@ -181,6 +181,37 @@ class TestWhatABirthSettles(FirstChartTestCase):
         )
         self.assertTrue(chart['day_master']['passage'][0].startswith('The mountain'))
 
+    def test_a_chinese_first_chart_reads_the_chinese_canon(self) -> None:
+        english = self.chart(date='1990-03-14', time='07:40', location=CHICAGO)
+        chinese = self.chart(
+            date='1990-03-14', time='07:40', location=CHICAGO, language='zh'
+        )
+        lens = load_canon('zh')['day_masters']['戊']
+        self.assertEqual(chinese['day_master']['title'], lens['title'])
+        self.assertEqual(chinese['day_master']['passage'], lens['core'])
+        self.assertEqual(chinese['pillars'], english['pillars'])
+        parts = chinese['day_master']['parts']
+        self.assertEqual(
+            [part['part'] for part in parts],
+            [part['part'] for part in english['day_master']['parts']],
+        )
+        self.assertEqual(parts[0]['first'], '高山、高原、长城。')
+        # The stages the cycle names, by the Chinese canon's names for them.
+        stages = load_canon('en')['stages'].values()
+        numbers = [
+            next(stage['number'] for stage in stages if stage['name'] == name)
+            for name in english['day_master']['parts'][-1]['first'].split(' · ')
+        ]
+        self.assertEqual(
+            parts[-1]['first'],
+            ' · '.join(load_canon('zh')['stages'][n]['name'] for n in numbers),
+        )
+        # The canon is written in English and Chinese only.
+        refused = self.client.post(
+            '/api/first_chart', json={'date': '1990-03-14', 'language': 'fi'}
+        )
+        self.assertIn(refused.status_code, (400, 422))
+
     def test_without_a_time_the_hour_is_left_out_and_the_day_changes_are_named(
         self,
     ) -> None:

@@ -113,6 +113,23 @@ class TestReadingApi(unittest.TestCase):
         self.assertEqual(with_reading.pop('reading')['policy'], 'canon_taxonomy_v1')
         self.assertEqual(with_reading, without)
 
+    def test_a_chinese_chart_reads_the_chinese_canon(self):
+        english = self.post(include_reading=True)['reading']
+        chinese = self.post(include_reading=True, lang='zh')['reading']
+        self.assertEqual(chinese['language'], 'zh')
+        self.assertEqual(
+            {name: chinese['pillars'][name]['stage']['name'] for name in PILLARS},
+            {'year': '墓', 'month': '胎', 'day': '帝旺', 'hour': '死'},
+        )
+        self.assertEqual(set(chinese['relationships']), set(english['relationships']))
+        self.assertEqual(
+            chinese['roles']['seven_killings']['name'],
+            load_canon('zh')['ten_gods']['seven_killings']['name'],
+        )
+        # A Finnish chart that asks for a reading still has the English one.
+        finnish = self.post(include_reading=True, lang='fi')['reading']
+        self.assertEqual(finnish['language'], 'en')
+
     def test_the_example_chart_reads_as_canon_background_reads_it(self):
         result = self.post(include_reading=True)['reading']
         self.assertEqual(result['language'], 'en')

@@ -135,9 +135,9 @@
     const membersOf = (relationship) => [...relationship.members]
       .sort((a, b) => MEMBER_ORDER.indexOf(a.pillar) - MEMBER_ORDER.indexOf(b.pillar));
     const memberText = (relationship) => membersOf(relationship)
-      .map((member) => `${member.char} ${member.pinyin} · ${t('pillar_' + member.pillar)}`).join(' – ');
+      .map((member) => `${window.EC_I18N.named(member.char, member.pinyin)} · ${t('pillar_' + member.pillar)}`).join(' – ');
     const labelFor = (relationship) => `${t('relationship_' + relationship.kind)} · ${memberText(relationship)}`;
-    const membersMarkup = (relationship) => membersOf(relationship).map((member) => `<span class="relationship-chip-member"><span lang="zh-Hant">${esc(member.char)}</span> ${esc(member.pinyin)} · ${esc(t('pillar_' + member.pillar))}</span>`).join(' ');
+    const membersMarkup = (relationship) => membersOf(relationship).map((member) => `<span class="relationship-chip-member"><span lang="zh-Hant">${esc(member.char)}</span>${window.EC_I18N.pinyin(member.pinyin) ? ` ${esc(member.pinyin)}` : ''} · ${esc(t('pillar_' + member.pillar))}</span>`).join(' ');
 
     const clear = () => {
       selected = null;
@@ -159,7 +159,7 @@
       const chart = chartByPillar[member.pillar];
       const data = tenGods[member.pillar];
       const component = chart[relationship.component];
-      const identity = `${member.char} ${member.pinyin}`;
+      const identity = window.EC_I18N.named(member.char, member.pinyin);
       const elementLabel = relationship.component === 'stem' ? component.label : component.element_label;
       const stem = relationship.component === 'stem';
       const roles = stem ? [data.stem] : data.hidden_stems;
@@ -345,7 +345,7 @@
       // On paper the arcs have no words: the relationships they draw, named as the list
       // names them.
       printed.textContent = allEntries().length === 0 ? ''
-        : `${t('relationships')}: ${allEntries().map(labelFor).join(' · ')}`;
+        : `${t('relationships')}${window.EC_I18N.colon()}${allEntries().map(labelFor).join(' · ')}`;
       if (focused !== undefined && focused !== null) {
         const chip = [...list.querySelectorAll('[data-relationship]')].find((node) => node.dataset.relationship === focused);
         (chip ?? root.querySelector('#relationships-topic')).focus({ preventScroll: true });

@@ -39,7 +39,7 @@ PROXY_SECRET = 'a proxy secret that is at least 32 bytes long'
 CODE_REQUEST: dict[str, Any] = {
     'email': 'reader@example.com',
     'purpose': 'create',
-    'language': 'fi',
+    'language': 'zh',
     'page_language': 'en',
     'turnstile': 'token',
 }
@@ -183,6 +183,13 @@ class AccountApiTestCase(unittest.TestCase):
 
 
 class TestAskingForACode(AccountApiTestCase):
+    def test_only_the_offered_languages_are_asked_for(self) -> None:
+        # Finnish is kept but no longer offered, for an account or for a page.
+        for fields in ({'language': 'fi'}, {'page_language': 'fi'}):
+            with self.subTest(fields=fields):
+                self.assertEqual(self.ask(**fields).status_code, 400)
+        self.assertEqual(self.ask(page_language='zh').status_code, 202)
+
     def test_the_same_reply_whoever_asks(self) -> None:
         self.accounts.store.create_user('member@example.com', 'en')
         replies = [
@@ -198,7 +205,7 @@ class TestAskingForACode(AccountApiTestCase):
             for address in ('new@example.com', 'nobody@example.com')
         }
         created = subjects['new@example.com']
-        self.assertTrue(created.startswith('Koodi tilisi luomiseen: '))
+        self.assertTrue(created.startswith('创建账户的验证码：'))
         no_account = subjects['nobody@example.com']
         self.assertEqual(no_account, 'No Eightchord account for this address')
         sent = mails_to(self.directory, 'member@example.com')
@@ -313,7 +320,7 @@ class TestSigningIn(AccountApiTestCase):
         self.assertEqual(reply.status_code, 200)
         expected = {
             'email': 'reader@example.com',
-            'language': 'fi',
+            'language': 'zh',
             'plan': 'free',
             'created_at': '2026-10-07T12:00:00Z',
             'updated_at': '2026-10-07T12:00:00Z',
@@ -341,7 +348,7 @@ class TestSigningIn(AccountApiTestCase):
         ]
         # The code, then the welcome, in the account's language.
         self.assertEqual(len(subjects), 2)
-        self.assertEqual(subjects[1], 'Tervetuloa Eightchordiin')
+        self.assertEqual(subjects[1], '欢迎来到 Eightchord')
         # Signing in again, here or elsewhere, welcomes no one.
         self.client.delete('/api/account/session')
         self.assertEqual(self.sign_in(purpose='sign_in').status_code, 200)
@@ -349,7 +356,7 @@ class TestSigningIn(AccountApiTestCase):
         welcomes = [
             mail
             for mail in mails_to(self.directory, 'reader@example.com')
-            if mail['Subject'] == 'Tervetuloa Eightchordiin'
+            if mail['Subject'] == '欢迎来到 Eightchord'
         ]
         self.assertEqual(len(welcomes), 1)
 
@@ -358,7 +365,7 @@ class TestSigningIn(AccountApiTestCase):
 
         class NoWelcome:
             def send(self, message: EmailMessage) -> None:
-                if message['Subject'] == 'Tervetuloa Eightchordiin':
+                if message['Subject'] == '欢迎来到 Eightchord':
                     raise MailError('down')
                 folder.send(message)
 
@@ -435,8 +442,17 @@ class TestTheAccount(AccountApiTestCase):
             '/api/account', json={**self.this(), 'language': 'sv'}
         )
         self.assertEqual(unknown.status_code, 400)
+        # Finnish is kept in the app but no longer offered: no one chooses it.
+        hidden = self.client.patch(
+            '/api/account', json={**self.this(), 'language': 'fi'}
+        )
+        self.assertEqual(hidden.status_code, 400)
+        chinese = self.client.patch(
+            '/api/account', json={**self.this(), 'language': 'zh'}
+        )
+        self.assertEqual((chinese.status_code, chinese.json()['language']), (200, 'zh'))
         forged = self.client.patch(
-            '/api/account', json={**self.this(), 'language': 'fi'}, headers=ELSEWHERE
+            '/api/account', json={**self.this(), 'language': 'zh'}, headers=ELSEWHERE
         )
         self.assertEqual(forged.status_code, 403)
 
@@ -455,7 +471,7 @@ class TestTheAccount(AccountApiTestCase):
                 reply = self.client.request(verb, path, json=body)
                 self.assertEqual((reply.status_code, reply.json()), (409, changed))
         account = self.client.get('/api/account')
-        self.assertEqual((account.status_code, account.json()['language']), (200, 'fi'))
+        self.assertEqual((account.status_code, account.json()['language']), (200, 'zh'))
         malformed = self.client.request(
             'POST', '/api/account/export', json={'key': 'not a key'}
         )
@@ -512,7 +528,7 @@ class TestTheAccount(AccountApiTestCase):
             'created_at': '2026-10-07T12:00:00Z',
             'email': 'reader@example.com',
             'id': user.id,
-            'language': 'fi',
+            'language': 'zh',
             'plan': 'free',
             'updated_at': '2026-10-07T12:00:00Z',
         }
@@ -668,7 +684,7 @@ class TestAdmin(AccountApiTestCase):
         self.clock.advance(60)
         self.assertEqual(self.sign_in().status_code, 200)
         self.clock.advance(60)
-        self.assertEqual(self.add(language='fi').status_code, 201)
+        self.assertEqual(self.add(language='zh').status_code, 201)
         # Made in the same second: by address.
         self.assertEqual(self.add('bee@example.com').status_code, 201)
         self.assertEqual(self.add('zed@example.com').status_code, 201)
@@ -689,7 +705,7 @@ class TestAdmin(AccountApiTestCase):
             {
                 'key': self.key_of('friend@example.com'),
                 'email': 'friend@example.com',
-                'language': 'fi',
+                'language': 'zh',
                 'plan': 'free',
                 'created_at': '2026-10-07T12:02:00Z',
                 'admin': False,
@@ -698,22 +714,20 @@ class TestAdmin(AccountApiTestCase):
         self.assertEqual([entry['admin'] for entry in listed], [False, False, True])
 
     def test_an_added_account_is_welcomed_and_can_sign_in(self) -> None:
-        reply = self.add(' Friend@Example.com ', 'fi')
+        reply = self.add(' Friend@Example.com ', 'zh')
         self.assertEqual(reply.status_code, 201)
         self.assertEqual(reply.json()['welcomed'], True)
         self.assertEqual(reply.json()['account']['email'], 'friend@example.com')
         user = self.accounts.store.user_by_email('friend@example.com')
         assert user is not None
-        self.assertEqual((user.language, user.plan), ('fi', 'free'))
+        self.assertEqual((user.language, user.plan), ('zh', 'free'))
         mails = mails_to(self.directory, 'friend@example.com')
-        self.assertEqual(
-            [mail['Subject'] for mail in mails], ['Tervetuloa Eightchordiin']
-        )
+        self.assertEqual([mail['Subject'] for mail in mails], ['欢迎来到 Eightchord'])
         # Its person signs in as anyone does, and is welcomed no more.
         friend = self.new_client()
         signed = self.sign_in(friend, 'friend@example.com', purpose='sign_in')
         self.assertEqual(signed.status_code, 200)
-        self.assertEqual(signed.json()['language'], 'fi')
+        self.assertEqual(signed.json()['language'], 'zh')
         self.assertEqual(len(self.welcomes_to('friend@example.com')), 1)
 
     def test_what_cannot_be_added_is_refused(self) -> None:

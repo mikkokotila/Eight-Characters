@@ -30,9 +30,21 @@ async function readMail(email) {
   for (const name of names) {
     const text = await readFile(join(mailDirectory, name), 'utf8');
     const split = text.search(/\r?\n\r?\n/);
-    // Headers, each on one line.
+    // Headers, each on one line, as their reader sees them: a word outside ASCII (a Chinese
+    // subject's) is encoded (RFC 2047), and the space between two encoded words is not
+    // the text's.
     const headers = text.slice(0, split).replace(/\r?\n[ \t]+/g, ' ');
-    const header = (field) => new RegExp(`^${field}: (.*)$`, 'mi').exec(headers)?.[1].trim();
+    const decoded = (value) => value.replace(/(\?=)\s+(?==\?)/g, '$1')
+      .replace(/=\?([^?]+)\?([BbQq])\?([^?]*)\?=/g, (_, charset, kind, encoded) => {
+        assert.equal(charset.toLowerCase(), 'utf-8', `A header in ${charset}: ${value}`);
+        const bytes = kind.toUpperCase() === 'B' ? Buffer.from(encoded, 'base64')
+          : Buffer.from(encoded.replace(/_/g, ' ').replace(/=([0-9A-Fa-f]{2})/g, (__, hex) => String.fromCharCode(parseInt(hex, 16))), 'latin1');
+        return bytes.toString('utf8');
+      });
+    const header = (field) => {
+      const value = new RegExp(`^${field}: (.*)$`, 'mi').exec(headers)?.[1].trim();
+      return value === undefined ? undefined : decoded(value);
+    };
     if (header('To') !== email) continue;
     let body = text.slice(split).trim();
     if (header('Content-Transfer-Encoding')?.toLowerCase() === 'base64') {

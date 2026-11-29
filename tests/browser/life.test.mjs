@@ -366,7 +366,7 @@ for (const profile of profiles) {
       assert.equal(await focused(page), 'year stem');
     });
 
-    check('the head stays in sight while the grid scrolls by, and in Finnish the grid reads in Finnish', async (page) => {
+    check('the head stays in sight while the grid scrolls by, and in Chinese the grid reads in Chinese', async (page) => {
       await openSample(page);
       await showLuck(page);
       await page.locator('#life [data-life="9/branch"]').scrollIntoViewIfNeeded();
@@ -374,12 +374,13 @@ for (const profile of profiles) {
       assert.equal(head, 0);
       await page.goto('about:blank');
       await page.clock.setFixedTime(TODAY);
-      await openLink(page, sampleLink({ lang: 'fi', luck: '5/stem' }), { place: HELSINKI });
+      await openLink(page, sampleLink({ lang: 'zh', luck: '5/stem' }), { place: HELSINKI });
       const read = await grid(page);
-      assert.equal(read.title, 'Elämä');
-      assert.equal(read.meta, '10 vuosikymmentä iästä 8, 1983–2083. Kukin rivi on viisi vuotta: vuosikymmenen rungon vaihe, sitten sen haaran vaihe.');
-      assert.deepEqual(read.head.map((cell) => cell.split(' ')[0]), ['Tunti', 'Päivä', 'Kuukausi', 'Vuosi', 'Onni']);
-      assert.equal((await row(page, '5/stem')).label, 'Ji Chou, Rungon vaihe, 2023–2028, nyt');
+      assert.equal(read.title, '人生');
+      assert.equal(read.meta, '从 8 岁起共 10 步大运，1983–2083。每一行是五年：一步大运的天干阶段，然后是它的地支阶段。');
+      assert.deepEqual(read.head.map((cell) => cell.split(' ')[0]), ['时', '日', '月', '年', '大运']);
+      // Chinese names a phase by its characters: it writes no pinyin.
+      assert.equal((await row(page, '5/stem')).label, '己丑，天干阶段，2023 至 2028，现在');
       // Nothing runs past the page's edge.
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
     });

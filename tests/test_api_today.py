@@ -383,7 +383,35 @@ class TestToday(unittest.TestCase):
                 elif hour['call'] == 'avoid':
                     self.assertLess(weight, 0)
 
-    def test_readings_are_english_only(self) -> None:
+    def test_a_chinese_day_reads_the_chinese_canon(self) -> None:
+        # The same day in Chinese: the same relationships, pulls and readings' shape,
+        # in the Chinese canon's words; the roles and organs are named in Chinese.
+        chinese = self.client.post('/api/today', json={**BODY, 'lang': 'zh'}).json()
+        self.assertEqual(chinese['language'], 'zh')
+        self.assertEqual(set(chinese['readings']), set(self.english['readings']))
+        for layer, reading in chinese['readings'].items():
+            self.assertEqual(
+                set(reading['relationships']),
+                set(self.english['readings'][layer]['relationships']),
+            )
+        own = _relationships(chinese)
+        self.assertEqual(
+            [r['id'] for r in own], [r['id'] for r in _relationships(self.english)]
+        )
+        for relationship in own:
+            self.assertRegex(relationship['line'], r'^[^A-Za-z]+[。！？”）]$')
+        self.assertEqual(
+            chinese['layers']['day']['pull'], self.english['layers']['day']['pull']
+        )
+        names = [god['name'] for god in chinese['work']['ten_gods']]
+        self.assertTrue(names)
+        self.assertTrue(all(not re.search(r'[A-Za-z]', name) for name in names))
+        self.assertEqual(
+            [e['organs'] for e in chinese['health']['elements']],
+            ['肝', '心', '脾胃', '肺', '肾'],
+        )
+
+    def test_a_finnish_day_has_no_readings(self) -> None:
         self.assertEqual(
             set(self.english['readings']),
             {name for name, layer in self.english['layers'].items() if layer},

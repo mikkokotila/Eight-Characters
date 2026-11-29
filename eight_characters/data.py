@@ -5,7 +5,7 @@ from typing_extensions import TypedDict
 # ── Trigram line patterns (top-to-bottom: line3, line2, line1) ──
 # L = solid, B = broken
 
-Language = Literal['fi', 'en']
+Language = Literal['fi', 'en', 'zh']
 ElementName = Literal['wood', 'fire', 'earth', 'metal', 'water']
 PolarityName = Literal['Yang', 'Yin']
 
@@ -307,8 +307,6 @@ MONTHS_FI: list[str] = [
 ]
 
 
-# ── Pillar labels (Finnish) ──
-
 MONTHS_EN: list[str] = [
     'January',
     'February',
@@ -324,6 +322,27 @@ MONTHS_EN: list[str] = [
     'December',
 ]
 
+MONTHS_ZH: list[str] = [f'{month}月' for month in range(1, 13)]
+
+ANIMALS_ZH: dict[str, str] = {
+    '子': '鼠',
+    '丑': '牛',
+    '寅': '虎',
+    '卯': '兔',
+    '辰': '龙',
+    '巳': '蛇',
+    '午': '马',
+    '未': '羊',
+    '申': '猴',
+    '酉': '鸡',
+    '戌': '狗',
+    '亥': '猪',
+}
+POLARITIES_ZH: dict[PolarityName, str] = {'Yang': '阳', 'Yin': '阴'}
+
+
+# ── Pillar labels ──
+
 
 PILLAR_LABELS: dict[Language, dict[str, str]] = {
     'fi': {
@@ -337,6 +356,12 @@ PILLAR_LABELS: dict[Language, dict[str, str]] = {
         'day': 'Inner light',
         'month': 'Inner season',
         'year': 'Life field',
+    },
+    'zh': {
+        'hour': '行动之门',
+        'day': '内在之光',
+        'month': '内在季节',
+        'year': '生命场域',
     },
 }
 
@@ -356,13 +381,27 @@ ELEMENT_NAMES: dict[Language, dict[str, str]] = {
         'metal': 'Metal',
         'water': 'Water',
     },
+    'zh': {
+        'wood': '木',
+        'fire': '火',
+        'earth': '土',
+        'metal': '金',
+        'water': '水',
+    },
 }
 
 
 def _resolve_lang(lang: str) -> Language:
-    if lang == 'en':
-        return 'en'
+    if lang in ('en', 'zh'):
+        return 'en' if lang == 'en' else 'zh'
     return 'fi'
+
+
+def _polarity_label(polarity: PolarityName, element: str, lang: Language) -> str:
+    # Chinese writes the polarity and the element as one word: 阳木.
+    if lang == 'zh':
+        return f'{POLARITIES_ZH[polarity]}{element}'
+    return f'{polarity} {element}'
 
 
 def _header_text(
@@ -374,6 +413,8 @@ def _header_text(
 ) -> str:
     if lang == 'en':
         return f'{month_value} {day}, {year} · {time_value}'
+    if lang == 'zh':
+        return f'{year}年{month_value}{day}日 · {time_value}'
     return f'{day}. {month_value.lower()}ta {year} · {time_value}'
 
 
@@ -387,7 +428,7 @@ def build_stem_data(char: str, lang: Language = 'fi') -> StemRender:
         'pinyin': stem['pinyin'],
         'element': stem['element'],
         'polarity': stem['polarity'],
-        'label': f'{stem["polarity"]} {element_label}',
+        'label': _polarity_label(stem['polarity'], element_label, active_lang),
         'lines': TRIGRAM_LINES[stem['trigram']],
     }
 
@@ -397,7 +438,11 @@ def build_branch_data(char: str, lang: Language = 'fi') -> BranchRender:
     active_lang = _resolve_lang(lang)
     branch = BRANCHES[char]
     element_label = ELEMENT_NAMES[active_lang][branch['element']]
-    animal_name = branch['animal_fi'] if active_lang == 'fi' else branch['animal']
+    animal_name = {
+        'fi': branch['animal_fi'],
+        'en': branch['animal'],
+        'zh': ANIMALS_ZH[char],
+    }[active_lang]
     return {
         'char': char,
         'pinyin': branch['pinyin'],
@@ -405,7 +450,9 @@ def build_branch_data(char: str, lang: Language = 'fi') -> BranchRender:
         'polarity': branch['polarity'],
         'animal_name': animal_name,
         'animal_fi': animal_name,
-        'element_label': f'{branch["polarity"]} {element_label}',
+        'element_label': _polarity_label(
+            branch['polarity'], element_label, active_lang
+        ),
         'lines': HEXAGRAM_LINES[branch['hexagram']],
     }
 
@@ -431,7 +478,9 @@ def build_chart(
     year = int(parts[0])
     month = int(parts[1])
     day = int(parts[2])
-    month_name = MONTHS_FI[month - 1] if active_lang == 'fi' else MONTHS_EN[month - 1]
+    month_name = {'fi': MONTHS_FI, 'en': MONTHS_EN, 'zh': MONTHS_ZH}[active_lang][
+        month - 1
+    ]
 
     return {
         'header': _header_text(active_lang, day, month_name, year, time_str),

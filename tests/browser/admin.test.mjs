@@ -89,19 +89,19 @@ for (const profile of profiles) {
       await page.locator('#admin-email').fill(email.toUpperCase());
       await page.locator('#admin-add-send').click();
       assert.equal(await text(page, '#admin-language-status'), 'Choose the account’s language.');
-      await page.locator('#admin-language input[value="fi"]').check();
+      await page.locator('#admin-language input[value="zh"]').check();
       assert.equal(await text(page, '#admin-language-status'), '');
       await page.locator('#admin-add-send').click();
       await page.locator('#admin-status:not(.hidden)').waitFor();
       await idle(page);
       assert.equal(await text(page, '#admin-status'), `${email} is added, and its welcome email is on its way.`);
       assert.equal((await emailsListed(page))[0], email);
-      assert.match(await row(page, email).locator('.saved-birth').innerText(), /^Suomi · Free · Joined /);
+      assert.match(await row(page, email).locator('.saved-birth').innerText(), /^中文 · Free · Joined /);
       // The form is ready for the next.
       assert.equal(await page.locator('#admin-email').inputValue(), '');
       assert.equal(await page.locator('#admin-language input:checked').count(), 0);
       const mail = await readMail(email);
-      assert.equal(mail.subject, 'Tervetuloa Eightchordiin');
+      assert.equal(mail.subject, '欢迎来到 Eightchord');
       assert.equal(mail.code, null);
       // An address with an account is said, not added again.
       await page.locator('#admin-email').fill(email);

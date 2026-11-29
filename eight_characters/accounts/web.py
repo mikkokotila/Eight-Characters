@@ -69,6 +69,7 @@ from eight_characters.accounts.records import (
     Birth,
     ChosenSchools,
     Language,
+    OfferedLanguage,
     Place,
     RecordError,
     Schools,
@@ -559,10 +560,10 @@ class CodeRequest(BaseModel):
 
     email: str
     purpose: Purpose
-    # The account's language; required when creating one.
-    language: Literal['fi', 'en'] | None = None
+    # The account's language, one of those offered; required when creating one.
+    language: OfferedLanguage | None = None
     # The page's language, for an email to an address that has no account.
-    page_language: Literal['fi', 'en']
+    page_language: OfferedLanguage
     turnstile: str
 
 
@@ -576,7 +577,7 @@ class SessionRequest(BaseModel):
 class LanguageRequest(BaseModel):
     model_config = ConfigDict(extra='forbid')
 
-    language: Literal['fi', 'en']
+    language: OfferedLanguage
     # The account the page names, by its key (see AccountRequest).
     key: str
 
@@ -1228,7 +1229,7 @@ class NewAccountRequest(BaseModel):
     key: str
     email: str
     # The account's language, for the app and its emails: chosen, never preset.
-    language: Literal['fi', 'en']
+    language: OfferedLanguage
 
 
 class ListedAccountRequest(BaseModel):

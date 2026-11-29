@@ -116,9 +116,9 @@ const AUDIT = () => {
   window.__ecAudit = { textElements, describe, firstFamily, contrastFailures, chevronFailures, dotFailures, parse, backdrop, inkOn };
 };
 
-// The canon's readings in English (reading.test.mjs), every line open: the Day Master's
-// page, a pillar's and a relationship's. `inspect` runs in each.
-async function visitReadings(page, inspect) {
+// The canon's readings (reading.test.mjs), every line open: the Day Master's page, a
+// pillar's and a relationship's. `inspect` runs in each.
+async function visitReadings(page, lang, inspect) {
   const pages = {
     "Day Master's page": () => page.locator('.canon-day-master-line').click(),
     "hour's page": () => page.locator('.pillar-identity[data-pillar="hour"]').click(),
@@ -133,7 +133,7 @@ async function visitReadings(page, inspect) {
       .filter((button) => button.checkVisibility() && button.getAttribute('aria-expanded') === 'false')
       .forEach((button) => button.click()));
     await settled(page);
-    await inspect(`en ${name}, readings open`);
+    await inspect(`${lang} ${name}, readings open`);
     await page.keyboard.press('Escape');
   }
 }
@@ -162,7 +162,7 @@ async function visitLuck(page, lang, inspect) {
 
 // Every chart state and detail page, in both languages; `inspect` runs in each.
 async function visitStates(page, inspect) {
-  for (const lang of ['en', 'fi']) {
+  for (const lang of ['en', 'zh']) {
     await openChart(page, { lang });
     await press(page, '#back-btn');
     await page.locator('#location').fill('Chengdu');
@@ -215,7 +215,7 @@ async function visitStates(page, inspect) {
       await inspect(`${lang} ${pillar} changes`);
       await page.keyboard.press('Escape');
     }
-    if (lang === 'en') await visitReadings(page, inspect);
+    await visitReadings(page, lang, inspect);
     await openChart(page, { lang, place: HELSINKI, date: '1988-06-15', time: '00:50' });
     await inspect(`${lang} Zi-hour chart`);
     await openChart(page, { lang, place: TROMSO, date: '1988-06-15', time: '12:00' });
@@ -229,14 +229,28 @@ async function installAudit(page) {
 }
 
 // Glyphs drawn from a font the page did not load, per visible text element (DevTools protocol).
-// The stems and branches come from the page's own CJK font. Other CJK characters are exempt:
-// the page fonts have none.
+// The stems and branches come from the page's own CJK font. Other CJK characters are exempt,
+// the Han characters and Chinese punctuation (its symbols and full-width forms): the page
+// fonts have none, and Chinese text takes the system's Simplified Chinese faces. They are
+// counted in the text DevTools counts the glyphs of: the element's own and its generated
+// content's (a button's room for its busy label), and its laid-out children's.
 async function systemGlyphFailures(page, cdp, state) {
   const texts = await page.evaluate((chartCharacters) => window.__ecAudit.textElements().map((element, index) => {
     element.setAttribute('data-glyph-audit', String(index));
-    const own = [...element.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE)
-      .map((node) => node.textContent).join('');
-    const exempt = [...own].filter((char) => /\p{Script=Han}/u.test(char) && !chartCharacters.includes(char)).length;
+    const generated = (node) => ['::before', '::after'].map((pseudo) => {
+      const content = getComputedStyle(node, pseudo).content;
+      const attribute = /^attr\(([\w-]+)\)$/.exec(content);
+      if (attribute) return node.getAttribute(attribute[1]) ?? '';
+      return /^".*"$/.test(content) ? JSON.parse(content) : '';
+    });
+    const counted = (node, depth) => [...generated(node), ...[...node.childNodes].flatMap((child) => {
+      if (child.nodeType === Node.TEXT_NODE) return [child.textContent];
+      return child.nodeType === Node.ELEMENT_NODE && depth > 1 && child.getClientRects().length > 0
+        ? counted(child, depth - 1) : [];
+    })];
+    const own = counted(element, 2).join('');
+    const exempt = [...own].filter((char) => /[\p{Script=Han}\u3000-\u303f\uff00-\uffef]/u.test(char)
+      && !chartCharacters.includes(char)).length;
     return { label: window.__ecAudit.describe(element), exempt };
   }), STEMS_AND_BRANCHES);
   const { root } = await cdp.send('DOM.getDocument', { depth: -1 });
@@ -286,7 +300,7 @@ for (const profile of profiles) {
     // luck pillars: as the glyph and contrast audits walk them, more than one page's checks.
     it('every visible text is set in the page fonts, in both languages', { timeout: 120000 }, () => withPage(profile, async (page) => {
       await installAudit(page);
-      for (const lang of ['en', 'fi']) {
+      for (const lang of ['en', 'zh']) {
         await openChart(page, { lang });
         await press(page, '#back-btn');
         await page.locator('#location').fill('Chengdu');
@@ -299,12 +313,10 @@ for (const profile of profiles) {
         assert.deepEqual(await fontFamilyFailures(page, BRAND_FAMILIES), [], `${lang} chart with roles`);
         await page.locator('.pillar-identity[data-pillar="year"]').click();
         assert.deepEqual(await fontFamilyFailures(page, BRAND_FAMILIES), [], `${lang} chart with a pillar's changes`);
-        if (lang === 'en') {
-          await page.keyboard.press('Escape');
-          await visitReadings(page, async (state) => {
-            assert.deepEqual(await fontFamilyFailures(page, BRAND_FAMILIES), [], state);
-          });
-        }
+        await page.keyboard.press('Escape');
+        await visitReadings(page, lang, async (state) => {
+          assert.deepEqual(await fontFamilyFailures(page, BRAND_FAMILIES), [], state);
+        });
         await openChart(page, { lang, place: HELSINKI, date: '1988-06-15', time: '00:50' });
         assert.deepEqual(await fontFamilyFailures(page, BRAND_FAMILIES), [], `${lang} Zi-hour chart`);
         await openChart(page, { lang, place: TROMSO, date: '1988-06-15', time: '12:00' });
@@ -324,7 +336,7 @@ for (const profile of profiles) {
       await cdp.send('DOM.enable');
       await cdp.send('CSS.enable');
       const failures = [];
-      for (const lang of ['en', 'fi']) {
+      for (const lang of ['en', 'zh']) {
         await openChart(page, { lang });
         await press(page, '#back-btn');
         await page.locator('#location').fill('Chengdu');
@@ -358,11 +370,9 @@ for (const profile of profiles) {
           failures.push(...await systemGlyphFailures(page, cdp, `${lang} ${pillar} changes`));
           await page.keyboard.press('Escape');
         }
-        if (lang === 'en') {
-          await visitReadings(page, async (state) => {
-            failures.push(...await systemGlyphFailures(page, cdp, state));
-          });
-        }
+        await visitReadings(page, lang, async (state) => {
+          failures.push(...await systemGlyphFailures(page, cdp, state));
+        });
         await openChart(page, { lang, place: HELSINKI, date: '1988-06-15', time: '00:50' });
         failures.push(...await systemGlyphFailures(page, cdp, `${lang} Zi-hour chart`));
         await openChart(page, { lang, place: TROMSO, date: '1988-06-15', time: '12:00' });
@@ -450,7 +460,7 @@ for (const profile of profiles) {
           await page.locator(selector).waitFor({ state: 'visible' });
           await page.waitForFunction((selector) => !document.querySelector(selector).hasAttribute('aria-busy'), selector);
         };
-        for (const lang of ['en', 'fi']) {
+        for (const lang of ['en', 'zh']) {
           const chart = new URLSearchParams({
             date: '1975-08-14', time: '07:45', place: HELSINKI.display, city: HELSINKI.city,
             latitude: String(HELSINKI.latitude), longitude: String(HELSINKI.longitude), timezone: HELSINKI.timezone,
@@ -489,7 +499,7 @@ for (const profile of profiles) {
           ];
           failures.push(...found.map((failure) => `${state}: ${failure}`));
         };
-        for (const lang of ['en', 'fi']) {
+        for (const lang of ['en', 'zh']) {
           await page.goto(process.env.EC_BASE_URL);
           await page.locator(`[data-lang="${lang}"]`).click();
           await page.locator('#account-btn').click();
@@ -501,7 +511,7 @@ for (const profile of profiles) {
           await page.keyboard.press('Escape');
         }
         await page.context().clearCookies();
-        for (const lang of ['en', 'fi']) {
+        for (const lang of ['en', 'zh']) {
           await page.goto(process.env.EC_BASE_URL);
           await page.locator(`[data-lang="${lang}"]`).click();
           await page.locator('#account-btn').click();
@@ -538,7 +548,7 @@ for (const profile of profiles) {
       page.on('request', (request) => {
         if (request.url().endsWith('/api/four_pillars')) sent.push(request.postDataJSON().date);
       });
-      const messages = { en: 'Charts can be calculated for 1949–2100.', fi: 'Karttoja voi laskea vuosille 1949–2100.' };
+      const messages = { en: 'Charts can be calculated for 1949–2100.', zh: '可排盘的年份为 1949–2100。' };
       for (const [lang, message] of Object.entries(messages)) {
         await openChart(page, { lang });
         await press(page, '#back-btn');
@@ -591,7 +601,7 @@ for (const profile of profiles) {
     });
 
     check('creating a chart shows progress and takes no second submit', async (page) => {
-      await openChart(page, { lang: 'fi' });
+      await openChart(page, { lang: 'zh' });
       await press(page, '#back-btn');
       let release;
       const held = new Promise((resolve) => { release = resolve; });
@@ -602,7 +612,7 @@ for (const profile of profiles) {
       await button.click();
       await page.waitForFunction(() => document.getElementById('create-chart-btn').classList.contains('is-pending'));
       assert.equal(await button.isDisabled(), true);
-      assert.equal(await button.textContent(), 'Luodaan karttaa…');
+      assert.equal(await button.textContent(), '正在排盘…');
       assert.equal(await page.locator('#chart-form').getAttribute('aria-busy'), 'true');
       await page.locator('#time').press('Enter');
       await page.evaluate(() => document.getElementById('chart-form').requestSubmit());
@@ -611,7 +621,7 @@ for (const profile of profiles) {
       assert.equal(requests, 1);
       await press(page, '#back-btn');
       assert.equal(await button.isEnabled(), true);
-      assert.equal(await button.textContent(), 'Luo kartta');
+      assert.equal(await button.textContent(), '排盘');
       assert.equal(await page.locator('#chart-form').getAttribute('aria-busy'), null);
     });
 
@@ -685,7 +695,7 @@ for (const profile of profiles) {
     check('the display switch names each view in the page language', async (page) => {
       const labels = {
         en: ['Show', 'Characters', 'Ten Gods', 'Hidden stems'],
-        fi: ['Näytä', 'Merkit', 'Kymmenen jumalaa', 'Piilorungot'],
+        zh: ['显示', '汉字', '十神', '藏干'],
       };
       for (const [lang, [group, ...choices]] of Object.entries(labels)) {
         await openChart(page, { lang });
@@ -702,7 +712,7 @@ for (const profile of profiles) {
     check('neither the landing page nor the chart offers another view: the explorer opens at its address only', async (page) => {
       await page.goto(process.env.EC_BASE_URL);
       assert.equal(await page.locator('#input-view button[data-view], #input-view [data-mode]').count(), 0);
-      for (const lang of ['fi', 'en']) {
+      for (const lang of ['zh', 'en']) {
         await openChart(page, { lang });
         assert.equal(await page.locator('#view-switch, [data-view], a[href*="/explorer"]').count(), 0, lang);
       }
@@ -712,8 +722,8 @@ for (const profile of profiles) {
       await page.goto(process.env.EC_BASE_URL);
       await page.locator('[data-lang="en"]').click();
       assert.equal(await page.title(), 'Eightchord — Four pillars');
-      await page.locator('[data-lang="fi"]').click();
-      assert.equal(await page.title(), 'Eightchord — Neljä pilaria');
+      await page.locator('[data-lang="zh"]').click();
+      assert.equal(await page.title(), 'Eightchord — 四柱');
       await openChart(page, { lang: 'en' });
       assert.equal(await page.title(), 'February 4, 1988 · 16:30 · Chengdu — Eightchord');
       await press(page, '#back-btn');

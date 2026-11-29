@@ -116,10 +116,11 @@ taxonomy translated at the source, for the modern Chinese reader: the same
 headings and paragraphs, sentence for sentence, in Simplified Chinese, with the
 classical names of the system's parts (比肩, 七杀, 长生) where the English coins
 its own. `canon/zh/Glossary.md` holds the terms. The app reads both and checks
-both when it starts, though its pages show the English readings only until
-Chinese is one of its languages. A Finnish chart asks the API for no reading, and
-every page is as it was before readings. The language switch asks for the chart
-again, with or without its reading.
+both when it starts. A chart in English reads the English canon, a chart in
+Chinese the Chinese, and the language switch asks for the chart again in the other.
+In Chinese the readings split their sentences at 。！？, set a label's colon as ：,
+and name a character without pinyin (壬坐子). Finnish is kept in the app but no
+longer offered: a link or a saved choice made in it opens in English.
 
 The canon's two books are in Chinese as well: `canon/zh/Background.md` and
 `canon/zh/Companionship.md`, each translated block for block from its English

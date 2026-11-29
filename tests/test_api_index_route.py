@@ -489,3 +489,47 @@ class TestApiIndexRoute(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+def _dictionaries() -> dict[str, dict[str, str]]:
+    """The page's dictionaries (static/localization.js), each key's words as written."""
+    source = (BASE_DIR / 'static' / 'localization.js').read_text(encoding='utf-8')
+    body = source[source.index('const dictionaries = {') : source.index('\n  };\n')]
+    found: dict[str, dict[str, str]] = {}
+    for language, block in re.findall(r'\n    (\w+): \{\n(.*?)\n    \},', body, re.S):
+        found[language] = dict(
+            re.findall(
+                r"^\s{6}(\w+): (\"(?:[^\"\\]|\\.)*\"|'(?:[^'\\]|\\.)*'),?$", block, re.M
+            )
+        )
+    return found
+
+
+class TestDictionaries(unittest.TestCase):
+    def test_every_language_has_every_word_with_its_placeholders(self) -> None:
+        # Finnish is kept complete although no longer offered, so it can be again.
+        dictionaries = _dictionaries()
+        self.assertEqual(list(dictionaries), ['fi', 'en', 'zh'])
+        english = dictionaries['en']
+        self.assertGreater(len(english), 800)
+        for language in ('fi', 'zh'):
+            words = dictionaries[language]
+            self.assertEqual(set(words), set(english), language)
+            for key, text in english.items():
+                with self.subTest(language=language, key=key):
+                    self.assertEqual(
+                        sorted(re.findall(r'\{(\w+)\}', words[key])),
+                        sorted(re.findall(r'\{(\w+)\}', text)),
+                    )
+
+    def test_the_chinese_writes_no_pinyin_and_no_finnish(self) -> None:
+        # Chinese words name things in Chinese: Latin letters only in the app's name,
+        # the keys' names, units the page shows as they are, and the switches' labels.
+        allowed = re.compile(
+            r'Eightchord|eightchord-account\.json|EN|FI|UTC|IP|Enter|R|T|'
+            r'challenges\.cloudflare\.com|\{\w+\}'
+        )
+        for key, text in _dictionaries()['zh'].items():
+            with self.subTest(key=key):
+                self.assertIsNone(re.search(r'[A-Za-z]', allowed.sub('', text)), text)
+                self.assertNotRegex(text, '[äöÄÖ]')

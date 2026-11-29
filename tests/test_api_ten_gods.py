@@ -125,14 +125,15 @@ class TestTenGodsMapping(unittest.TestCase):
 
 
 class TestTenGodsTranslations(unittest.TestCase):
-    def test_every_ten_god_has_finnish_and_english_labels(self) -> None:
+    def test_every_ten_god_has_finnish_english_and_chinese_labels(self) -> None:
         localization_path = (
             Path(eight_characters.__file__).parent / 'static' / 'localization.js'
         )
         source = localization_path.read_text(encoding='utf-8')
-        fi_block, en_block = source.split('\n    en: {\n', 1)
+        fi_block, rest = source.split('\n    en: {\n', 1)
+        en_block, zh_block = rest.split('\n    zh: {\n', 1)
         for name in (*TEN_GOD_NAMES, DAY_MASTER):
-            for lang, block in (('fi', fi_block), ('en', en_block)):
+            for lang, block in (('fi', fi_block), ('en', en_block), ('zh', zh_block)):
                 with self.subTest(lang=lang, ten_god=name):
                     self.assertRegex(block, rf"\n\s+ten_god_{name}: '[^']+',\n")
 

@@ -14,18 +14,18 @@ for (const profile of profiles) {
     const check = (name, run) => it(name, { timeout: 120000 }, () => withPage(profile, run, { toolbar: 'icons' }));
 
     check('icon actions retain their names, language, state and original command labels', async (page) => {
-      for (const lang of ['en', 'fi']) {
+      for (const lang of ['en', 'zh']) {
         await openChart(page, { lang });
         const labels = lang === 'en'
           ? ['Characters', 'Ten Gods', 'Hidden stems', 'Copy link', 'Copy as text', 'Edit', 'New chart', 'Compare']
-          : ['Merkit', 'Kymmenen jumalaa', 'Piilorungot', 'Kopioi linkki', 'Kopioi tekstinä', 'Muokkaa', 'Uusi kartta', 'Vertaa'];
+          : ['汉字', '十神', '藏干', '复制链接', '复制为文本', '修改', '新命盘', '对照'];
         for (const label of labels) {
           const button = page.locator('#chart-view').getByRole('button', { name: label, exact: true });
           assert.equal(await button.locator(':scope > svg[aria-hidden="true"]').count(), 1, label);
           assert.equal(await button.textContent(), label, 'command palette text is preserved');
           assert.equal(await button.locator('.control-label.sr-only').count(), 1);
         }
-        assert.deepEqual(await page.locator('#chart-language button').allTextContents(), ['FI', 'EN']);
+        assert.deepEqual(await page.locator('#chart-language button').allTextContents(), ['EN', '中文']);
         await page.locator('[data-display="ten-gods"]').click(); await settled(page);
         assert.equal(await page.locator('[data-display="ten-gods"]').getAttribute('aria-pressed'), 'true');
         assert.equal(await page.locator('#pillars .card.is-flipped').count(), 8);
@@ -101,9 +101,9 @@ for (const profile of profiles) {
       assert.equal(await copy.evaluate(node => node === document.activeElement), true);
       await page.keyboard.press('Escape'); await tipClosed(page);
       assert.equal(await copy.getAttribute('aria-describedby'), null);
-      await page.locator('[data-chart-lang="fi"]').click(); await settled(page);
+      await page.locator('[data-chart-lang="zh"]').click(); await settled(page);
       await page.keyboard.press('Tab'); await page.locator('#copy-text-btn').focus(); await tipOpen(page);
-      assert.equal(await page.locator(tipSelector).textContent(), 'Kopioi teksti · Kopioi kartan tekstinä.');
+      assert.equal(await page.locator(tipSelector).textContent(), '复制文字 · 把命盘复制为纯文本。');
       await page.locator('[data-context="roots"]').click();
       await page.keyboard.press('Tab'); await page.locator('[data-context="roots"]').focus(); await tipOpen(page);
       await page.keyboard.press('Escape'); await tipClosed(page);
@@ -113,7 +113,7 @@ for (const profile of profiles) {
 
     check('a still mouse that layout passes over a control leaves the focused control its description', async (page) => {
       await openChart(page);
-      const language = page.locator('[data-chart-lang="fi"]');
+      const language = page.locator('[data-chart-lang="zh"]');
       const box = await language.boundingBox();
       const at = { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) };
       await page.mouse.move(at.x, at.y);

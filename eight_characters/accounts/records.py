@@ -32,12 +32,17 @@ from eight_characters.school_presets import (
 )
 from eight_characters.time_convert import Gender, load_timezone
 
-Language = Literal['fi', 'en']
+Language = Literal['fi', 'en', 'zh']
 Plan = Literal['free', 'basic', 'pro', 'max']
 RecordKind = Literal['user', 'billing']
 ZiConvention = Literal['split_midnight', 'whole_zi_23']
 
-LANGUAGES: Final[tuple[Language, ...]] = ('fi', 'en')
+# Every language an account can be in. Finnish is kept but no longer offered: no one
+# chooses it, and the accounts that had it were moved to English (store.py,
+# migration 6). Offering it again is OFFERED_LANGUAGES alone.
+LANGUAGES: Final[tuple[Language, ...]] = ('fi', 'en', 'zh')
+OfferedLanguage = Literal['en', 'zh']
+OFFERED_LANGUAGES: Final[tuple[OfferedLanguage, ...]] = ('en', 'zh')
 PLANS: Final[tuple[Plan, ...]] = ('free', 'basic', 'pro', 'max')
 GENDERS: Final[tuple[Gender, ...]] = ('male', 'female')
 # The engine's Zi-hour conventions (conventions.ALLOWED_ZI_CONVENTIONS).

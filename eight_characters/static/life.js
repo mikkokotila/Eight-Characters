@@ -42,12 +42,12 @@
     // A relationship as every page names it: its kind, then each member by its character,
     // pinyin and place.
     const nameOf = (relationship) => `${t('relationship_' + relationship.kind)} · ${ordered(relationship)
-      .map((m) => `${m.char} ${m.pinyin} · ${t('pillar_' + m.pillar)}`).join(' – ')}`;
+      .map((m) => `${window.EC_I18N.named(m.char, m.pinyin)} · ${t('pillar_' + m.pillar)}`).join(' – ')}`;
 
     // ── The head: the chart, compact, each pillar's stem beside its branch ──
     const mini = (part, char, pinyin, element) => `<span class="life-mini ${esc(element)}" data-part="${part}">
         <span class="life-mini-char glyph" lang="zh-Hant">${esc(char)}</span>
-        <span class="life-mini-name card-pinyin">${esc(pinyin)}</span>
+        ${window.EC_I18N.pinyin(pinyin) ? `<span class="life-mini-name card-pinyin">${esc(pinyin)}</span>` : ''}
       </span>`;
     const drawHead = () => {
       head.innerHTML = `${NATAL.map((pillar, index) => {
@@ -125,7 +125,7 @@
           cells[m.pillar].runs.push({ attrs, to, lane: r.component });
           // The first natal member's mark names the characters, in the chart's order.
           cells[m.pillar].marks += `<span class="life-mark" ${attrs} style="--at: ${at}" title="${esc(label)}">
-              <span class="relationship-mark"></span>${index === 0 ? `<b><span lang="zh-Hant">${esc(ordered(r).map((x) => x.char).join(''))}</span> ${esc(ordered(r).map((x) => x.pinyin).join('-'))}</b>` : ''}</span>`;
+              <span class="relationship-mark"></span>${index === 0 ? `<b><span lang="zh-Hant">${esc(ordered(r).map((x) => x.char).join(''))}</span>${window.EC_I18N.isChinese() ? '' : ` ${esc(ordered(r).map((x) => x.pinyin).join('-'))}`}</b>` : ''}</span>`;
         });
         if (natal.length > 1) {
           const first = NATAL.indexOf(natal[0].pillar);
@@ -153,13 +153,13 @@
           <span class="life-phase-name">${esc(life.names(card.char))}<span class="life-now">${esc(t('luck_today'))}</span>${brings.new_to_chart ? `<span class="life-new">${esc(t('life_new'))}</span>` : ''}</span>
           <span class="life-phase-role"><span class="life-role-name">${esc(t('ten_god_' + brings.ten_god))}</span></span>
           <span class="life-phase-years">${life.year(span.start)}<span class="life-phase-to">–${life.year(span.end)}</span><span class="life-phase-age"> · ${esc(t('life_age', { age }))}</span></span>
-          <span class="life-phase-more">${esc(phase === 'stem' ? `${brings.polarity} ${t('element_' + brings.element)}` : branchMore(decade))}</span>
+          <span class="life-phase-more">${esc(phase === 'stem' ? window.EC_I18N.polarityElement(brings.polarity, t('element_' + brings.element)) : branchMore(decade))}</span>
         </button>`;
     };
     // What the life path lists for a branch: the Day Master's stage on it, and its roots.
     const branchMore = (decade) => [
       t('life_stage', { stage: t('luck_stage_' + decade.stage) }),
-      decade.roots.length ? t('life_roots', { roots: decade.roots.map((r) => `${r.char} ${r.pinyin}`).join(', ') }) : t('life_roots_none'),
+      decade.roots.length ? t('life_roots', { roots: decade.roots.map((r) => window.EC_I18N.named(r.char, r.pinyin)).join(t('list_separator')) }) : t('life_roots_none'),
     ].join(' · ');
     const beforeMarkup = () => `<div class="life-row is-before" data-life-row="before" style="--row: 1; --need: 1">
         <div class="life-block" aria-hidden="true"><span class="life-half" data-life-half="before"></span></div>
@@ -169,7 +169,7 @@
             <span class="life-phase-name">${esc(t('luck_before'))}<span class="life-now">${esc(t('luck_today'))}</span></span>
             <span class="life-phase-role">${esc(t('life_before_none'))}</span>
             <span class="life-phase-years">${life.year(life.before.start)}${life.year(life.before.end) === life.year(life.before.start) ? ''
-              : `<span class="life-phase-to">–${life.year(life.before.end)}</span>`}<span class="life-phase-age"> · ${esc(t('life_age', { age: `0–${life.onset}` }))}</span></span>
+              : `<span class="life-phase-to">–${life.year(life.before.end)}</span>`}<span class="life-phase-age"> · ${esc(t('life_age_before', { age: life.onset }))}</span></span>
             <span class="life-phase-more">${esc(t('life_before_natal'))}</span>
           </button>
         </div>
@@ -302,7 +302,7 @@
 
     // `data` is the luck pillars as luck.js reads them, with the natal pillars and luck.js's
     // ways of naming: { decades, before, startAge, onset, natal, year, names }, `onset`
-    // the age the period before them ends at, as luck.js writes it. Null: no grid.
+    // the age the period before them ends at, as luck.js writes it in a sentence. Null: no grid.
     // Drawn, it shows when sync says the luck pillar does.
     const render = (data) => {
       life = data;

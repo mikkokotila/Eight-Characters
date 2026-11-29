@@ -1,7 +1,7 @@
 // Run with Node's built-in test runner and an explicitly selected Playwright install.
 // Readings: the canon's taxonomy in the pages the chart already has. In English each page
 // reads the canon's words for this chart, one line each, and the rest opens in place; the
-// cards stay as they are. A Finnish chart asks for no reading and shows none.
+// cards stay as they are. A chart in English or Chinese reads the canon in its language.
 import {
   assert, describe, it, engineName, profiles, openChart, openRelationships, settled, geometry, natalColors,
   screenshot, withPage, HELSINKI,
@@ -148,52 +148,61 @@ for (const profile of profiles) {
   describe(`${engineName} / ${profile.name} / readings`, { concurrency: false }, () => {
     const check = (name, run) => it(name, { timeout: 60000 }, () => withPage(profile, run));
 
-    check('an English chart asks for the canon\'s reading; a Finnish chart asks for none and shows none', async (page) => {
+    check('an English chart reads the English canon, a Chinese chart the Chinese, and a Finnish link opens in English', async (page) => {
       const asked = [];
       page.on('request', (request) => {
-        if (request.url().endsWith('/api/four_pillars')) asked.push(request.postDataJSON().include_reading);
+        if (request.url().endsWith('/api/four_pillars')) {
+          const body = request.postDataJSON();
+          asked.push([body.lang, body.include_reading]);
+        }
       });
       const english = await openChart(page, EXAMPLE);
       assert.equal(english.reading.policy, 'canon_taxonomy_v1');
+      assert.equal(english.reading.language, 'en');
       assert.equal(await page.locator('#day-master-heading .canon-day-master-line').count(), 1);
       await page.locator('.canon-day-master-line').click();
       assert.equal(await page.locator('#context-detail .canon-line').count(), DAY_MASTER_PARTS.length);
 
-      const finnish = await openChart(page, { ...EXAMPLE, lang: 'fi' });
-      assert.equal(finnish.reading, undefined);
-      assert.deepEqual(asked, [true, false]);
-      const empty = async (state) => {
-        assert.equal(await page.locator('.canon-line, .canon-lines, .canon-chip-line, .canon-day-master-line').count(), 0, state);
-      };
-      await empty('fi chart');
-      assert.equal(await page.locator('#relationship-about').innerHTML(), '');
-      // Without readings the line is a heading's words, never a button.
-      assert.equal(await page.locator('#day-master-heading button').count(), 0);
-      assert.equal(await page.locator('#day-master-heading').textContent(), 'Päivän mestari · 壬 Ren — Yang Vesi');
+      const chinese = await openChart(page, { ...EXAMPLE, lang: 'zh' });
+      assert.equal(chinese.reading.policy, 'canon_taxonomy_v1');
+      assert.equal(chinese.reading.language, 'zh');
+      assert.deepEqual(asked, [['en', true], ['zh', true]]);
+      // The Day Master by its character and element, with no pinyin.
+      assert.equal(await page.locator('#day-master-heading .canon-day-master-words').textContent(), '日主 · 壬 — 阳水');
+      await page.locator('.canon-day-master-line').click();
+      assert.equal(await page.locator('#context-detail .canon-line').count(), DAY_MASTER_PARTS.length);
       await page.locator('.pillar-identity[data-pillar="hour"]').click();
-      await empty('fi hour pillar');
+      const pillarPage = page.locator('#pillar-detail');
+      assert.equal(await pillarPage.locator('[data-canon-part="lens"] .canon-line-key').textContent(), '你的水在时柱');
+      const keys = await pillarPage.locator('.canon-line-key').allTextContents();
+      assert.ok(keys.length > 0 && keys.every((key) => !/[A-Za-z]/.test(key)), keys.join(' | '));
+      const heads = await pillarPage.locator('.canon-line-head').allTextContents();
+      assert.ok(heads.length > 0 && heads.every((head) => /[。！？”）]$/.test(head)), heads.join(' | '));
       await openRelationships(page);
-      await empty('fi relationships');
-      // Each relationship's page, in Finnish, holds no reading either.
-      for (const chip of await page.locator('.relationship-chip').all()) {
-        await chip.click();
-        await empty(`fi relationship ${await chip.getAttribute('data-relationship')}`);
-      }
-      for (const topic of ['season', 'roots', 'roles']) {
-        await page.locator(`#context-controls button[data-context="${topic}"]`).click();
-        await empty(`fi ${topic}`);
-      }
-      await page.locator('button.role-choice[data-role="rob_wealth"]').click();
-      await empty('fi role');
+      const lines = await page.locator('.relationship-chip .canon-chip-line').allTextContents();
+      assert.ok(lines.length > 0 && lines.every((line) => line && !/[A-Za-z]/.test(line)), lines.join(' | '));
 
-      // In place, the other language asks again: the readings come and go with English.
+      // In place, the other language asks again, and the readings follow it.
       await page.locator('button[data-chart-lang="en"]').click();
       await page.waitForFunction(() => !document.getElementById('chart-view').hasAttribute('aria-busy'));
-      assert.equal(await page.locator('#day-master-heading .canon-day-master-line').count(), 1);
-      await page.locator('button[data-chart-lang="fi"]').click();
+      assert.equal(await page.locator('#day-master-heading .canon-day-master-words').textContent(), 'Day Master · 壬 Ren — Yang Water');
+      await page.locator('button[data-chart-lang="zh"]').click();
       await page.waitForFunction(() => !document.getElementById('chart-view').hasAttribute('aria-busy'));
-      await empty('fi again');
-      assert.deepEqual(asked, [true, false, true, false]);
+      assert.equal(await page.locator('#day-master-heading .canon-day-master-words').textContent(), '日主 · 壬 — 阳水');
+      assert.deepEqual(asked.slice(2), [['en', true], ['zh', true]]);
+
+      // Finnish is kept but no longer offered: a link made in it opens in English.
+      await page.evaluate(() => {
+        const [path, query] = location.hash.split('?');
+        const params = new URLSearchParams(query);
+        params.set('lang', 'fi');
+        location.hash = `${path}?${params}`;
+      });
+      await page.waitForFunction(() => document.documentElement.lang === 'en'
+        && !document.getElementById('chart-view').hasAttribute('aria-busy'));
+      await settled(page);
+      assert.equal(await page.locator('#day-master-heading .canon-day-master-words').textContent(), 'Day Master · 壬 Ren — Yang Water');
+      assert.deepEqual(asked.at(-1), ['en', true]);
     });
 
     check('a pillar\'s page reads the canon\'s words for this chart, a line each, and opens them in place', async (page) => {
@@ -436,12 +445,12 @@ for (const profile of profiles) {
         // Each page a step back.
         await page.goBack();
         await page.waitForFunction(() => new URLSearchParams(location.hash.slice('#chart?'.length)).get('topic') === 'pillar/day');
-        // In Finnish there is no reading to open.
-        await openChart(page, { ...EXAMPLE, lang: 'fi' });
+        // In Chinese, R reads the focused card as in English.
+        await openChart(page, { ...EXAMPLE, lang: 'zh' });
         await page.locator('.pillar-identity[data-pillar="hour"]').focus();
         await page.keyboard.press(engineName === 'webkit' ? 'Alt+Tab' : 'Tab');
         await page.keyboard.press('r');
-        assert.equal(await topicOf(page), null);
+        assert.equal(await topicOf(page), 'pillar/hour');
       });
 
       check('a full panel keeps the page\'s margins: the page does not scroll, and the chart stays put', async (page) => {

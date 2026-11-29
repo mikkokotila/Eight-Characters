@@ -81,7 +81,10 @@
       require(!Number.isNaN(value.getTime()));
       return value;
     };
-    const names = (chars) => [...chars].map((char) => PINYIN[char]).join(' ');
+    // Characters by their pinyin, as English names them (Yi Wei); Chinese names them by
+    // the characters themselves, and writes no name beside characters already shown.
+    const names = (chars) => (window.EC_I18N.isChinese() ? chars : [...chars].map((char) => PINYIN[char]).join(' '));
+    const shownNames = (chars) => (window.EC_I18N.isChinese() ? '' : names(chars));
     const date = (when) => new Intl.DateTimeFormat(locale(), { dateStyle: 'medium', timeZone: luck.timezone }).format(when);
     const year = (when) => Number(new Intl.DateTimeFormat('en', { year: 'numeric', timeZone: luck.timezone }).format(when));
     // A span of years, or the one year it lies within; of dates, or the one day.
@@ -102,6 +105,9 @@
     // the first year on, as the decades' ages are written; within the first year, in its
     // largest part, so the period never reads 0–0.
     const onsetAge = () => (luck.startAge.years > 0 ? String(luck.startAge.years) : onsetParts()[0]);
+    // That age where a sentence says it: its whole years as the language writes an age (8, or
+    // in Chinese 8 岁, which has no word before it as "age" is), or its largest part.
+    const onsetWords = () => (luck.startAge.years > 0 ? t('age_years', { n: luck.startAge.years }) : onsetParts()[0]);
 
     // A card's face as the chart draws it (luck_chart), checked against the pillar.
     const readCard = (card, char, component) => {
@@ -234,7 +240,7 @@
     const chipLabel = (key, now) => {
       const decade = key === 'before' ? null : luck.decades[Number(key) - 1];
       const label = decade === null
-        ? t('luck_before_label', { age: onsetAge() })
+        ? t('luck_before_label', { age: onsetWords() })
         : t('luck_chip_label', { names: names(decade.chars), from: year(decade.start), to: year(decade.end), age: decade.startAge });
       return now !== null && keyOf(now) === key ? t('luck_chip_today', { label }) : label;
     };
@@ -293,7 +299,9 @@
         if (last && last.direction === decade.direction[0]) last.decades.push(decade);
         else groups.push({ direction: decade.direction[0], season: decade.direction[1], decades: [decade] });
       });
-      const chip = (key, content) => `<button type="button" class="luck-chip${key === 'before' ? ' is-before' : ''}" data-luck="${key}" aria-controls="luck-detail">
+      // A decade's chip carries its name as the page's language writes it, for the controls'
+      // labels: its pinyin, or in Chinese its characters.
+      const chip = (key, content, name = null) => `<button type="button" class="luck-chip${key === 'before' ? ' is-before' : ''}" data-luck="${key}"${name === null ? '' : ` data-luck-name="${esc(name)}"`} aria-controls="luck-detail">
           <span class="luck-today-dot" aria-hidden="true"></span>${content}</button>`;
       ribbon.innerHTML = `
         <span id="luck-ribbon-label" class="luck-ribbon-label">${esc(t('luck_ribbon_label'))}</span>
@@ -308,9 +316,9 @@
             <span class="luck-direction">${esc(t('luck_group', { direction: t('luck_direction_' + group.direction), season: t('context_' + group.season) }))}</span>
             <div class="luck-chips">${group.decades.map((decade) => chip(String(decade.sequence), `
               <span class="luck-chip-chars" lang="zh-Hant" aria-hidden="true">${decade.chars}</span>
-              <span class="luck-chip-names" aria-hidden="true">${esc(names(decade.chars))}</span>
+              ${shownNames(decade.chars) ? `<span class="luck-chip-names" aria-hidden="true">${esc(names(decade.chars))}</span>` : ''}
               <span class="luck-chip-age" aria-hidden="true">${decade.startAge}</span>
-              <span class="luck-chip-phases" aria-hidden="true">${PHASES.map((phase) => `<i data-phase="${phase}"></i>`).join('')}</span>`)).join('')}</div>
+              <span class="luck-chip-phases" aria-hidden="true">${PHASES.map((phase) => `<i data-phase="${phase}"></i>`).join('')}</span>`, names(decade.chars))).join('')}</div>
           </div>`).join('')}
         </div>
         <button type="button" class="luck-step" data-luck-step="1" aria-label="${esc(t('luck_next'))}">${CHEVRON('9 6 15 12 9 18')}</button>
@@ -367,7 +375,7 @@
           </div>
         </div>
         <div class='hidden-stems-panel ${branch.element}' data-pillar='luck' id='hidden-stems-luck'>
-          <div class='hidden-stems-list'>${decade.hidden.map((e) => hiddenItem(e, `${e.polarity} ${t('element_' + e.element)}`)).join('')}</div>
+          <div class='hidden-stems-list'>${decade.hidden.map((e) => hiddenItem(e, window.EC_I18N.polarityElement(e.polarity, t('element_' + e.element)))).join('')}</div>
         </div>`;
     };
     // Without luck pillars, or hidden, the chart has no fifth column and no luck arcs, its
@@ -397,7 +405,7 @@
       const decade = state === 'on' ? decadeOf(cursor) : luck.decades[0];
       const mark = state === 'on'
         ? t(`luck_mark_${cursor.phase}`, { year: year(cursor.phase === 'stem' ? decade.phases[0].end : decade.end) })
-        : t('luck_mark_before', { age: onsetAge() });
+        : t('luck_mark_before', { age: onsetWords() });
       const poetic = state === 'none'
         ? years(luck.before.start, luck.before.end)
         : t('luck_column_poetic', { n: decade.sequence, count: luck.decades.length, from: year(decade.start), to: year(decade.end) });
@@ -424,7 +432,7 @@
           <button type='button' class='luck-identity' data-luck-identity aria-expanded='${open}' aria-controls='luck-detail'
             ${state === 'none' ? `aria-label='${esc(t('luck_title_before'))}'` : ''}>
             <span class='pillar-chars' lang='zh-Hant'${state === 'none' ? ' aria-hidden="true"' : ''}>${decade.chars}</span>
-            <span class='pillar-pinyin'>${esc(state === 'none' ? t('luck_before') : names(decade.chars))}</span>
+            ${state === 'none' || shownNames(decade.chars) ? `<span class='pillar-pinyin'>${esc(state === 'none' ? t('luck_before') : names(decade.chars))}</span>` : ''}
           </button>
           <p class='pillar-mark luck-mark'>${format.mark(mark)}</p>`;
       // In the stem phase the stem leads and the branch acts too; in the branch phase the
@@ -553,13 +561,13 @@
 
     // ── The page ──
     // One character reads as the other pages read it: the character, then its pinyin.
-    const named = (pinyin, char) => `<span lang="zh-Hant">${esc(char)}</span> ${esc(pinyin)}`;
+    const named = (pinyin, char) => `<span lang="zh-Hant">${esc(char)}</span>${window.EC_I18N.pinyin(pinyin) ? ` ${esc(pinyin)}` : ''}`;
     const membersOf = (relationship) => [...relationship.members]
       .sort((a, b) => DISPLAY_ORDER.indexOf(a.pillar) - DISPLAY_ORDER.indexOf(b.pillar));
     // A relationship of the luck pillar's as every page names it: its kind, then each
     // member by its character, pinyin and place.
     const nameOf = (relationship) => `${t('relationship_' + relationship.kind)} · ${membersOf(relationship)
-      .map((m) => `${m.char} ${m.pinyin} · ${t('pillar_' + m.pillar)}`).join(' – ')}`;
+      .map((m) => `${window.EC_I18N.named(m.char, m.pinyin)} · ${t('pillar_' + m.pillar)}`).join(' – ')}`;
     const memberChars = (relationship) => membersOf(relationship)
       .map((m) => `<span class="relationship-chip-member">${named(m.pinyin, m.char)} · ${esc(t('pillar_' + m.pillar))}</span>`).join(' ');
     // What a relationship with the luck pillar names on the chart: its cards, the natal
@@ -575,7 +583,7 @@
       return `<div class="context-evidence-row luck-occurrence${resting ? ' is-resting' : ''}" data-luck-char="${esc(e.char)}" data-component="${esc(e.component)}">
         <span class="hidden-stem-dot ${esc(e.element)}" aria-hidden="true"></span>
         <div class="context-evidence-identity">
-          <span>${named(e.pinyin, e.char)} · ${esc(`${e.polarity} ${t('element_' + e.element)}`)}</span>
+          <span>${named(e.pinyin, e.char)} · ${esc(window.EC_I18N.polarityElement(e.polarity, t('element_' + e.element)))}</span>
           <span class="hidden-stem-type">${esc(resting ? t('luck_resting', { when: type }) : type)}</span>
         </div>
         <div class="context-evidence-role">${esc(about.join(' · '))}</div>
@@ -626,7 +634,7 @@
         <div class="relationship-detail-heading">
           <h3 id="luck-detail-title">${esc(t('luck_title_before'))}</h3>
         </div>
-        <p class="luck-meta">${esc(t('luck_before_meta', { dates: dates(luck.before.start, luck.before.end), age: onsetAge() }))}</p>
+        <p class="luck-meta">${esc(t('luck_before_meta', { dates: dates(luck.before.start, luck.before.end), age: onsetWords() }))}</p>
         ${nominalMarkup()}
         <p class="relationship-note">${esc(t('luck_before_note', { age: onsetParts().join(' ') }))}</p>`;
 
@@ -649,7 +657,7 @@
           <div class="context-evidence-row luck-root" data-luck-char="${esc(r.char)}">
             <span class="hidden-stem-dot ${esc(r.element)}" aria-hidden="true"></span>
             <div class="context-evidence-identity">
-              <span>${named(r.pinyin, r.char)} · ${esc(`${r.polarity} ${t('element_' + r.element)}`)}</span>
+              <span>${named(r.pinyin, r.char)} · ${esc(window.EC_I18N.polarityElement(r.polarity, t('element_' + r.element)))}</span>
               <span class="hidden-stem-type">${esc(t('qi_' + r.qi_type))}</span>
             </div>
             <div class="context-evidence-role">${esc(t('context_match_' + r.match))}</div>
@@ -659,7 +667,7 @@
       return `
         <div class="relationship-detail-heading">
           <p class="luck-sequence">${esc(t('luck_sequence', { n: decade.sequence, count: luck.decades.length, direction: t('luck_' + luck.direction) }))}</p>
-          <h3 id="luck-detail-title"><span lang="zh-Hant">${decade.chars}</span> ${esc(names(decade.chars))}</h3>
+          <h3 id="luck-detail-title"><span lang="zh-Hant">${decade.chars}</span>${shownNames(decade.chars) ? ` ${esc(names(decade.chars))}` : ''}</h3>
         </div>
         <p class="luck-meta">${esc(t('luck_meta', {
           dates: dates(decade.start, decade.end), start: decade.startAge, end: decade.endAge,
@@ -670,7 +678,7 @@
         ${luck.chart.canon.luckPage(decade.sequence, { char: decade.branch, pinyin: PINYIN[decade.branch] })}
         <h4 class="panel-subheading luck-subheading">${esc(t('luck_brings'))}</h4>
         <div class="context-evidence-list">${[decade.visible, ...decade.hidden].map((e) => occurrenceMarkup(e, phase)).join('')}</div>
-        <p class="luck-stage">${esc(t('luck_stage', { branch: `${decade.branch} ${PINYIN[decade.branch]}`, stage: t('luck_stage_' + decade.stage), n: decade.stage }))}</p>
+        <p class="luck-stage">${esc(t('luck_stage', { branch: window.EC_I18N.named(decade.branch, PINYIN[decade.branch]), stage: t('luck_stage_' + decade.stage), n: decade.stage }))}</p>
         <h4 class="panel-subheading luck-subheading">${esc(t('luck_roots'))}</h4>
         ${rootsMarkup}
         <h4 class="panel-subheading luck-subheading">${esc(t('luck_with_chart'))}</h4>
@@ -883,7 +891,7 @@
       switcher.classList.remove('hidden');
       drawRibbon();
       life.render({
-        decades: luck.decades, before: luck.before, startAge: luck.startAge.years, onset: onsetAge(), natal: luck.chart.natal, year, names,
+        decades: luck.decades, before: luck.before, startAge: luck.startAge.years, onset: onsetWords(), natal: luck.chart.natal, year, names,
       });
       syncRibbon();
       drawColumn();

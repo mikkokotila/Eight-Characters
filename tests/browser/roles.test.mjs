@@ -195,9 +195,9 @@ for (const profile of profiles) {
       }
     });
 
-    check('all ten role details and four-root layouts fit Finnish narrow viewports', async (page) => {
-      const payload=await openRoles(page,{date:'1990-01-13',time:'12:00',lang:'fi'});
-      assert.equal(await page.locator('[data-context="roles"]').textContent(),'Roolit');
+    check('all ten role details and four-root layouts fit Chinese narrow viewports', async (page) => {
+      const payload=await openRoles(page,{date:'1990-01-13',time:'12:00',lang:'zh'});
+      assert.equal(await page.locator('[data-context="roles"]').textContent(),'角色');
       for(const width of [320,390,641,768,1440]) {
         await resize(page,{width,height:900});
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,`overflow at ${width}`);
