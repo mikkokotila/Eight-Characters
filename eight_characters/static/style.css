@@ -179,6 +179,8 @@
   --pillar-gap: var(--space-5);
   /* The life grid (life.js): a phase's least height, and the room a mark takes in it. */
   --life-phase: 66px;
+  /* A phase's least height when its name line takes two lines (the phase now, with a new role). */
+  --life-phase-tall: 84px;
   --life-slot: 24px;
 
   /* Gua line dimensions */
@@ -264,16 +266,17 @@
 :root[data-toolbar='words'] .control-caption[data-caption-in='icons'] { display: none; }
 .control-caption { font-family: var(--font-sans); font-size: var(--text-1); font-weight: 500; }
 .pillar-identity.has-control-icon, .luck-identity.has-control-icon { position: relative; padding-inline: var(--space-5); }
+/* The chevron inside the name's room, clear of its outline when the name is chosen. */
 .pillar-identity > .control-icon, .luck-identity > .control-icon {
   position: absolute;
-  inset-inline-end: 0;
+  inset-inline-end: var(--space-2);
   top: 50%;
   width: 14px;
   height: 14px;
   margin: 0;
   transform: translateY(-50%);
 }
-.role-choice-name > .control-icon { width: 14px; height: 14px; margin-inline-end: var(--space-1); }
+.role-choice-name > .control-icon { width: 14px; height: 14px; margin-inline-start: var(--space-1); }
 .roles-back.has-control-icon::before { display: none; }
 .canon-line-chevron, .branch-expand-hint { stroke-width: 1.5; }
 .control-tooltip {
@@ -366,6 +369,7 @@ button, input, select, textarea { font-family: inherit; }
 .life-group-name,
 .settings-school-name,
 :is(.today-hours, .today-parts, .today-health) thead th,
+.today-group-name,
 .today-run-label,
 .today-pillars-note {
   font-family: var(--font-serif);
@@ -389,6 +393,8 @@ body {
   justify-content: center;
   padding: var(--page-block) var(--space-4);
 }
+/* Running text never leaves one word alone on its last line ("depends / on it."). */
+p, li, .field-status { text-wrap: pretty; }
 
 
 /* ═══════════════════════════════════════════════════════
@@ -616,6 +622,9 @@ body {
 }
 /* An empty date or time shows its format as a placeholder does, in the placeholder's ink,
    in every browser: never as a date or a time that looks filled in. */
+/* Safari draws an empty field's digits in its own placeholder grey and its separators in
+   the field's ink: one fill for both keeps the slashes as faint as the digits. */
+.field-group input:is([type='date'], [type='time']):invalid { color: var(--ink-3); -webkit-text-fill-color: var(--ink-3); }
 .field-group input:is([type='date'], [type='time']):invalid::-webkit-datetime-edit { color: var(--ink-3); }
 .field-group input:is([type='date'], [type='time']):invalid::-webkit-datetime-edit-fields-wrapper { color: var(--ink-3); }
 .field-group input:is([type='date'], [type='time']):invalid::-webkit-datetime-edit-text { color: var(--ink-3); }
@@ -1208,6 +1217,7 @@ body {
 .luck-relationship-chars,
 .luck-relationship-when,
 .luck-relationship-absorbs { grid-column: 2; color: var(--ink-2); }
+.luck-relationship-chars { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); }
 /* In an English chart, the canon's sentence about the relationship's form, under its name. */
 .luck-relationship .canon-chip-line { grid-column: 2; padding-left: 0; }
 /* What the canon waits for that the luck pillar brings: after its relationships. */
@@ -1538,6 +1548,19 @@ body {
 .life-heading { display: grid; gap: var(--space-1); }
 .life-title { margin: 0; font-family: var(--font-serif); font-size: var(--text-4); font-weight: 400; letter-spacing: var(--tracking-1); }
 .life-meta { max-width: 64ch; margin: 0; font-size: var(--text-1); color: var(--ink-2); }
+/* The key to the lines: each kind the grid draws, by its line. */
+.life-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-1);
+  color: var(--ink-2);
+}
+.life-kind { display: inline-flex; align-items: center; gap: var(--space-2); }
+.life.is-only .life-kinds { display: none; }
 .life-head,
 .life-body {
   display: grid;
@@ -1605,6 +1628,9 @@ body {
   display: contents;
 }
 .life-row.is-before { --height: var(--life-phase); }
+/* The phase now with a role new to the chart has its tags on two lines: its decade
+   grows to hold them, rather than its words running over the decade's line. */
+.life-row:has(.life-phase.is-now .life-new) { --phase: max(var(--life-phase-tall), calc(var(--need) * var(--life-slot))); }
 .life-row > *,
 .life-group { grid-row: var(--row); }
 /* The Luck column's lane, as behind the fifth pillar. */
@@ -1742,6 +1768,7 @@ body {
   grid-column: 5;
   grid-template-rows: repeat(2, var(--phase));
   min-width: 0;
+  container-type: inline-size;
 }
 .life-row.is-before .life-rail { grid-template-rows: var(--life-phase); }
 .life-phase {
@@ -1756,6 +1783,10 @@ body {
   cursor: pointer;
 }
 .life-phase:hover { background: color-mix(in srgb, var(--ink-1) 4%, transparent); }
+/* A phase's words stand beside its tile: a stem's down by the line between the phases,
+   where its tile stands, a branch's up by it. */
+.life:not(.is-only) .life-row:not(.is-before) .life-phase[data-part='stem'] { align-content: end; padding-bottom: var(--space-1); }
+.life:not(.is-only) .life-row:not(.is-before) .life-phase[data-part='branch'] { align-content: start; padding-top: var(--space-1); }
 .life-phase:focus-visible { outline: 2px solid var(--ink-2); outline-offset: -3px; }
 /* Each phase's character is a tile (the card), the stem's over the branch's at the line
    between the phases. */
@@ -1780,8 +1811,9 @@ body {
 .life-phase.is-chosen .life-tile { box-shadow: 0 0 0 2px var(--surface-2), 0 0 0 3.5px var(--ink-1); }
 .life-phase-name {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--space-2);
+  gap: 0 var(--space-2);
   min-width: 0;
   font-family: var(--font-serif);
   font-size: var(--text-3);
@@ -1818,11 +1850,30 @@ body {
 /* A role's name is one name, never parted, its dot held to it; what is new in it
    follows, on the next line where there is no room. */
 .life-role-name { white-space: nowrap; }
-.life-new { font-weight: 600; color: var(--ink-1); }
+/* A role new to the chart: a tag at the end of its phase's name line, as a saved chart's
+   marks are, so that the role keeps its one line. */
+.life-new {
+  align-self: center;
+  margin-left: auto;
+  padding: 0 var(--space-2);
+  font-family: var(--font-sans);
+  font-size: var(--text-1);
+  line-height: var(--leading-2);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-pill);
+  font-weight: 600;
+  color: var(--ink-1);
+}
 .life-phase-years { font-variant-numeric: tabular-nums; }
 /* What only the life path lists: a phase's age, and its stem's element or its branch's
    Day Master stage and roots. */
 :is(.life-phase-age, .life-phase-more) { display: none; }
+/* A Luck column too narrow for a phase's role (a tablet's, a phone's) gives each phase its
+   name and the year it starts, as a phone does: nothing runs out of the column. */
+@container (max-width: 159px) {
+  :is(.life-now, .life-new, .life-phase-role, .life-phase-to) { display: none; }
+  .life-phase.is-now .life-now { display: none; }
+}
 
 /* Pillars only: the natal columns fold away, and the Luck column becomes the life path,
    a list across the page, each phase a line. */
@@ -1907,18 +1958,13 @@ body {
   transition: box-shadow var(--flow-feedback) var(--flow-feedback-ease);
 }
 
-/* At rest only the facing side is shown, drawn flat so its text stays crisp.
-   It alone sizes the card; the other side waits hidden on top of it. */
+/* At rest only the facing side is shown, drawn flat so its text stays crisp. Both sides
+   stand in the card's one cell and size it together, so a card is as tall turned as not:
+   turning one, or all of them by the display, never moves the page. */
+.card-inner > .card-face { grid-area: 1 / 1; }
 .card-back,
-.card.is-flipped .card-front {
-  position: absolute;
-  inset: 0;
-  visibility: hidden;
-}
-.card.is-flipped .card-back {
-  position: relative;
-  visibility: visible;
-}
+.card.is-flipped .card-front { visibility: hidden; }
+.card.is-flipped .card-back { visibility: visible; }
 
 /* While turning (app.js animates rotation and height), both sides are drawn in 3D. */
 .card.is-turning .card-inner {
@@ -2043,10 +2089,13 @@ body {
   gap: var(--space-2);
 }
 
+/* A hidden stem's row: its dot, its name and, at the end, its qi. A row too narrow for
+   them (a card at 641px) takes its qi to a line of its own, never cutting it off. */
 .hidden-stem-item {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
+  gap: 0 var(--space-2);
   line-height: var(--hidden-stem-row);
 }
 
@@ -2064,7 +2113,10 @@ body {
 .hidden-stem-dot.earth { background: var(--earth-bg); box-shadow: 0 0 0 1px var(--earth-text); }
 .hidden-stem-dot.water { background: var(--water-bg); box-shadow: 0 0 0 1px var(--water-text); }
 
+/* An element is one name: a narrow card parts the label after its dot, never inside it. */
+.hidden-stem-element { white-space: nowrap; }
 .hidden-stem-label {
+  min-width: 0;
   font-family: var(--font-sans);
   font-weight: 500;
   font-size: var(--text-1);
@@ -2359,10 +2411,11 @@ body {
 .relationship-luck-heading { flex-basis: 100%; margin: var(--space-3) 0 0; }
 
 .relationship-chip {
-  display: inline-flex;
+  display: inline-grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
+  justify-items: start;
+  gap: var(--space-1) var(--space-2);
   min-height: var(--control-2);
   max-width: 100%;
   padding: var(--space-2) var(--space-4);
@@ -2378,6 +2431,24 @@ body {
   cursor: pointer;
   transition: background var(--flow-feedback) var(--flow-feedback-ease), border-color var(--flow-feedback) var(--flow-feedback-ease), color var(--flow-feedback) var(--flow-feedback-ease);
 }
+
+/* A relationship named as every page names it: its kind, then its members, each by its
+   character, pinyin and place; its chevron at the end of its name's line. */
+.relationship-chip-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  font-family: var(--font-sans);
+  letter-spacing: normal;
+}
+.relationship-chip-kind { font-weight: 500; color: var(--ink-1); }
+.relationship-chip-members { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); color: var(--ink-2); }
+.relationship-chip-member { white-space: nowrap; }
+.relationship-chip > .relationship-mark { grid-column: 1; grid-row: 1; }
+.relationship-chip > .relationship-chip-label { grid-column: 2; grid-row: 1; }
+.relationship-chip > [data-control-icon] { grid-column: 3; grid-row: 1; }
+.relationship-chip > .canon-chip-line { grid-column: 2 / -1; grid-row: 2; padding-left: 0; }
 
 .relationship-chip:hover,
 .relationship-chip.is-active {
@@ -2398,14 +2469,14 @@ body {
   border-top: 1px solid currentColor;
   opacity: 0.7;
 }
-:is(.relationship-chip, .luck-relationship, .life-mark)[data-kind="branch_clash"] .relationship-mark { border-top-style: dashed; }
-:is(.relationship-chip, .luck-relationship, .life-mark)[data-kind="harmony_frame"] .relationship-mark,
-:is(.relationship-chip, .luck-relationship, .life-mark)[data-kind="half_frame"] .relationship-mark { border-top: 3px double currentColor; }
-:is(.relationship-chip, .luck-relationship, .life-mark)[data-kind="directional_combination"] .relationship-mark { border-top-width: 2px; }
-:is(.relationship-chip, .luck-relationship, .life-mark)[data-kind="punishment"] .relationship-mark,
-:is(.relationship-chip, .luck-relationship, .life-mark)[data-kind="half_punishment"] .relationship-mark,
-:is(.relationship-chip, .luck-relationship, .life-mark)[data-kind="self_punishment"] .relationship-mark { border-top: 2px dashed currentColor; }
-:is(.relationship-chip, .luck-relationship, .life-mark)[data-kind="harm"] .relationship-mark { border-top: 2px dotted currentColor; }
+:is(.relationship-chip, .luck-relationship, .life-mark, .life-kind)[data-kind="branch_clash"] .relationship-mark { border-top-style: dashed; }
+:is(.relationship-chip, .luck-relationship, .life-mark, .life-kind)[data-kind="harmony_frame"] .relationship-mark,
+:is(.relationship-chip, .luck-relationship, .life-mark, .life-kind)[data-kind="half_frame"] .relationship-mark { border-top: 3px double currentColor; }
+:is(.relationship-chip, .luck-relationship, .life-mark, .life-kind)[data-kind="directional_combination"] .relationship-mark { border-top-width: 2px; }
+:is(.relationship-chip, .luck-relationship, .life-mark, .life-kind)[data-kind="punishment"] .relationship-mark,
+:is(.relationship-chip, .luck-relationship, .life-mark, .life-kind)[data-kind="half_punishment"] .relationship-mark,
+:is(.relationship-chip, .luck-relationship, .life-mark, .life-kind)[data-kind="self_punishment"] .relationship-mark { border-top: 2px dashed currentColor; }
+:is(.relationship-chip, .luck-relationship, .life-mark, .life-kind)[data-kind="harm"] .relationship-mark { border-top: 2px dotted currentColor; }
 
 .card.is-related {
   outline: 1px solid var(--ink-2);
@@ -3248,8 +3319,6 @@ kbd {
 
 /* The list of relationships: each one's first sentence under its name. */
 .relationship-chip:has(.canon-chip-line) {
-  flex-wrap: wrap;
-  justify-content: flex-start;
   text-align: left;
   border-radius: var(--radius-5);
 }
@@ -3359,7 +3428,9 @@ kbd {
   /* The bottom padding holds the branch chevron (bottom 8px, 14px tall). */
   .card-face { padding: var(--space-5) var(--space-3); }
   .datetime-row { flex-direction: column; align-items: center; }
-  .location-group { min-width: 0; width: 100%; }
+  /* Stacked, the three fields stand one width: the place's. */
+  .datetime-row .field-group { width: 270px; min-width: 0; max-width: 100%; }
+  .datetime-row .field-group input { width: 100%; }
   .location-search-wrap { flex-direction: column; align-items: stretch; }
 }
 
@@ -3451,9 +3522,28 @@ body:has(> .compare-container:not(.hidden)) { padding: var(--space-4); }
   border: 1px solid var(--line-1);
   border-radius: var(--radius-4);
   background: var(--surface-2);
+  font-size: var(--text-1);
+  line-height: var(--leading-4);
   color: var(--ink-1);
 }
 .settings-status.is-error { color: var(--ink-error); border-color: var(--line-2); }
+/* Settings' notice, framed as the day's: its line, and Try again where the page could
+   not be read. */
+.settings-notice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line-1);
+  border-radius: var(--radius-4);
+  background: var(--surface-2);
+}
+.settings-notice:has(.settings-status.is-error) { border-color: var(--line-2); }
+.settings-notice .settings-status { padding: 0; border: none; background: none; }
+.today-notice.is-error { border-color: var(--line-2); }
+/* A pull in a sentence: its mark and its words, never parted. */
+.today-verdict { white-space: nowrap; }
+.today-notice.is-error > p { color: var(--ink-error); }
 .settings-actions {
   display: flex;
   flex-wrap: wrap;
@@ -3470,12 +3560,27 @@ body:has(> .compare-container:not(.hidden)) { padding: var(--space-4); }
 .saved-list {
   list-style: none;
   display: grid;
-  gap: var(--space-5);
+  gap: var(--space-4);
 }
+/* On the saved charts' page all of a chart is one card: the chart, which opens it, then
+   under a hairline its couples and what can be done with it, as the library's window
+   keeps a chart's couples in its card. */
 .saved-item {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+  border: 1px solid var(--line-1);
+  border-radius: var(--radius-5);
+  background: var(--surface-1);
 }
+.saved-item > .library-chart {
+  border: none;
+  border-bottom: 1px solid var(--line-1);
+  border-radius: var(--radius-5) var(--radius-5) 0 0;
+}
+.saved-item > .library-chart:hover { border-color: var(--line-1); }
+.saved-item > .library-chart:focus-visible { outline-offset: -3px; }
+.saved-item > :not(.library-chart) { margin-inline: var(--space-4); }
 /* A chart's couples, each on its line: with whom, as text that wraps however long the
    name, and its End beside it, or under it when the line is full. */
 .saved-couples {
@@ -3866,7 +3971,14 @@ body:has(> .compare-container:not(.hidden)) { padding: var(--space-4); }
 .today-day-pull { font-size: calc(var(--text-1) * var(--held)); color: var(--ink-1); text-align: center; text-wrap: balance; }
 .today-day.is-centre .today-day-pull { white-space: nowrap; }
 .today-pull-lead { white-space: nowrap; }
-.today-day .today-band-mark { scale: var(--held); margin-right: calc(var(--space-1) * var(--held)); }
+/* A side day's mark is sized as its words are, never scaled: a scaled mark kept its
+   unscaled box and ate into the gap to its word ("—Mixed"). */
+.today-day .today-band-mark {
+  width: calc(10px * var(--held));
+  height: calc(10px * var(--held));
+  border-width: calc(1.5px * var(--held));
+  margin-right: calc(var(--space-1) * var(--held));
+}
 /* A date not known yet: the cards' outlines, and "…" for the pull. */
 .today-cards.is-pending .today-card { min-height: 96px; border: 1px dashed var(--line-2); background: var(--surface-1); }
 .today-day-pull.is-pending { color: var(--ink-3); }
@@ -4017,6 +4129,7 @@ body:has(> .compare-container:not(.hidden)) { padding: var(--space-4); }
 .call-protect .today-call-mark { background: currentColor; }
 .call-mixed .today-call-mark { height: 0; border-width: 1.5px 0 0; border-radius: 0; vertical-align: middle; }
 .call-avoid .today-call-mark { border-radius: var(--radius-1); background: currentColor; }
+.today-day .band-mixed .today-band-mark { height: 0; border-width: calc(1.5px * var(--held)) 0 0; }
 .today-pillars {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -4036,22 +4149,26 @@ body:has(> .compare-container:not(.hidden)) { padding: var(--space-4); }
 }
 .today-pillar-open .today-cards { width: 72px; }
 .today-pillar-scale { display: block; width: 100%; max-width: 160px; }
+/* A pillar of the day opens its page as a chart's pillar does: its outline on hover, in
+   the ink while its page is open. */
 .today-pillar-open {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--space-1);
-  padding: 0;
-  border: 0;
+  padding: var(--space-1);
+  border: 1px solid transparent;
+  border-radius: var(--radius-3);
   background: none;
   color: var(--ink-1);
   font: inherit;
   text-align: left;
   cursor: pointer;
+  transition: background var(--flow-feedback) var(--flow-feedback-ease), border-color var(--flow-feedback) var(--flow-feedback-ease);
 }
-.today-pillar-open:focus-visible { outline: 2px solid var(--ink-2); outline-offset: 2px; border-radius: var(--radius-2); }
-.today-pillar-open[aria-expanded='true'] .today-chars { text-decoration: underline; text-underline-offset: 4px; }
-.today-pillar-open .today-chars { font-family: var(--font-glyph); font-size: var(--text-5); line-height: var(--leading-1); }
+.today-pillar-open:hover { background: var(--surface-2); border-color: var(--line-2); }
+.today-pillar-open[aria-expanded='true'] { border-color: var(--ink-1); }
+.today-pillar-open:focus-visible { outline: 2px solid var(--ink-2); outline-offset: 2px; }
 /* A pillar's name: its characters and their pinyin, as one name that never parts. */
 .today-name { white-space: nowrap; }
 .today-pinyin { color: var(--ink-2); }
@@ -4079,6 +4196,33 @@ body:has(> .compare-container:not(.hidden)) { padding: var(--space-4); }
   flex-direction: column;
   padding: 0;
 }
+/* The relationships by the pillar of the day they come from: each group a line with its
+   count, which folds it, its chevron after its words as every row's. */
+.today-relationship-group + .today-relationship-group { margin-top: var(--space-2); }
+.today-group-heading { margin: 0; }
+/* Its count in lining figures: the serif's old-style ones sink below the capitals. */
+.today-group-name { font-variant-numeric: lining-nums; }
+.today-group-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--control-touch);
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line-1);
+  background: none;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.today-group-toggle:hover .today-group-name { color: var(--ink-1); }
+.today-group-toggle:focus-visible { outline: 2px solid var(--ink-2); outline-offset: 2px; }
+.today-group-chevron { width: 14px; height: 14px; margin-left: auto; transition: transform var(--flow-feedback) var(--flow-feedback-ease); }
+.today-group-toggle[aria-expanded='true'] .today-group-chevron { transform: rotate(180deg); }
+@media print {
+  .today-group-list[hidden] { display: block !important; }
+  .today-group-chevron { display: none; }
+}
 .today-relationship {
   display: flex;
   flex-wrap: wrap;
@@ -4104,8 +4248,6 @@ body:has(> .compare-container:not(.hidden)) { padding: var(--space-4); }
 .today-relationship-link { align-self: center; width: 24px; height: 1px; background: var(--ink-2); }
 
 /* ── The couple: both pulls of the day, on one neutral scale ── */
-.today-couple-day { display: grid; justify-items: start; gap: var(--space-1); }
-.today-couple-day .today-cards { width: 56px; }
 .today-couple-sides { list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); padding: 0; }
 .today-couple-side { display: flex; align-items: baseline; gap: var(--space-2); }
 /* Each of the two is a name, and a mark of its own on the scale: a triangle pointing
@@ -4162,6 +4304,15 @@ body:has(> .compare-container:not(.hidden)) { padding: var(--space-4); }
 }
 :is(.today-hours, .today-parts, .today-health) tbody th { font-weight: 400; white-space: nowrap; }
 :is(.today-parts, .today-health) td { font-variant-numeric: tabular-nums; }
+/* An hour's times and its call never part: a span is one time, a mark stays by its word. */
+:is(.today-hour-span, .today-call, .today-hour-sign) { white-space: nowrap; }
+/* The day's parts: each part's name over its element, its numbers to the right in
+   tabular figures, the columns as close as the panel's width needs. */
+.today-parts :is(th, td) { padding-inline: var(--space-3) 0; }
+.today-parts :is(th, td):first-child { padding-inline: 0 var(--space-2); }
+.today-parts :is(td, thead th:not(:first-child)) { text-align: right; }
+:is(.today-part-name, .today-part-element) { display: block; }
+.today-part-element { color: var(--ink-2); }
 .today-detail .panel-heading { margin-bottom: var(--space-3); }
 .today-detail p { line-height: var(--leading-3); color: var(--ink-1); }
 .today-detail-pillar { display: flex; flex-direction: column; gap: var(--space-3); margin-top: var(--space-5); }
@@ -4178,6 +4329,8 @@ body:has(> .compare-container:not(.hidden)) { padding: var(--space-4); }
 @media (max-width: 640px) {
   .today-pillars { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .today-hours tbody th { white-space: normal; }
+  /* The hours' columns as close as a phone's width needs. */
+  .today-hours :is(th, td) { padding-inline: 0 var(--space-2); }
   /* One day on either side, and the run in two rows of eleven. */
   .today-days { --card: 116px; height: 432px; }
   .today-day:is([data-place='-2'], [data-place='2']) { visibility: hidden; }
@@ -4191,8 +4344,15 @@ body:has(> .compare-container:not(.hidden)) { padding: var(--space-4); }
 @media (prefers-reduced-motion: reduce) {
   .today-day { transition: none; }
 }
-/* While a day is on its way, print says so, and never the day before under its date. */
+/* While a day is on its way, print says so, and never the day before under its date. On
+   screen too, while no day is drawn yet: the page is never empty meanwhile. */
 .today-pending-print { display: none; }
+.today-view[aria-busy='true']:has(.today-body.hidden) .today-pending-print {
+  display: block;
+  margin-top: var(--space-5);
+  font-size: var(--text-1);
+  color: var(--ink-2);
+}
 /* On paper: the chosen day, not its neighbours; the hours' table, not their dial; and the
    run as a list, every day with its band as a word. */
 @media print {
@@ -4230,9 +4390,24 @@ body:has(> .compare-container:not(.hidden)) { padding: var(--space-4); }
   background: var(--bg);
 }
 .compare-sides { display: none; }
+/* Whose each chart is, over it, named as a couple's names are. */
+.compare-names {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-2);
+  font-family: var(--font-serif);
+  font-size: var(--text-3);
+  line-height: var(--leading-2);
+  letter-spacing: var(--tracking-1);
+  color: var(--ink-1);
+}
+.compare-names > span { min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 899px) {
   .compare-charts { grid-template-columns: minmax(0, 1fr); }
   .compare-sides { display: inline-flex; }
+  /* One chart at a time: its switch names it. */
+  .compare-names { display: none; }
   .compare-charts[data-shown='a'] .compare-frame[data-side='b'],
   .compare-charts[data-shown='b'] .compare-frame[data-side='a'] { display: none; }
 }
@@ -4300,9 +4475,10 @@ body:has(> .compare-container:not(.hidden)) { padding: var(--space-4); }
     color: var(--ink-1);
   }
 
-  /* The convention the chart was read with, as text. */
-  .zi-switch-options button:not([aria-pressed='true']) { display: none; }
-  .zi-switch-options button[aria-pressed='true'] {
+  /* The convention the chart was read with, as text: over the switch's own pill rules. */
+  #zi-switch .zi-switch-options { padding: 0; border: none; background: none; }
+  #zi-switch .zi-switch-options button:not([aria-pressed='true']) { display: none; }
+  #zi-switch .zi-switch-options button[aria-pressed='true'] {
     padding: 0;
     border: none;
     background: none;
@@ -4499,6 +4675,17 @@ body:has(> .compare-container:not(.hidden)) { padding: var(--space-4); }
 :root[data-toolbar='words']:not(.is-embedded) .bar-account { min-height: calc(var(--control-2) + 2 * var(--space-1) + 2px); }
 /* A comparison's frame keeps only Copy as text, standing in its bar as a button, as in
    icons: the menu's rules above hold outside the frames alone. */
+/* On a tablet the words' bar wraps as a phone's does, never leaving the menu alone at the
+   start of a line: the page switch with the menu and the account on its first line, the
+   other switches and the language on the next. */
+@media (min-width: 641px) and (max-width: 1023px) {
+  :root[data-toolbar='words']:not(.is-embedded) .chart-tools > .page-switch { order: 1; }
+  :root[data-toolbar='words']:not(.is-embedded) .chart-tools > .bar-menu { order: 2; margin-inline-start: auto; }
+  :root[data-toolbar='words']:not(.is-embedded) .chart-tools > .bar-account { order: 2; }
+  :root[data-toolbar='words']:not(.is-embedded) .chart-tools::after { content: ''; order: 2; flex-basis: 100%; }
+  :root[data-toolbar='words']:not(.is-embedded) .chart-tools > :not(.page-switch, .bar-menu, .bar-account) { order: 3; }
+  :root[data-toolbar='words']:not(.is-embedded) .chart-tools > :is(#chart-language, #today-language) { order: 4; }
+}
 /* On a phone the bar is compact: the page and the menu on the first line; on the
    second the display and the luck pillar's switches, as icons (their names are their
    tips', and a screen reader's), and the language, the parts as far apart as the lines. */

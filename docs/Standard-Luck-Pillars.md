@@ -125,15 +125,19 @@ their branch travels, as on the ribbon, each group with its years. Natal, there 
 grid, as there is no ribbon.
 
 - **The Luck column** holds the decades, each a small pillar: its stem's tile over its
-  branch's, meeting at the line between the phases. Each phase's row names its
-  character, the role it brings (a branch's by its main qi), "new" when no natal stem
-  has that role, and its years. Today's row is marked "Today".
+  branch's, meeting at the line between the phases, each phase's words beside its
+  tile. Each phase's row names its character, the role it brings (a branch's by its main
+  qi) and its years; a tag, "new", ends its name's line when no natal stem has that
+  role. Today's row is marked "Today". A column too narrow for the role (a tablet's)
+  gives each phase its name and the year it starts, as a phone does.
 - **Marks.** Under each natal character, a mark shows each relationship the luck pillar
   forms with it, drawn in its kind's line, as the lists draw it. A stem's mark stands a
   quarter of the way across its column, under the stem in the head; a branch's three
   quarters across, under the branch. Its line runs for as long as it acts: a stem's
   relationship through the stem phase, a branch's through the decade. The first natal
-  member's mark names the characters, and a line joins a relationship's natal members.
+  member's mark names the characters with their pinyin (申寅 Shen-Yin), and a line joins
+  a relationship's natal members. Under the grid's title a key names each kind it
+  draws by its line: on a phone, where the marks are lines only, it is their key.
 - **Today** is a line across the natal columns, where today falls in its phase.
 - **The head**, a compact copy of the chart with each pillar's stem beside its branch,
   stays at the top while the grid scrolls by. Its Luck column holds the period chosen:

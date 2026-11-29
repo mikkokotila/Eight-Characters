@@ -232,7 +232,7 @@ for (const profile of profiles) {
       for (let tries = 0; lists.length < 2 && tries < 100; tries += 1) await page.waitForTimeout(50);
       assert.equal(lists.length, 2, 'the first showing has its answer');
       await page.evaluate(() => new Promise((resolve) => { setTimeout(resolve, 0); }));
-      assert.equal(await page.locator('#settings-status').textContent(), 'Stopped by the test.');
+      assert.equal(await page.locator('#settings-status').textContent(), 'The server could not answer just now. Try again in a moment.');
       assert.equal(await page.locator('#settings-schools-body input').count(), 0);
       assert.equal(await page.locator('#settings-view').getAttribute('aria-busy'), null);
     });
@@ -320,7 +320,7 @@ for (const profile of profiles) {
       await page.route('**/api/account/settings', refuse);
       await page.goto(new URL('/#settings', process.env.EC_BASE_URL).href);
       await page.locator('#settings-status').waitFor({ state: 'visible' });
-      assert.equal(await page.locator('#settings-status').textContent(), 'Stopped by the test.');
+      assert.equal(await page.locator('#settings-status').textContent(), 'The server could not answer just now. Try again in a moment.');
       await page.locator('#settings-location').fill('Helsinki');
       await page.locator('#settings-location-suggestions .location-suggestion').click();
       await page.waitForFunction(() => document.getElementById('settings-status').textContent === 'The settings could not be loaded.');
@@ -1488,7 +1488,7 @@ describeOnce(`${engineName} / settings signed out`, { concurrency: false }, () =
     await page.locator('#account-btn').click();
     await page.locator('#account-settings').click();
     await page.locator('#settings-status').waitFor({ state: 'visible' });
-    assert.equal(await page.locator('#settings-status').textContent(), 'Stopped by the test.');
+    assert.equal(await page.locator('#settings-status').textContent(), 'The server could not answer just now. Try again in a moment.');
     assert.equal(await page.locator('#settings-view [data-settings-action]').count(), 0);
     assert.equal(await page.locator('#settings-place-now').textContent(), '');
     assert.equal(await page.locator('#settings-place-remove').isHidden(), true);

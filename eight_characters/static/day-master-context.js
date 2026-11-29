@@ -123,7 +123,7 @@
       <div class="relationship-detail-heading">
         <h3 id="context-detail-title">${esc(title)}</h3>
       </div>
-      <p class="relationship-meta">${esc(meta)}</p>
+      ${meta ? `<p class="relationship-meta">${esc(meta)}</p>` : ''}
       ${content}
       <p class="relationship-note">${esc(note)}</p>`;
 
@@ -247,11 +247,13 @@
       const season = data.season;
       const rootPillars = DISPLAY.filter((pillar) => data.roots.some((e) => e.pillar === pillar));
       const rootsLabel = t(rootPillars.length === 0 ? 'context_roots_none' : rootPillars.length === 1 ? 'context_roots_one' : 'context_roots_many', { count: rootPillars.length });
-      const line = `${t('ten_god_day_master')} · ${dm.pinyin} — ${elementLabel(dm)}`;
+      // The Day Master by its character and its pinyin, as every stem is named.
+      const line = `${t('ten_god_day_master')} · ${dm.char} ${dm.pinyin} — ${elementLabel(dm)}`;
+      const lineMarkup = `<span class="canon-day-master-words">${esc(t('ten_god_day_master'))} · <span lang="zh-Hant">${esc(dm.char)}</span> ${esc(dm.pinyin)} — ${esc(elementLabel(dm))}</span>`;
       // With a reading, the line opens the Day Master's page; otherwise it stays a heading.
       heading.innerHTML = canon.has()
-        ? `<button type="button" class="canon-day-master-line" data-context="day-master" aria-expanded="false" aria-controls="context-detail">${esc(line)}</button>`
-        : esc(line);
+        ? `<button type="button" class="canon-day-master-line" data-context="day-master" aria-expanded="false" aria-controls="context-detail">${lineMarkup}</button>`
+        : lineMarkup;
       const labels = {
         season: t('context_month', { month: season.month_branch.pinyin }),
         roots: rootsLabel,
@@ -274,7 +276,7 @@
       if (canon.has()) {
         pages['day-master'] = {
           path: 'day-master', title: line, evidence: [],
-          markup: makePage(line, canon.dayMasterTitle(), canon.dayMaster(), canon.note()),
+          markup: makePage(line, '', canon.dayMaster(), canon.note()),
         };
       }
       controls.innerHTML = Object.entries(labels).map(([key, label]) => `

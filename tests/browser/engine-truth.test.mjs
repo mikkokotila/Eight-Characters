@@ -37,11 +37,12 @@ async function reading(page) {
     marks: await marks(page),
     yearStemTenGod: await page.locator('.card.stem[data-pillar="year"] .ten-god-name').textContent(),
     roots: await page.locator('button[data-context="roots"]').textContent(),
-    // Their list is closed: its chips' names, without the markup's line breaks. (In English
-    // a chip also reads the canon's first sentence for it: reading.test.mjs.)
-    relationships: await page.locator('.relationship-chip').evaluateAll((chips) => chips.map((chip) => [...chip.children]
-      .filter((node) => !node.matches('.relationship-mark, .canon-chip-line'))
-      .map((node) => node.textContent).join('').replace(/\s+/g, ' ').trim())),
+    // Their list is closed: each chip's places and kind, as the engine pairs them (a chip
+    // names its members by character too, and in English reads the canon's first sentence
+    // for it: reading.test.mjs).
+    relationships: await page.locator('.relationship-chip').evaluateAll((chips) => chips.map((chip) => `${
+      [...chip.querySelectorAll('.relationship-chip-member')].map((member) => member.textContent.split(' · ').at(-1)).join('–')
+    } · ${chip.querySelector('.relationship-chip-kind').textContent}`)),
   };
   await page.locator('button[data-context="roles"]').click();
   state.roles = await page.locator('#context-detail').innerText();
@@ -91,20 +92,20 @@ for (const profile of profiles) {
         ['壬', '申', '己', '丑', '癸', '丑', '丁', '卯']);
       assert.equal(await page.locator('#chart-date').textContent(), 'February 4, 1988 · 16:30 · Chengdu');
       assert.equal(await page.locator('#chart-solar-time').textContent(),
-        'True solar time 15:12:24 · 1\u00a0h 17\u00a0min 36\u00a0s behind clock time');
+        'True solar time 15:12:24\u00a0· 1\u00a0h\u00a017\u00a0min\u00a036\u00a0s behind clock time');
     });
 
     check('Finnish writes its times with periods', async (page) => {
       await openChart(page, { lang: 'fi' });
       assert.equal(await page.locator('#chart-date').textContent(), '4. helmikuuta 1988 · 16.30 · Chengdu');
       assert.equal(await page.locator('#chart-solar-time').textContent(),
-        'Todellinen aurinkoaika 15.12.24 · 1\u00a0t 17\u00a0min 36\u00a0s kelloaikaa jäljessä');
+        'Todellinen aurinkoaika 15.12.24\u00a0· 1\u00a0t\u00a017\u00a0min\u00a036\u00a0s kelloaikaa jäljessä');
     });
 
     check('a true solar time on another day than the clock gives its date', async (page) => {
       await openChart(page, { lang: 'en', place: HELSINKI, date: '1988-06-15', time: '00:50' });
       assert.equal(await page.locator('#chart-solar-time').textContent(),
-        'True solar time June 14, 1988, 23:29:24 · 1\u00a0h 20\u00a0min 36\u00a0s behind clock time');
+        'True solar time June 14, 1988, 23:29:24\u00a0· 1\u00a0h\u00a020\u00a0min\u00a036\u00a0s behind clock time');
     });
 
     check('only a pillar within 30 minutes of a change is marked, on either side of it', async (page) => {
@@ -182,7 +183,7 @@ for (const profile of profiles) {
         ['Day changes at midnight', 'Day changes at 23:00']);
       assert.equal(await page.locator('#zi-switch button[aria-pressed="true"]').textContent(), 'Day changes at midnight');
       const geng = {
-        dayMaster: 'Day Master · Geng — Yang Metal',
+        dayMaster: 'Day Master · 庚 Geng — Yang Metal',
         day: '庚子 Geng Zi',
         hour: '丙子 Bing Zi',
         // The Zi hour began at true solar 23:00 under either convention; this day at midnight.
@@ -198,7 +199,7 @@ for (const profile of profiles) {
         (button) => button === document.activeElement), true);
       const after = await reading(page);
       assert.deepEqual({ ...after, roles: undefined }, {
-        dayMaster: 'Day Master · Xin — Yin Metal',
+        dayMaster: 'Day Master · 辛 Xin — Yin Metal',
         day: '辛丑 Xin Chou',
         hour: '戊子 Wu Zi',
         // Under this convention the day and the hour both began at true solar 23:00.

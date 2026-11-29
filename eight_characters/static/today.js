@@ -163,6 +163,17 @@
       return t('today_band_' + band);
     };
     const pull = (value) => `${bandName(value.band)} (${score(value.score)})`;
+    // A pull in a sentence, with its band's mark before its word, as every pull is drawn.
+    const verdict = (value) => `<span class="today-verdict band-${esc(value.band)}"><span class="today-band-mark" aria-hidden="true"></span>${esc(pull(value))}</span>`;
+    // A translated sentence with markup where its placeholders stand (a pull's mark, a
+    // pillar's characters); its words escaped, in any order the language puts them.
+    const sentence = (key, vars, markup) => {
+      const marks = Object.keys(markup);
+      let text = t(key, { ...vars, ...Object.fromEntries(marks.map((name, at) => [name, `\u0000${at}\u0000`])) });
+      text = esc(text);
+      marks.forEach((name, at) => { text = text.replace(`\u0000${at}\u0000`, markup[name]); });
+      return text;
+    };
     // A calendar date, held as UTC midnight so that formatting never moves it.
     const calendar = (day) => new Date(`${day}T00:00:00Z`);
     // A day in full. Finnish writes a date's weekday in the essive ("perjantaina …"); a
@@ -323,6 +334,18 @@
     const partnerName = (partner) => partner.name ?? t('today_partner');
     // The chart on screen as saved, or null: its name, and whether it is yours.
     const savedSelf = () => (shownSettings === null ? null : window.EC_LIBRARY.savedOf(shownSettings, chartBirth(state.chart)));
+    // The chart whose day is shown: the partner's on the partner's day. Its birth heads the
+    // page, its name is on the library's button and Chart opens it, as on the chart's own
+    // day; until the settings name the partner, the page's chart.
+    const shownPartner = () => (state?.who === 'partner' && shownSettings !== null ? partnerOf(shownSettings) : null);
+    const shownBirth = () => {
+      const partner = shownPartner();
+      return partner === null ? chartBirth(state.chart) : partnerBirth(partner);
+    };
+    const shownChartLink = () => {
+      const partner = shownPartner();
+      return partner === null ? chartLink(state) : window.EC_LIBRARY.chartParams(partnerBirth(partner), state.lang);
+    };
     const selfName = () => savedSelf()?.name ?? t('today_self');
     // Whether you are one of those the day is read for: the chart on screen, or its
     // partner in view, is the one marked as yours.
@@ -337,7 +360,8 @@
       : (pulled ? 'today_pull_apart_couple' : 'today_pull_not_apart_couple'));
 
     // ── What the page says instead of the day, with what can be done ──
-    const sayNotice = (text, actions = []) => {
+    const sayNotice = (text, actions = [], failed = false) => {
+      notice.classList.toggle('is-error', failed);
       notice.innerHTML = `<p>${esc(text)}</p>${actions.length ? `<div class="settings-actions">${actions.map(
         ([action, label]) => `<button type="button" class="bar-action" data-today-action="${esc(action)}">${esc(label)}</button>`,
       ).join('')}</div>` : ''}`;
@@ -372,14 +396,15 @@
       const partner = shownSettings === null ? null : partnerOf(shownSettings);
       const named = savedSelf()?.name ?? null;
       const partnerSide = state.who === 'partner' && partner !== null;
-      const whoseParts = partnerSide ? [t('today_partner_chart', { name: partnerName(partner) })] : chartHeadingParts(state.chart);
+      const whoseParts = chartHeadingParts(partnerSide ? partnerBirth(partner) : state.chart);
       const whose = whoseParts.join(' · ');
+      const name = partnerSide ? partnerName(partner) : named;
       selfLabel.textContent = selfName();
       const place = shownSettings?.place;
       const atParts = place ? [t('today_at', { place: place.city })] : [];
       const at = atParts.map((part) => ` · ${part}`).join('');
       chartLine.innerHTML = format.line([...whoseParts, ...atParts]);
-      copiedLine = `${partnerSide || named === null ? whose : `${named} · ${whose}`}${at}`;
+      copiedLine = `${name === null ? whose : `${name} · ${whose}`}${at}`;
       whoSwitch.classList.toggle('hidden', partner === null);
       partnerLabel.textContent = partner === null ? '' : partnerName(partner);
       // With the chart in several couples, or one named that is not its partner, the
@@ -720,7 +745,7 @@
       const frontier = way === 'ahead' ? span.last : span.first;
       span.fetching[way] = frontier;
       try {
-        const response = await fetch('/api/today/days', {
+        const response = await window.EC_REQUEST.send('/api/today/days', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ ...span.body, [way === 'ahead' ? 'after' : 'before']: frontier }),
@@ -866,7 +891,6 @@
         ? [[partnerName(partner), answer.layers.day.pull], [selfName(), m.partner.pull]]
         : [[selfName(), answer.layers.day.pull], [partnerName(partner), m.partner.pull]];
       couple.innerHTML = `<h3 id="today-couple-title" class="today-section-title">${esc(t('today_couple'))}</h3>
-        <div class="today-couple-day"><span class="today-member-place">${esc(placeName('daily'))}</span>${cards(answer.layers.day.pillar, 'small')}</div>
         <ul class="today-couple-sides">${sides.map(([name, value], index) => `<li class="today-couple-side is-${index === 0 ? 'first' : 'second'}">
             <span class="today-couple-key" aria-hidden="true"></span>
             <span class="today-couple-name">${esc(name)}</span>
@@ -895,21 +919,45 @@
         ${figure ? relationshipFigure(r) : ''}
         ${r.line && line ? `<span class="today-relationship-line">${esc(r.line)}</span>` : ''}
       </li>`;
+    // A list of relationships: a run of them that share a canon line says it once, after
+    // the last, on the main page and on every page of the panel.
+    const relationshipList = (list, figure = false) => `<ul class="today-relationships">${list.map(
+      (r, at) => relationshipItem(r, figure, list[at + 1]?.line !== r.line)).join('')}</ul>`;
     // The chart on screen's own section: yours, by its saved name, or this one.
     const inThisChart = () => {
       const saved = savedSelf();
       if (saved !== null && saved.id === shownSettings?.my_chart) return t('today_in_chart');
       return saved?.name ? t('today_in_chart_of', { name: saved.name }) : t('today_in_this_chart');
     };
+    // The relationships by the pillar of the day they come from: the day's open, what the
+    // month, the year and the luck pillar bring (which change seldom) folded, each a
+    // line with its count; each stays as it was left while the page is open.
+    const openGroups = new Set(['day']);
     const drawInChart = () => {
-      const all = LAYERS.flatMap((name) => (answer.layers[name]?.relationships ?? []));
+      const groups = LAYERS.map((name) => ({ name, list: answer.layers[name]?.relationships ?? [] }))
+        .filter((group) => group.list.length > 0);
       const partner = shownSettings === null ? null : partnerOf(shownSettings);
       const title = state.who === 'partner' && partner !== null
         ? t('today_in_chart_of', { name: partnerName(partner) }) : inThisChart();
       inChart.innerHTML = `<h3 id="today-in-chart-title" class="today-section-title">${esc(title)}</h3>
-        ${all.length ? `<ul class="today-relationships">${all.map((r, at) => relationshipItem(r, true, all[at + 1]?.line !== r.line)).join('')}</ul>`
-          : `<p class="settings-note">${esc(t('today_in_chart_none'))}</p>`}`;
+        ${groups.length ? groups.map(({ name, list }) => {
+          const open = openGroups.has(name);
+          return `<section class="today-relationship-group" data-layer="${name}">
+            <h4 class="today-group-heading"><button type="button" class="today-group-toggle" data-today-group="${name}"
+              aria-expanded="${open}" aria-controls="today-group-${name}"><span class="today-group-name">${esc(`${layerName(name)} · ${list.length}`)}</span>${window.EC_ICONS.markup('chevron-down', 'today-group-chevron')}</button></h4>
+            <div id="today-group-${name}" class="today-group-list"${open ? '' : ' hidden'}>${relationshipList(list, true)}</div>
+          </section>`;
+        }).join('') : `<p class="settings-note">${esc(t('today_in_chart_none'))}</p>`}`;
     };
+    inChart.addEventListener('click', (event) => {
+      const toggle = event.target.closest('.today-group-toggle');
+      if (!toggle) return;
+      const name = toggle.dataset.todayGroup;
+      const open = toggle.getAttribute('aria-expanded') !== 'true';
+      if (open) openGroups.add(name); else openGroups.delete(name);
+      toggle.setAttribute('aria-expanded', String(open));
+      window.EC_MOTION.disclose(inChart.querySelector(`#today-group-${name}`), open);
+    });
 
     // ── The hours: a dial of the twelve double hours, by branch (Zi at the top, clockwise),
     // in their elements' colours, each with its call's mark; and the table, which says it
@@ -965,27 +1013,28 @@
               <th scope="col">${esc(t('today_hour_call'))}</th>
             </tr></thead>
             <tbody>${answer.hours.map((hour, index) => `<tr class="${hour.call === null ? '' : `call-${esc(hour.call)}`}"${index === clockDrawn.hour ? ' aria-current="time"' : ''}>
-              <th scope="row"><span lang="zh-Hant">${esc(hour.branch)}</span> ${esc(hour.pinyin)} · ${esc(t('animal_' + hour.sign.toLowerCase()))}${index === clockDrawn.hour ? ` <span class="today-hour-now">· ${esc(t('today_hour_now'))}</span>` : ''}</th>
-              <td>${hour.spans.map((span) => `${esc(clock(span.start))}–${esc(clock(span.end))}`).join('<br>')}</td>
+              <th scope="row"><span lang="zh-Hant">${esc(hour.branch)}</span> <span class="line-separator">${esc(hour.pinyin)} ·</span> <span class="today-hour-sign">${esc(t('animal_' + hour.sign.toLowerCase()))}${index === clockDrawn.hour ? ` <span class="today-hour-now">· ${esc(t('today_hour_now'))}</span>` : ''}</span></th>
+              <td>${hour.spans.map((span) => `<span class="today-hour-span">${esc(clock(span.start))}–${esc(clock(span.end))}</span>`).join('<br>')}</td>
               <td>${hour.ties.length ? esc(hour.ties.map(tieName).join(', ')) : `<span class="sr-only">${esc(t('today_none'))}</span>`}</td>
-              <td>${hour.call === null ? `<span class="sr-only">${esc(t('today_none'))}</span>` : `<span class="today-call-mark" aria-hidden="true"></span>${esc(t('today_call_' + hour.call))}`}</td>
+              <td>${hour.call === null ? `<span class="sr-only">${esc(t('today_none'))}</span>` : `<span class="today-call"><span class="today-call-mark" aria-hidden="true"></span>${esc(t('today_call_' + hour.call))}</span>`}</td>
             </tr>`).join('')}</tbody>
           </table>
         </div>`;
     };
 
     // ── The panel's topics ──
+    // Each part as its row names it: the character, its place in the pillar and, under
+    // them, its element; the numbers beside, so that the table fits the panel's width.
     const partsTable = (layer) => `<table class="today-parts">
         <thead><tr>
           <th scope="col">${esc(t('today_part'))}</th>
-          <th scope="col">${esc(t('today_part_element'))}</th>
           <th scope="col">${esc(t('today_part_weight'))}</th>
           <th scope="col">${esc(t('today_part_counts'))}</th>
           <th scope="col">${esc(t('today_part_value'))}</th>
         </tr></thead>
         <tbody>${layer.pull.parts.map((part) => `<tr>
-          <th scope="row"><span lang="zh-Hant">${esc(part.char)}</span> ${esc(part.pinyin)} · ${esc(t('today_role_' + part.role))}</th>
-          <td>${esc(t('element_' + part.element))}</td>
+          <th scope="row"><span class="today-part-name"><span lang="zh-Hant">${esc(part.char)}</span> ${esc(part.pinyin)} · ${esc(t('today_role_' + part.role))}</span>
+            <span class="today-part-element">${esc(t('element_' + part.element))}</span></th>
           <td>${esc(score(part.weight))}</td>
           <td>${esc(number(part.factor, 2))}</td>
           <td>${esc(score(part.value))}</td>
@@ -1019,14 +1068,14 @@
       const { stem, branch } = layer.pillar;
       return `<section class="today-detail-pillar">
         <h4 class="today-detail-subtitle">${esc(layerName(name))} · ${characters(stem, branch)}</h4>
-        <p>${esc(t('today_layer_pull', { pull: pull(layer.pull) }))}</p>
+        <p>${sentence('today_layer_pull', {}, { pull: verdict(layer.pull) })}</p>
         ${partsTable(layer)}
-        ${layer.relationships.length ? `<ul class="today-relationships">${layer.relationships.map((r) => relationshipItem(r)).join('')}</ul>` : ''}
+        ${layer.relationships.length ? relationshipList(layer.relationships) : ''}
         ${readingOf(name, layer)}
       </section>`;
     };
     const palace = (title, place) => `<h4 class="today-detail-subtitle">${esc(title)} · <span lang="zh-Hant">${esc(place.branch)}</span> ${esc(place.pinyin)}</h4>
-      ${place.relationships.length ? `<ul class="today-relationships">${place.relationships.map((r) => relationshipItem(r)).join('')}</ul>`
+      ${place.relationships.length ? relationshipList(place.relationships)
         : `<p class="settings-note">${esc(t('today_palace_quiet'))}</p>`}`;
     const topicMarkup = (topic) => {
       if (topic === 'day') {
@@ -1047,12 +1096,13 @@
         const partner = shownSettings === null ? null : partnerOf(shownSettings);
         const other = state.who === 'partner' ? selfName() : partnerName(partner);
         return `<h3 id="today-detail-title" class="panel-heading">${esc(t('today_topic_marriage'))}</h3>
-          <p>${esc(t('today_their_pull', { name: other, pull: pull(m.partner.pull) }))}</p>
+          <p>${sentence('today_their_pull', { name: other }, { pull: verdict(m.partner.pull) })}</p>
           <p>${esc(apart(m.pull_apart))}</p>
-          ${m.partner.luck === null ? '' : `<p>${esc(t('today_their_luck', { name: other, pull: pull(m.partner.luck.pull) }))} ${characters(m.partner.luck.pillar.stem, m.partner.luck.pillar.branch)}</p>`}
+          ${m.partner.luck === null ? '' : `<p>${sentence('today_their_luck', { name: other }, {
+            pillar: characters(m.partner.luck.pillar.stem, m.partner.luck.pillar.branch), pull: verdict(m.partner.luck.pull) })}</p>`}
           ${palace(t('today_spouse_palace'), m.spouse_palace)}
           <h4 class="today-detail-subtitle">${esc(t('today_with_their_chart', { name: other }))}</h4>
-          ${m.partner_chart.length ? `<ul class="today-relationships">${m.partner_chart.map((r) => relationshipItem(r)).join('')}</ul>`
+          ${m.partner_chart.length ? relationshipList(m.partner_chart)
             : `<p class="settings-note">${esc(t('today_palace_quiet'))}</p>`}`;
       }
       if (topic === 'work') {
@@ -1143,7 +1193,8 @@
     // Drawing replaces the page's buttons: the one that had focus hands it to its
     // counterpart in the new markup (the same topic, day or action), or, gone, to the
     // day's heading, so that focus stays on the page and its keys keep working.
-    const COUNTERPARTS = [['todayTopic', 'data-today-topic'], ['todayDay', 'data-today-day'], ['todayAction', 'data-today-action']];
+    const COUNTERPARTS = [['todayTopic', 'data-today-topic'], ['todayDay', 'data-today-day'], ['todayAction', 'data-today-action'],
+      ['todayGroup', 'data-today-group']];
     // A control can take focus while it is in the page, shown and enabled.
     const focusable = (node) => node.isConnected && !node.closest('.hidden') && !node.disabled;
     const keepingFocus = (change) => {
@@ -1174,11 +1225,11 @@
       detail.innerHTML = '';
     };
     // Says what the page shows instead of the day, with what can be done.
-    const instead = (text, actions) => keepingFocus(() => {
+    const instead = (text, actions, failed = false) => keepingFocus(() => {
       leaveDay();
       putPlaceAway();
       putGenderAway();
-      sayNotice(text, actions);
+      sayNotice(text, actions, failed);
     });
 
     // ── Where you are, asked for here while the account keeps no place ──
@@ -1355,7 +1406,7 @@
           dropKnown();
           cancelDrag();
         }
-        const response = await fetch('/api/today', {
+        const response = await window.EC_REQUEST.send('/api/today', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(body),
@@ -1370,18 +1421,13 @@
           if (mine === asked) await show(state);
           return;
         }
-        let value;
-        try {
-          value = await response.json();
-        } catch (err) {
-          throw new Error(t('today_answer_error'), { cause: err });
-        }
+        const value = await window.EC_REQUEST.read(response, t('today_answer_error'));
         if (mine !== asked) {
           if (response.ok) absorb(value, { date: body.date, chart: body.chart }, basis);
           return;
         }
         if (!response.ok) {
-          instead(typeof value?.detail === 'string' ? value.detail : t('today_answer_error'), [['retry', t('today_retry')]]);
+          instead(window.EC_REQUEST.said(response, value, t('today_answer_error')), [['retry', t('today_retry')]], true);
           return;
         }
         const reply = checked(value);
@@ -1398,13 +1444,12 @@
         answer = reply;
         keepingFocus(draw);
         ready(true);
-        if (state.who === 'partner') sayNotice(t('today_partner_note', { name: partnerName(partner), place: kept.place.city }));
-        else if (gone !== null) sayNotice(gone);
+        if (gone !== null) sayNotice(gone);
         status.textContent = t('today_status', { day: longDate(state.day), pull: pull(answer.layers.day.pull) });
       } catch (err) {
         if (mine !== asked) return;
         console.error(err);
-        instead(err.message || t('today_answer_error'), [['retry', t('today_retry')]]);
+        instead(err.message || t('today_answer_error'), [['retry', t('today_retry')]], true);
       } finally {
         if (mine === asked) view.removeAttribute('aria-busy');
       }
@@ -1595,7 +1640,7 @@
     });
     pageSwitch.addEventListener('click', (event) => {
       const button = event.target.closest('button[data-page="chart"]');
-      if (button && state !== null) onChart(chartLink(state));
+      if (button && state !== null) onChart(shownChartLink());
     });
     accountButton.addEventListener('click', () => account.open());
     printButton.addEventListener('click', () => {
@@ -1678,7 +1723,7 @@
         list.push({ label: button.textContent.trim(), run: () => move({ topic: button.dataset.todayTopic }, 'pushState'), icon: 'chevron-right' });
       });
       list.push(
-        { label: t('page_chart'), run: () => onChart(chartLink(state)), icon: 'columns-4' },
+        { label: t('page_chart'), run: () => onChart(shownChartLink()), icon: 'columns-4' },
         { label: t('copy_link'), run: () => copyLink.click(), icon: 'link-2' },
       );
       // The day as text and on paper, once its answer is drawn.
@@ -1704,7 +1749,7 @@
       state: () => state,
       // The birth of the chart whose day is shown, as the library tells births apart; null
       // while Today is not shown.
-      screenBirth: () => (state === null ? null : chartBirth(state.chart)),
+      screenBirth: () => (state === null ? null : shownBirth()),
       // A sign-out forgets the settings read for the account and leaves nothing of its day
       // on the page.
       forget: () => {

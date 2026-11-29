@@ -3,14 +3,15 @@
 // language, which side is which and, on a narrow screen, which of the two is shown.
 (() => {
   const SIDES = ['a', 'b'];
-  const create = ({ view, translate: t, heading, onAddress, onLanguage, onClose, toast, ready }) => {
+  const create = ({ view, translate: t, heading, nameOf, onAddress, onLanguage, onClose, toast, ready }) => {
     const charts = view.querySelector('#compare-charts');
+    const names = view.querySelector('#compare-names');
     const shownSwitch = view.querySelector('#compare-sides');
     const languageSwitch = view.querySelector('#compare-language');
     const swapButton = view.querySelector('#compare-swap');
     const copyButton = view.querySelector('#compare-copy-link');
     const closeButton = view.querySelector('#compare-close');
-    if (!charts || !shownSwitch || !languageSwitch || !swapButton || !copyButton || !closeButton) {
+    if (!charts || !names || !shownSwitch || !languageSwitch || !swapButton || !copyButton || !closeButton) {
       throw new Error('Comparison view is incomplete.');
     }
     if (typeof ready !== 'function') throw new Error('The comparison needs the page to make sure of the session.');
@@ -29,9 +30,18 @@
       next.set('lang', lang);
       return next.toString();
     };
+    // Each side named as the chart's page names its chart: its saved name, or, unsaved,
+    // its place in the pair; on the side's switch, over its chart and in its frame's title.
+    const sideName = (side) => nameOf(pair[side]) ?? t(side === 'a' ? 'compare_first' : 'compare_second');
     const title = () => {
       SIDES.forEach((side, index) => {
-        frames[side].title = t('compare_frame', { n: index + 1, chart: heading(pair[side]) });
+        const name = sideName(side);
+        frames[side].title = t('compare_frame', { n: index + 1, chart: `${nameOf(pair[side]) === null ? '' : `${name} · `}${heading(pair[side])}` });
+        names.querySelector(`[data-compare-name="${side}"]`).textContent = name;
+        // The side's own words, beside the icon its control draws: never the button's whole text.
+        const label = shownSwitch.querySelector(`button[data-compare-side="${side}"] .compare-side-name`);
+        if (!label) throw new Error('The comparison\'s side switch has no name.');
+        if (label.textContent !== name) label.textContent = name;
       });
       document.title = t('compare_page_title', { first: heading(pair.a), second: heading(pair.b) });
     };
@@ -163,7 +173,11 @@
     });
     closeButton.addEventListener('click', () => onClose(pair.a));
 
-    return { show, hide };
+    // The saved charts read (app.js): the sides take their names.
+    const rename = () => {
+      if (pair !== null) title();
+    };
+    return { show, hide, rename };
   };
   window.EC_COMPARE = { create };
 })();

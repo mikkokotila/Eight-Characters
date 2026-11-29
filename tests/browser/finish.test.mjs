@@ -168,7 +168,7 @@ for (const profile of profiles) {
       await openLink(page, `/#chart?${chartParams()}`);
       const mark = page.locator('.pillar[data-pillar="hour"] .pillar-mark');
       assert.match(await mark.textContent(), /^changed 12 min 24 s ago$/);
-      assert.match(await page.locator('#chart-solar-time').textContent(), /· 1 h 17 min 36 s behind clock time$/);
+      assert.match(await page.locator('#chart-solar-time').textContent(), /\u00a0· 1\u00a0h\u00a017\u00a0min\u00a036\u00a0s behind clock time$/);
       // Every line of the mark holds more than one word: at the page's width, and on a
       // narrow screen, where the mark wraps. Its words are its spaces' parts, a number and
       // its unit one, wherever they stand in its text.

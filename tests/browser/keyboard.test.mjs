@@ -204,8 +204,8 @@ for (const profile of profiles) {
       assert.deepEqual(await openDialogs(page), ['command-palette']);
       assert.equal(await focused(page), 'palette-input');
       const all = await options();
-      for (const expected of ['Day Master · Ji — Yin Earth Topic', 'Chou month Topic', 'Relationships (1) Topic',
-        'Hour–Year · Stem combination Relationships',
+      for (const expected of ['Day Master · 己 Ji — Yin Earth Topic', 'Chou month Topic', 'Relationships · 1 Topic',
+        'Stem combination · 壬 Ren · Hour – 丁 Ding · Year Relationships',
         'Direct Wealth Roles', 'Hour · 壬申 Ren Shen Pillar', 'Ten Gods Show', 'FI Language',
         'Copy link Chart', 'Edit Chart', 'New chart Chart', 'Keys Chart']) {
         assert.ok(all.includes(expected), `${expected} in ${JSON.stringify(all)}`);
@@ -215,7 +215,7 @@ for (const profile of profiles) {
       assert.deepEqual(all.filter((option) => /evolution/i.test(option)), []);
       // Words narrow the list; Enter runs the chosen one, as one step of the history.
       await page.keyboard.type('hour year');
-      assert.deepEqual(await options(), ['Hour–Year · Stem combination Relationships']);
+      assert.deepEqual(await options(), ['Stem combination · 壬 Ren · Hour – 丁 Ding · Year Relationships']);
       await press(page, 'Enter');
       assert.deepEqual(await openDialogs(page), []);
       assert.equal(await topicOf(page), 'relationships/stem_combination:4:year-hour');
@@ -264,7 +264,7 @@ for (const profile of profiles) {
     }
     // In English the Day Master line opens the Day Master's page of readings.
     const AFTER_BAR = [
-      'Day Master · Ji — Yin Earth',
+      'Day Master · 己 Ji — Yin Earth',
       'Chou month', 'Roots in 3 branches', 'Roles', 'relationships-topic',
       '壬申 Ren Shen', 'hour stem', '己丑 Ji Chou', '癸丑 Gui Chou', '丁卯 Ding Mao',
     ];

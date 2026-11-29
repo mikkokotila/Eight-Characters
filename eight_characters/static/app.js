@@ -147,10 +147,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const offset = Math.round((reading - birth) / 1000);
     const difference = offset === 0
       ? requiredTranslation('clock_offset_none')
+      // The offset is one length of time, never parted ("1 h / 17 min"); the dot is
+      // held to the word before it.
       : requiredTranslation(offset < 0 ? 'clock_offset_behind' : 'clock_offset_ahead',
-        { duration: formatDuration(Math.abs(offset)) });
+        { duration: formatDuration(Math.abs(offset)).replaceAll(' ', '\u00a0') });
     const solar = requiredTranslation('true_solar_time', { time: shown });
-    return { reading, solar, text: `${solar} · ${difference}` };
+    return { reading, solar, text: `${solar}\u00a0· ${difference}` };
   };
 
   // ── The chart's flags: the Zi-hour alternative, and notices ──
@@ -223,7 +225,7 @@ document.addEventListener('DOMContentLoaded', () => {
     ziSwitch.classList.toggle('hidden', zi === null);
     ziSwitch.innerHTML = zi === null ? '' : `
       <p class="zi-switch-note" id="zi-switch-note">${esc(requiredTranslation('zi_switch_note'))}</p>
-      <div class="zi-switch-options">${ZI_CONVENTIONS.map((convention) => `
+      <div class="zi-switch-options segmented">${ZI_CONVENTIONS.map((convention) => `
         <button type="button" data-zi-convention="${convention}" aria-pressed="${convention === zi.current}">${
           esc(requiredTranslation(`zi_${convention}`))}</button>`).join('')}
       </div>`;
@@ -459,18 +461,18 @@ document.addEventListener('DOMContentLoaded', () => {
     // Responses can arrive out of order; only the lookup for the current input may be shown.
     const isStale = () => request.signal.aborted || locationInput.value.trim() !== cityQuery;
     try {
-      const res = await fetch('/api/location_suggest', {
+      const res = await window.EC_REQUEST.send('/api/location_suggest', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ query: cityQuery, limit: 8 }),
         signal: request.signal,
       });
-      const data = await res.json();
+      const data = await window.EC_REQUEST.read(res, t('suggest_error'));
       if (isStale()) {
         return;
       }
       if (!res.ok) {
-        throw new Error(data.detail || t('suggest_error'));
+        throw new Error(window.EC_REQUEST.said(res, data, t('suggest_error')));
       }
       if (!Array.isArray(data.suggestions)) {
         throw new Error(t('suggest_error'));
@@ -609,7 +611,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // chart may have signed in since, and that account must not be forgotten.
   const askForPillars = async (request, wanted) => {
     // The canon speaks English: its readings come with an English chart only.
-    const post = (asked) => fetch('/api/four_pillars', {
+    const post = (asked) => window.EC_REQUEST.send('/api/four_pillars', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...asked, include_reading: asked.lang === 'en' }),
@@ -646,10 +648,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     const { asked: request, response: pillarsRes } = answer;
     const withReading = request.lang === 'en';
-    const pillarsData = await pillarsRes.json();
+    const pillarsData = await window.EC_REQUEST.read(pillarsRes, t('pillars_error'));
     if (serial !== drawing) return false;
     if (!pillarsRes.ok) {
-      throw new Error(pillarsRes.status === 401 ? t('account_needed') : pillarsData.detail || t('pillars_error'));
+      throw new Error(pillarsRes.status === 401 ? t('account_needed') : window.EC_REQUEST.said(pillarsRes, pillarsData, t('pillars_error')));
     }
     // The page's language, set while the chart was on its way (in the account's menu,
     // say, or by the comparison around this chart), is the chart's: it is asked for again
@@ -934,12 +936,12 @@ document.addEventListener('DOMContentLoaded', () => {
       followAddress();
       return;
     }
-    addressForm('pushState');
+    addressForm('pushState', { from: 'chart' });
   });
 
   newChartBtn.addEventListener('click', () => {
     leaveChart();
-    addressForm('pushState');
+    addressForm('pushState', { from: 'chart' });
     form.reset();
     clearResolvedLocation();
     setFieldError(dateInput, dateStatus, '');
@@ -959,14 +961,17 @@ document.addEventListener('DOMContentLoaded', () => {
       const list = panel.querySelector('.hidden-stems-list');
       if (!list) return;
 
+      // Each hidden stem by its character and pinyin, then its element, as the month's
+      // page names them (己 Ji · Yin Earth); a narrow card parts the line after the dot.
       list.innerHTML = pillarData.hidden_stems
         .map((hs) => {
+          if (typeof hs.pinyin !== 'string' || !hs.pinyin) throw new Error(t('context_error'));
           const elementName = t('element_' + hs.element);
           const qiLabel = t('qi_' + hs.qi_type);
           return `
             <div class='hidden-stem-item' data-hidden-stem='${esc(hs.char)}'>
               <span class='hidden-stem-dot ${esc(hs.element)}'></span>
-              <span class='hidden-stem-label'>${esc(hs.polarity)} ${esc(elementName)}</span>
+              <span class='hidden-stem-label'><span lang='zh-Hant'>${esc(hs.char)}</span> <span class='line-separator'>${esc(hs.pinyin)} ·</span> <span class='hidden-stem-element'>${esc(hs.polarity)} ${esc(elementName)}</span></span>
               <span class='hidden-stem-type'>${esc(qiLabel)}</span>
             </div>`;
         })
@@ -1674,9 +1679,16 @@ document.addEventListener('DOMContentLoaded', () => {
     addressed = { topic: currentTopic(), display: displayMode, luck: luck.standing(), life: luck.lifeView() };
     if (embedded) window.parent.postMessage({ type: 'ec-chart', hash: location.hash, title: document.title }, location.origin);
   };
-  const addressForm = (method) => {
-    history[method](null, '', formAddress());
+  // The form opened from a chart (New chart, Edit) is a history entry of its own that
+  // says so: while it shows, its Close goes back to that chart.
+  const formClose = document.getElementById('form-close');
+  if (!formClose) throw new Error('The form has no way back.');
+  const syncFormClose = () => formClose.classList.toggle('hidden', history.state?.from !== 'chart');
+  formClose.addEventListener('click', () => history.back());
+  const addressForm = (method, state = null) => {
+    history[method](state, '', formAddress());
     addressed = null;
+    syncFormClose();
   };
 
   // After a reader's click or key on the chart, the address follows what is open.
@@ -1998,6 +2010,11 @@ document.addEventListener('DOMContentLoaded', () => {
     view: compareView,
     translate: requiredTranslation,
     heading: headingOf,
+    // A side's saved name, as the chart's page names it, once the saved charts are read.
+    nameOf: (params) => {
+      const kept = settingsPage.current();
+      return kept === null ? null : window.EC_LIBRARY.savedOf(kept, readChartLink(`${CHART_ROUTE}${params}`))?.name ?? null;
+    },
     onAddress: (hash) => history.replaceState(null, '', `${formAddress()}${hash}`),
     onLanguage: (lang) => {
       currentLanguage = i18n.setLanguage(lang);
@@ -2708,6 +2725,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const followAddress = async () => {
     const arrival = ++arrivals;
     dropErrorToast();
+    syncFormClose();
     // Until the address is followed, opening its topic is not a reader's step.
     addressed = null;
     // An earlier arrival or a creation still under way is superseded, and so is its wait.
@@ -2927,6 +2945,8 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       inputView.classList.add('hidden');
       compare.show(pair.a.params, pair.b.params, currentLanguage);
+      // The sides are named by the saved charts, as the chart's page names its chart.
+      settingsPage.load(() => arrival === arrivals, { signIn: false }).then(() => compare.rename(), (err) => console.error(err));
       return;
     }
     askForChart();
@@ -2964,21 +2984,24 @@ document.addEventListener('DOMContentLoaded', () => {
     // it settles (first.js). Its Edit finds the birth in the form.
     if (link.time === 'unknown' || (!embedded && !account.signedIn())) {
       leaveChart();
-      inputView.classList.add('hidden');
       const titleParts = link.time === 'unknown'
         ? [formatDate(parseWallClock(`${link.date}T12:00`)), t('first_time_unknown'), link.place.city]
         : birthParts(link);
       document.title = t('chart_page_title', { chart: titleParts.join(' · ') });
+      // Meanwhile the form says it is creating the chart, as for the whole chart.
+      setPending(true);
       try {
         await first.show(link, { title: formatLine(titleParts), visitor: !embedded && !account.signedIn() });
+        if (arrival === arrivals) inputView.classList.add('hidden');
       } catch (err) {
         if (arrival !== arrivals) return;
         console.error(err);
         first.hide();
-        inputView.classList.remove('hidden');
         document.title = t('page_title');
         setFormError(err.message || t('first_error'));
         addressForm('replaceState');
+      } finally {
+        if (arrival === arrivals) setPending(false);
       }
       return;
     }

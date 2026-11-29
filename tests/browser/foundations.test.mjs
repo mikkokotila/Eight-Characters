@@ -580,7 +580,7 @@ for (const profile of profiles) {
       await page.locator('#create-chart-btn').click();
       const error = page.locator('#form-error');
       await error.waitFor({ state: 'visible' });
-      assert.equal(await error.textContent(), 'Stopped by the test.');
+      assert.equal(await error.textContent(), 'The server could not answer just now. Try again in a moment.');
       assert.equal(await error.getAttribute('role'), 'alert');
       assert.equal(await page.locator('#location-status').textContent(), placeStatus);
       assert.equal(await page.locator('#chart-view').isVisible(), false);
@@ -627,7 +627,7 @@ for (const profile of profiles) {
       await page.locator('[data-lang="en"]').click();
       assert.deepEqual(await headings(), ['H1 Eightchord']);
       await openChart(page, { lang: 'en' });
-      assert.deepEqual(await headings(), ['H1 February 4, 1988 · 16:30 · Chengdu', 'H2 Day Master · Ji — Yin Earth']);
+      assert.deepEqual(await headings(), ['H1 February 4, 1988 · 16:30 · Chengdu', 'H2 Day Master · 己 Ji — Yin Earth']);
     });
 
     check('card highlights stay within half the gap between stacked cards', async (page) => {

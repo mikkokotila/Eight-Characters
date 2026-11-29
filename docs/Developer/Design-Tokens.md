@@ -173,7 +173,8 @@ one focus: its edge in `--ink-2` and `--shadow-1`. Every other control takes the
 ring: a 2px `--ink-2` outline, 2px out. An empty date or time shows its format in
 `--ink-3`, as a placeholder does, in every browser.
 
-A group of choices (a pill of them, the gender, the partner in view) is a control's
+A group of choices (a pill of them, the gender, the partner in view, the Zi-hour
+convention) is a control's
 height plus its `--space-1` padding and hairline: 46px, and 54px on a phone. The
 start page's language switch is itself a control's height, its two choices within
 it, so it stands level with the account's button beside it. In the toolbar's words the
@@ -189,7 +190,7 @@ sizes:
 | Size | Where | Character | Corners | Draws |
 |---|---|---|---|---|
 | full | the chart; Today's day | `--text-6` | `--radius-5`, `--radius-2` | its lines and names |
-| small | Today's pillars at noon; the couple's day | `--text-4` | `--radius-4`, `--radius-2` | its pinyin |
+| small | Today's pillars at noon | `--text-4` | `--radius-4`, `--radius-2` | its pinyin |
 | tile | a saved chart's pillars; the life grid | `--text-3` | `--radius-4`, `--radius-2` | its pinyin |
 | tiny | Today's relationships, one width (52px) | `--text-2` | `--radius-3`, `--radius-1` | its pinyin |
 
@@ -229,8 +230,23 @@ the name's case.
 - **A line of parts** (a birth: its date · its time · its place) parts only after a dot,
   so that no line begins with one (`.line-separator`).
 - **What is chosen or current** is the dark fill in a pill, and elsewhere (a pillar's
-  name with its page open, the day in the run, the chart on screen in a list) an
-  `--ink-1` outline.
+  name with its page open, a pillar of the day with its page open, the day in the run,
+  the chart on screen in a list) an `--ink-1` outline.
+- **A row's sign** stands at its end, after its words: a chevron down for what opens
+  beneath it (a reading, a group, a pillar's page), a chevron right for what steps into
+  a page of its own (a role, a relationship).
+- **A name** is one name wherever it stands: a stem, a branch or a pillar by its
+  character, then its pinyin (己 Ji, 庚 Geng · Yang Metal, the Day Master · 己 Ji — Yin
+  Earth); a relationship by its kind, then its members, each by its character, pinyin
+  and place (Stem combination · 壬 Ren · Hour – 丁 Ding · Year); a place by its name,
+  its coordinates and its time zone, a dot between each.
+- **A pull** in a sentence keeps its band's mark before its word, and never parts from
+  it; a side day's mark is sized as its words are, never scaled.
+- **Waiting** is said where the answer will stand: the main action's words for a chart
+  (Creating chart…), a line for the day; no page shows empty meanwhile.
+- **A failure** is said in the page's words, in the framed notice in the error's ink,
+  with Try again where the page can ask again (`request.js`): never the browser's
+  ("Failed to fetch") nor a failed server's; a refusal keeps the API's reason.
 
 ## The pillars and the panel
 

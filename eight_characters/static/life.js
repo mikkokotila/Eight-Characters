@@ -13,12 +13,16 @@
   const MEMBER_ORDER = [...NATAL, 'luck'];
   const PHASES = ['stem', 'branch'];
   const VIEWS = ['grid', 'pillars'];
+  // The kinds of relationship, in the order their legend names them.
+  const KINDS = ['stem_combination', 'branch_combination', 'directional_combination', 'harmony_frame', 'half_frame',
+    'branch_clash', 'punishment', 'half_punishment', 'self_punishment', 'harm'];
 
   // `onChoose(path)` is told when a row is pressed, with its period as the address names
   // it: before, or <sequence>/<phase>.
   const create = ({ root, translate: t, escape: esc, onChoose }) => {
     const section = root.querySelector('#life');
     const meta = root.querySelector('#life-meta');
+    const kinds = root.querySelector('#life-kinds');
     const head = root.querySelector('#life-head');
     const body = root.querySelector('#life-body');
     const switcher = root.querySelector('#life-view');
@@ -35,8 +39,10 @@
     const decadeOf = (sequence) => life.decades.find((decade) => decade.sequence === sequence);
     const ordered = (relationship) => [...relationship.members]
       .sort((a, b) => MEMBER_ORDER.indexOf(a.pillar) - MEMBER_ORDER.indexOf(b.pillar));
-    // A relationship as the lists name it: its places, then its kind.
-    const nameOf = (relationship) => `${ordered(relationship).map((m) => t('pillar_' + m.pillar)).join('–')} · ${t('relationship_' + relationship.kind)}`;
+    // A relationship as every page names it: its kind, then each member by its character,
+    // pinyin and place.
+    const nameOf = (relationship) => `${t('relationship_' + relationship.kind)} · ${ordered(relationship)
+      .map((m) => `${m.char} ${m.pinyin} · ${t('pillar_' + m.pillar)}`).join(' – ')}`;
 
     // ── The head: the chart, compact, each pillar's stem beside its branch ──
     const mini = (part, char, pinyin, element) => `<span class="life-mini ${esc(element)}" data-part="${part}">
@@ -119,7 +125,7 @@
           cells[m.pillar].runs.push({ attrs, to, lane: r.component });
           // The first natal member's mark names the characters, in the chart's order.
           cells[m.pillar].marks += `<span class="life-mark" ${attrs} style="--at: ${at}" title="${esc(label)}">
-              <span class="relationship-mark"></span>${index === 0 ? `<b>${esc(ordered(r).map((x) => x.pinyin).join('-'))}</b>` : ''}</span>`;
+              <span class="relationship-mark"></span>${index === 0 ? `<b><span lang="zh-Hant">${esc(ordered(r).map((x) => x.char).join(''))}</span> ${esc(ordered(r).map((x) => x.pinyin).join('-'))}</b>` : ''}</span>`;
         });
         if (natal.length > 1) {
           const first = NATAL.indexOf(natal[0].pillar);
@@ -144,8 +150,8 @@
       return `<button type="button" class="life-phase" data-life="${decade.sequence}/${phase}" data-part="${phase}"
           tabindex="-1" aria-controls="luck-detail" aria-expanded="false">
           <span class="life-tile glyph ${esc(card.element)}" lang="zh-Hant">${esc(card.char)}</span>
-          <span class="life-phase-name">${esc(life.names(card.char))}<span class="life-now">${esc(t('luck_today'))}</span></span>
-          <span class="life-phase-role"><span class="life-role-name">${esc(t('ten_god_' + brings.ten_god))}${brings.new_to_chart ? ' ·' : ''}</span>${brings.new_to_chart ? ` <span class="life-new">${esc(t('life_new'))}</span>` : ''}</span>
+          <span class="life-phase-name">${esc(life.names(card.char))}<span class="life-now">${esc(t('luck_today'))}</span>${brings.new_to_chart ? `<span class="life-new">${esc(t('life_new'))}</span>` : ''}</span>
+          <span class="life-phase-role"><span class="life-role-name">${esc(t('ten_god_' + brings.ten_god))}</span></span>
           <span class="life-phase-years">${life.year(span.start)}<span class="life-phase-to">–${life.year(span.end)}</span><span class="life-phase-age"> · ${esc(t('life_age', { age }))}</span></span>
           <span class="life-phase-more">${esc(phase === 'stem' ? `${brings.polarity} ${t('element_' + brings.element)}` : branchMore(decade))}</span>
         </button>`;
@@ -303,6 +309,7 @@
       if (life === null) {
         section.classList.add('hidden');
         meta.textContent = '';
+        kinds.replaceChildren();
         head.innerHTML = '';
         body.innerHTML = '';
         todayLine = null;
@@ -313,6 +320,13 @@
         count: life.decades.length, age: life.startAge,
         from: life.year(life.decades[0].start), to: life.year(life.decades[life.decades.length - 1].end),
       });
+      // Each kind the grid draws, by its line, as the marks and the runs draw it: on a
+      // phone, where the marks are not drawn, the only key to the runs.
+      const drawn = new Set(life.decades.flatMap((decade) => decade.interactions.map((r) => r.kind)));
+      const unknown = [...drawn].filter((kind) => !KINDS.includes(kind));
+      if (unknown.length) throw new Error(`Unknown relationship kinds: ${unknown.join(', ')}.`);
+      kinds.innerHTML = KINDS.filter((kind) => drawn.has(kind)).map((kind) => `<li class="life-kind" data-kind="${kind}">
+          <span class="relationship-mark"></span>${esc(t('relationship_' + kind))}</li>`).join('');
       drawHead();
       drawBody();
       setView(view);

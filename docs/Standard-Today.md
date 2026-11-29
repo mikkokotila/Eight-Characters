@@ -82,8 +82,9 @@ From the top:
   pull and its place on the scale. The luck pillar gives its decade and phase, or says
   there is none on the day; by phase, its stem rests in the branch phase, drawn as the
   chart draws a phase not in force. Each pillar opens its own page.
-- **The couple,** when the chart on screen is in one: the day's pillar once, named as
-  this day (both are read on the same day at the same place), each side's pull by mark,
+- **The couple,** when the chart on screen is in one (both are read on the same day at
+  the same place, whose pillar heads the page and stands at noon: the couple draws it no
+  third time): each side's pull by mark,
   word and score, both on one neutral scale (each chart's elements are its own), and
   whether the day pulls them apart, as the API says. Each side is its name and a
   triangle of its own on the scale, the first pointing down over it and the second up
@@ -97,7 +98,11 @@ From the top:
   chart (the partner's under the partner's day), each named, the member outlined on its
   card. A relationship of three members draws all three. The pillars stand in the same
   columns in every relationship, and their cards are one width. Relationships in a row
-  that share one canon line say it once, after the last of them.
+  that share one canon line say it once, after the last of them, here and in every list
+  of the panel's. They stand by the pillar of the day they come from, each group a line
+  with its count (Day · 6): the day's open, the month's, the year's and the luck pillar's,
+  which change seldom, folded; each group stays as it was left while the page is open,
+  and prints open.
 - **The hours:** a dial of the twelve double hours, by branch, Zi at the top and
   clockwise: true solar hours, so the dial has no clock times. Each wedge is in its
   branch's element colours, with the branch and its pinyin and its call's mark. On
@@ -181,7 +186,9 @@ address. Choosing another replaces the address, keeps whose day and the open top
 on the partner's side turns to the chosen partner's side.
 
 The partner's day turns the whole page to the partner's chart, counted at where you
-are, and the page says so. Opening a partner's chart opens its own Today, which reads
+are: its birth heads the page, the library's button names the partner, and Chart opens
+the partner's chart, as on any chart's own day; the switch says whose day it is, and no
+notice repeats it. Opening a partner's chart opens its own Today, which reads
 its own first couple unless its address names one. Marriage, the couple, In your chart,
 Copy as text and Print read the couple in view: each pull, whether the day pulls them
 apart (said to you, "pulls you apart", only when one of the two is yours; otherwise "pulls

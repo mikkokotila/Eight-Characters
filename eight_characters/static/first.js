@@ -108,7 +108,6 @@
     const show = async (link, { title, visitor }) => {
       const mine = ++asking;
       const timed = link.time !== 'unknown';
-      view.classList.remove('hidden');
       view.setAttribute('aria-busy', 'true');
       try {
         const where = { timezone: link.place.timezone, latitude: link.place.latitude, longitude: link.place.longitude };
@@ -116,15 +115,18 @@
         // The link's Zi-hour convention decides when its day changes at night, as on the
         // whole chart.
         const conventions = link.zi === 'split_midnight' ? {} : { conventions: { zi_convention: link.zi } };
-        const response = await fetch('/api/first_chart', {
+        const response = await window.EC_REQUEST.send('/api/first_chart', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ date: link.date, ...(timed ? { time: link.time } : {}), location: where, ...conventions }),
         });
-        const payload = await response.json();
+        const payload = await window.EC_REQUEST.read(response, t('first_error'));
         if (mine !== asking) return;
-        if (!response.ok) throw new Error(typeof payload?.detail === 'string' ? payload.detail : t('first_error'));
+        if (!response.ok) throw new Error(window.EC_REQUEST.said(response, payload, t('first_error')));
         const { chart, changes: moved, dayMaster } = read(payload, timed);
+        // Shown once its answer is in, and drawn at once: while it is asked for, the form
+        // says so, as for the whole chart (app.js), and no empty page shows meanwhile.
+        view.classList.remove('hidden');
         visitorShown = visitor;
         // The birth's line, as markup that parts only after a dot (app.js formatLine).
         heading.innerHTML = title;
@@ -132,7 +134,7 @@
         pillars.innerHTML = ORDER.map((name) => column(name, chart[name] ?? null, moved.some((change) => change.pillar === name))).join('');
         changes.innerHTML = moved.map((change) => `<li>${esc(changeLine(change, chart[change.pillar]))}</li>`).join('');
         changes.classList.toggle('hidden', moved.length === 0);
-        masterTitle.textContent = `${t('ten_god_day_master')} · ${dayMaster.pinyin} — ${elementOf(dayMaster)}`;
+        masterTitle.innerHTML = `${esc(t('ten_god_day_master'))} · <span lang="zh-Hant">${esc(dayMaster.stem)}</span> ${esc(dayMaster.pinyin)} — ${esc(elementOf(dayMaster))}`;
         // The Day Master is the day pillar's stem: when the day changes during an
         // unknown time, it holds from the change, and the other side's is named.
         const dayChange = moved.find((change) => change.pillar === 'day');

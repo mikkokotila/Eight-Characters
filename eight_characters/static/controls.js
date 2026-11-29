@@ -8,7 +8,7 @@
     '#display-switch button', '#luck-switch button',
     '#chart-language button', '#compare-language button', '.lang-btn',
     '#copy-link-btn', '#copy-text-btn', '#print-btn', '#back-btn', '#new-chart-btn', '#compare-btn',
-    '#chart-account', '#today-account', '#settings-account',
+    '#chart-account', '#today-account', '#settings-account', '#account-btn', '#form-close',
     '#relationships-topic', '#context-controls button', '.canon-day-master-line',
     '.panel-close', '.pillar-identity', '#pillars .card.branch',
     '.role-choice', '[data-root-pillar]', '[data-role-back]', '.relationship-chip',
@@ -37,12 +37,13 @@
   // panel; the day's Today step, a jump rather than a step, says its word too.
   const ACTIONS = ['copy-link-btn', 'copy-text-btn', 'print-btn', 'back-btn', 'new-chart-btn', 'compare-btn',
     'chart-account', 'today-copy-link', 'today-copy-text', 'today-print',
-    'today-account', 'settings-account', 'compare-swap', 'compare-copy-link', 'compare-account'];
+    'today-account', 'settings-account', 'account-btn', 'compare-swap', 'compare-copy-link', 'compare-account'];
   const fixed = {
     'copy-link-btn': ['link-2', 'link'], 'copy-text-btn': ['clipboard-list', 'copy'], 'print-btn': ['printer', 'print'],
     'back-btn': ['pencil', 'edit'], 'new-chart-btn': ['square-plus', 'new'],
     'chart-account': ['user-round', 'account'],
     'today-account': ['user-round', 'account'], 'settings-account': ['user-round', 'account'],
+    'account-btn': ['user-round', 'account'], 'form-close': ['x', 'form_close'],
     'compare-account': ['user-round', 'account'],
     'compare-btn': ['columns-2', 'compare'], 'compare-swap': ['arrow-left-right', 'swap'],
     'compare-copy-link': ['link-2', 'link'], 'compare-close': ['x', 'comparison_close'],
@@ -54,6 +55,9 @@
     let label = labelOf(node);
     let icon = null; let key = null; let only = false; let count = null; let caption = null;
     let place = node; let words = null; let title = null; let captionIn = null;
+    // A row that steps into a page of its own (a role, a relationship) has its chevron at
+    // its end, after its words, as every row's sign stands; it points on, not down.
+    let atEnd = false;
     if (fixed[node.id]) { [icon, key] = fixed[node.id]; only = true; if (ACTIONS.includes(node.id)) words = 'icon-label'; }
     else if (node.matches('#display-switch button')) {
       [icon, key] = { characters: ['languages', 'characters'], 'ten-gods': ['orbit', 'gods'], 'hidden-stems': ['layers-2', 'hidden'] }[node.dataset.display];
@@ -86,12 +90,12 @@
       key = node.getAttribute('aria-expanded') === 'true' ? 'hidden_close' : 'hidden_open';
       label = node.querySelector('.animal-name')?.textContent.trim() ?? text('display_hidden_stems');
     } else if (node.matches('.role-choice')) {
-      icon = 'chevron-right'; key = 'role'; place = node.querySelector('.role-choice-name'); label = place.textContent.trim();
+      icon = 'chevron-right'; key = 'role'; place = node.querySelector('.role-choice-name'); label = place.textContent.trim(); atEnd = true;
     } else if (node.matches('[data-root-pillar]')) {
       icon = 'sprout'; key = 'inspect_roots'; label = text('tip_inspect_roots_label');
     } else if (node.matches('[data-role-back]')) { icon = 'arrow-left'; key = 'back'; }
     else if (node.matches('.relationship-chip')) {
-      icon = 'chevron-right'; key = 'relationship'; label = node.querySelector('.relationship-chip-label')?.textContent.trim() ?? label;
+      icon = 'chevron-right'; key = 'relationship'; label = node.querySelector('.relationship-chip-label')?.textContent.trim() ?? label; atEnd = true;
     } else if (node.matches('.canon-line-toggle')) {
       key = node.getAttribute('aria-expanded') === 'true' ? 'collapse' : 'expand'; label = node.querySelector('.canon-line-key').textContent.trim();
     } else if (node.matches('.canon-link, .canon-clause')) { icon = 'arrow-up-right'; key = 'reading'; }
@@ -108,8 +112,11 @@
       [icon, key] = node.dataset.luckPhase === 'stem' ? ['panel-top', 'stem_phase'] : ['panel-bottom', 'branch_phase'];
       place = node.querySelector('.luck-phase-name'); label = place.textContent.trim();
     } else if (node.matches('[data-zi-convention]')) {
+      // A switch as the others: its words say the convention ("Day changes at midnight");
+      // in icons its clock and the hour the day changes at.
       const midnight = node.dataset.ziConvention === 'split_midnight';
-      [icon, key, caption] = midnight ? ['clock-12', 'midnight', '00:00'] : ['clock-11', 'zi', '23:00']; only = true;
+      [icon, key, caption] = midnight ? ['clock-12', 'midnight', '00:00'] : ['clock-11', 'zi', '23:00'];
+      only = true; words = 'label'; captionIn = 'icons';
     } else if (node.matches('#compare-sides button')) {
       [icon, key] = node.dataset.compareSide === 'a' ? ['panel-left', 'first'] : ['panel-right', 'second'];
     } else if (node.id === 'compare-cancel' || node.id === 'save-cancel') { icon = 'x'; key = 'cancel'; }
@@ -124,7 +131,7 @@
     }
     if (!key || !place) throw new Error('Unknown classic control.');
     if (key === 'copy') label = text('tip_copy_label');
-    return { icon, key, label, prefix: firstWords(label), description: text('tip_' + key), only, count, caption, captionIn, place, words, title };
+    return { icon, key, label, prefix: firstWords(label), description: text('tip_' + key), only, count, caption, captionIn, place, words, title, atEnd };
   };
   const decorate = (node) => {
     const spec = info(node);
@@ -134,7 +141,7 @@
         const label = document.createElement('span'); label.className = 'control-label sr-only';
         label.append(...node.childNodes); node.append(label);
       }
-      spec.place.insertAdjacentHTML('afterbegin', markup(spec.icon));
+      spec.place.insertAdjacentHTML(spec.atEnd ? 'beforeend' : 'afterbegin', markup(spec.icon));
       node.classList.add('has-control-icon');
     }
     if (spec.only) {
@@ -183,6 +190,9 @@
     const heading = document.createElement('strong'); const purpose = document.createElement('span'); tip.append(heading, purpose); document.body.append(tip);
     let active = null; let pending = null; let hoverTimer = null; let exitTimer = null; let fadeTimer = null;
     let keyboard = false; let escapeKeyDown = false; let dismissed = null; let touch = null; let suppressedClick = null; let hoveringTip = false;
+    // The keys that move focus from one control to the next, and whether the last key was one.
+    const STEPS = new Set(['Tab', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End']);
+    let stepped = false;
     let touchInput = false;
     // From a key press until the mouse moves, layout passing controls below a still
     // pointer is not hover: it must not take the tip from the control in focus. Its place,
@@ -282,17 +292,19 @@
       }, 100);
       if (dismissed === node) dismissed = null;
     });
+    // A tip shows for focus a key moved (Tab, the arrows), not for focus the page moved
+    // itself: a window opened from the keyboard, or Escape returning to its opener.
     document.addEventListener('focusin', event => {
       const node = trigger(event.target);
       if (node && escapeKeyDown) dismissed = node;
-      else if (node && keyboard) show(node); else if (active && active !== node) hide();
+      else if (node && keyboard && stepped) show(node); else if (active && active !== node) hide();
     });
     document.addEventListener('focusout', event => {
       if (active?.contains(event.target) && !active.contains(event.relatedTarget)) hide();
       if (dismissed?.contains(event.target)) dismissed = null;
     });
     document.addEventListener('keydown', event => {
-      keyboard = true; stillAt = pointerAt;
+      keyboard = true; stillAt = pointerAt; stepped = STEPS.has(event.key);
       if (pending) cancelHover();
       if (event.key === 'Escape') { escapeKeyDown = true; dismissed = active ?? pending; hide(); }
     }, true);

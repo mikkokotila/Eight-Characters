@@ -472,7 +472,6 @@
       has: () => reading !== null,
       note: () => (reading ? NOTE : ''),
       // The canon's own heading for the Day Master, e.g. '壬 Ren — Yang Water'.
-      dayMasterTitle: () => (reading ? reading.day_master.title : ''),
       pillar,
       relationship,
       chipLine,

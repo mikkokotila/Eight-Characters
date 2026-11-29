@@ -552,16 +552,16 @@
     };
 
     // ── The page ──
-    const memberLabel = (relationship) => [...relationship.members]
-      .sort((a, b) => DISPLAY_ORDER.indexOf(a.pillar) - DISPLAY_ORDER.indexOf(b.pillar))
-      .map((m) => t('pillar_' + m.pillar)).join('–');
-    // One character reads as the other pages read it: its name, then the character.
+    // One character reads as the other pages read it: the character, then its pinyin.
     const named = (pinyin, char) => `<span lang="zh-Hant">${esc(char)}</span> ${esc(pinyin)}`;
-    // A relationship of the luck pillar's as the lists name it: its places, then its kind.
-    const nameOf = (relationship) => `${memberLabel(relationship)} · ${t('relationship_' + relationship.kind)}`;
-    const memberChars = (relationship) => [...relationship.members]
-      .sort((a, b) => DISPLAY_ORDER.indexOf(a.pillar) - DISPLAY_ORDER.indexOf(b.pillar))
-      .map((m) => named(m.pinyin, m.char)).join(' – ');
+    const membersOf = (relationship) => [...relationship.members]
+      .sort((a, b) => DISPLAY_ORDER.indexOf(a.pillar) - DISPLAY_ORDER.indexOf(b.pillar));
+    // A relationship of the luck pillar's as every page names it: its kind, then each
+    // member by its character, pinyin and place.
+    const nameOf = (relationship) => `${t('relationship_' + relationship.kind)} · ${membersOf(relationship)
+      .map((m) => `${m.char} ${m.pinyin} · ${t('pillar_' + m.pillar)}`).join(' – ')}`;
+    const memberChars = (relationship) => membersOf(relationship)
+      .map((m) => `<span class="relationship-chip-member">${named(m.pinyin, m.char)} · ${esc(t('pillar_' + m.pillar))}</span>`).join(' ');
     // What a relationship with the luck pillar names on the chart: its cards, the natal
     // ones and the luck pillar's, which the page shows standing in the chart, and its arc.
     const tokens = (relationship) => [
@@ -590,7 +590,7 @@
         .map((a) => t('luck_absorbs', { relationship: luck.chart.relationshipLabel(a.id) }));
       return `<li class="luck-relationship${acts ? '' : ' is-resting'}" data-relationship="${esc(relationship.id)}" data-kind="${esc(relationship.kind)}"${spot.attr(tokens(relationship))}>
         <span class="relationship-mark" aria-hidden="true"></span>
-        <span class="luck-relationship-name">${esc(nameOf(relationship))}</span>
+        <span class="luck-relationship-name">${esc(t('relationship_' + relationship.kind))}</span>
         ${luck.chart.canon.luckLine(decade.sequence, relationship.id)}
         <span class="luck-relationship-chars">${memberChars(relationship)}</span>
         <span class="luck-relationship-when">${esc(acts ? when : t('luck_resting', { when }))}</span>

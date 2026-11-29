@@ -34,6 +34,8 @@
       </div>
       <!-- Sign in, or the signed-in account: account.js sets which it says. -->
       <button type="button" id="account-btn" class="bar-action account-btn" aria-haspopup="dialog" data-i18n="account_sign_in">Kirjaudu</button>
+      <!-- Opened from a chart (New chart, Edit): back to it, as Settings' Close goes back. -->
+      <button type="button" id="form-close" class="bar-action hidden" data-i18n="form_close">Takaisin karttaan</button>
     </div>
     <p class="eyebrow" data-i18n="heading">Neljä pilaria</p>
     <h1 class="title" data-i18n="title">Eightchord</h1>
@@ -222,6 +224,8 @@
         <div class="life-heading">
           <h2 id="life-title" class="life-title" data-i18n="life_title">Elämä</h2>
           <p id="life-meta" class="life-meta"></p>
+          <!-- What each kind's line is, for the kinds the grid draws (life.js). -->
+          <ul id="life-kinds" class="life-kinds" aria-hidden="true"></ul>
         </div>
         <!-- The grid with the chart's columns, or the pillars alone as a list. -->
         <div class="segmented" id="life-view" role="group" aria-labelledby="life-view-label">
@@ -301,8 +305,8 @@
       <!-- On a narrow screen one chart is shown at a time. -->
       <div class="segmented compare-sides" id="compare-sides" role="group" aria-labelledby="compare-sides-label">
         <span id="compare-sides-label" class="sr-only" data-i18n="compare_shown">Näytetään</span>
-        <button type="button" data-compare-side="a" aria-pressed="true" data-i18n="compare_first">Kartta 1</button>
-        <button type="button" data-compare-side="b" aria-pressed="false" data-i18n="compare_second">Kartta 2</button>
+        <button type="button" data-compare-side="a" aria-pressed="true"><span class="compare-side-name">Kartta 1</span></button>
+        <button type="button" data-compare-side="b" aria-pressed="false"><span class="compare-side-name">Kartta 2</span></button>
       </div>
       <div class="segmented" id="compare-language" role="group" aria-labelledby="compare-language-label">
         <span id="compare-language-label" class="sr-only" data-i18n="language_label">Kieli</span>
@@ -323,6 +327,8 @@
       <button type="button" id="compare-close" class="bar-action" data-i18n="compare_close">Sulje vertailu</button>
     </div>
   </header>
+  <!-- Whose each chart is: its saved name, or its place in the pair (compare.js). -->
+  <div id="compare-names" class="compare-names" aria-hidden="true"><span data-compare-name="a"></span><span data-compare-name="b"></span></div>
   <div id="compare-charts" class="compare-charts" data-shown="a"></div>
 </div>
 
@@ -472,7 +478,11 @@
     </div>
   </header>
   <div class="settings-body">
-    <p id="settings-status" class="settings-status hidden" role="status"></p>
+    <!-- One framed notice, as the day's: what the page says, and what can be done. -->
+    <div id="settings-notice" class="settings-notice hidden">
+      <p id="settings-status" class="settings-status hidden" role="status"></p>
+      <div id="settings-retry" class="settings-actions hidden"><button type="button" class="bar-action" data-i18n="try_again">Try again</button></div>
+    </div>
     <!-- The saved charts: one list, yours first, as every list of them is; what can be
          done with a chart (mark it as yours, pair it, rename, correct or remove it) under
          it. The page's title names it, for the eye. -->
@@ -836,6 +846,7 @@
 <script id="account-state" type="application/json">{{ account | tojson }}</script>
 
 <script src="/static/localization.js?v={{ app_version }}"></script>
+<script src="/static/request.js?v={{ app_version }}"></script>
 <script src="/static/toolbar.js?v={{ app_version }}"></script>
 <script src="/static/motion.js?v={{ app_version }}"></script>
 <script src="/static/icons.js?v={{ app_version }}"></script>

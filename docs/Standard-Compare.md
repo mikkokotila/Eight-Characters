@@ -38,7 +38,10 @@ belongs to the chart ([The toolbar](Standard-Toolbar.md)):
 - Account, as at the end of every page's bar;
 - Close: back to the first chart.
 
-Narrower than 900px, one chart shows at a time, with a switch between them.
+Each chart is named over it, as its own page names it: a saved chart by its name, any
+other by its place in the pair (Chart 1, Chart 2); the frame's title says it too.
+Narrower than 900px, one chart shows at a time, with a switch between them, each side
+by that name.
 
 ## Its address
 

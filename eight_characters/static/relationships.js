@@ -130,11 +130,14 @@
     };
 
     // Plain names, in the chart's own order (Hour, Day, Month, Year, then Luck).
-    const labelFor = (relationship) => {
-      const positions = MEMBER_ORDER.filter((pillar) => relationship.members.some((member) => member.pillar === pillar))
-        .map((pillar) => t('pillar_' + pillar));
-      return `${positions.join('–')} · ${t('relationship_' + relationship.kind)}`;
-    };
+    // A relationship as every page names it, the day's too: its kind, then each member by
+    // its character, its pinyin and its place, in the chart's order.
+    const membersOf = (relationship) => [...relationship.members]
+      .sort((a, b) => MEMBER_ORDER.indexOf(a.pillar) - MEMBER_ORDER.indexOf(b.pillar));
+    const memberText = (relationship) => membersOf(relationship)
+      .map((member) => `${member.char} ${member.pinyin} · ${t('pillar_' + member.pillar)}`).join(' – ');
+    const labelFor = (relationship) => `${t('relationship_' + relationship.kind)} · ${memberText(relationship)}`;
+    const membersMarkup = (relationship) => membersOf(relationship).map((member) => `<span class="relationship-chip-member"><span lang="zh-Hant">${esc(member.char)}</span> ${esc(member.pinyin)} · ${esc(t('pillar_' + member.pillar))}</span>`).join(' ');
 
     const clear = () => {
       selected = null;
@@ -211,7 +214,7 @@
       // What the canon says of it sits under its finding, before its members.
       detail.innerHTML = `
         <div class="relationship-detail-heading">
-          <h3 id="relationship-detail-title">${esc(labelFor(relationship))}</h3>
+          <h3 id="relationship-detail-title">${esc(t('relationship_' + relationship.kind))}</h3>
         </div>
         <p class="relationship-meta">${esc(meta.join(' · '))}</p>
         ${reading}
@@ -329,7 +332,7 @@
             ...relationship.members.map((member) => `${relationship.component}:${member.pillar}`), `arc:${relationship.id}`])}
           aria-expanded="${selected === relationship.id}" aria-controls="relationship-detail">
           <span class="relationship-mark" aria-hidden="true"></span>
-          <span>${esc(labelFor(relationship))}</span>${isLuck(relationship) ? canon.luckLine(luckSequence, relationship.id) : canon.chipLine(relationship.id)}
+          <span class="relationship-chip-label"><span class="relationship-chip-kind">${esc(t('relationship_' + relationship.kind))}</span> <span class="relationship-chip-members">${membersMarkup(relationship)}</span></span>${isLuck(relationship) ? canon.luckLine(luckSequence, relationship.id) : canon.chipLine(relationship.id)}
         </button>`;
     const drawList = () => {
       // Focus on a chip stays on it as the list is drawn again, or on the list's topic.

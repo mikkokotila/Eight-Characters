@@ -824,6 +824,7 @@ def _build_hidden_stems_result(
             enriched.append(
                 {
                     'char': h_char,
+                    'pinyin': stem_info['pinyin'],
                     'element': stem_info['element'],
                     'polarity': stem_info['polarity'],
                     'qi_type': qi_types[i] if i < len(qi_types) else 'residual',
