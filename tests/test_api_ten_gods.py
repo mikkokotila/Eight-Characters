@@ -260,6 +260,7 @@ class TestFourPillarsTenGods(unittest.TestCase):
                     'hidden_stems': [
                         {
                             'char': '乙',
+                            'pinyin': 'Yi',
                             'element': 'wood',
                             'polarity': 'Yin',
                             'qi_type': 'main',
@@ -279,6 +280,7 @@ class TestFourPillarsTenGods(unittest.TestCase):
                     'hidden_stems': [
                         {
                             'char': '己',
+                            'pinyin': 'Ji',
                             'element': 'earth',
                             'polarity': 'Yin',
                             'qi_type': 'main',
@@ -286,6 +288,7 @@ class TestFourPillarsTenGods(unittest.TestCase):
                         },
                         {
                             'char': '癸',
+                            'pinyin': 'Gui',
                             'element': 'water',
                             'polarity': 'Yin',
                             'qi_type': 'middle',
@@ -293,6 +296,7 @@ class TestFourPillarsTenGods(unittest.TestCase):
                         },
                         {
                             'char': '辛',
+                            'pinyin': 'Xin',
                             'element': 'metal',
                             'polarity': 'Yin',
                             'qi_type': 'residual',
@@ -312,6 +316,7 @@ class TestFourPillarsTenGods(unittest.TestCase):
                     'hidden_stems': [
                         {
                             'char': '己',
+                            'pinyin': 'Ji',
                             'element': 'earth',
                             'polarity': 'Yin',
                             'qi_type': 'main',
@@ -319,6 +324,7 @@ class TestFourPillarsTenGods(unittest.TestCase):
                         },
                         {
                             'char': '癸',
+                            'pinyin': 'Gui',
                             'element': 'water',
                             'polarity': 'Yin',
                             'qi_type': 'middle',
@@ -326,6 +332,7 @@ class TestFourPillarsTenGods(unittest.TestCase):
                         },
                         {
                             'char': '辛',
+                            'pinyin': 'Xin',
                             'element': 'metal',
                             'polarity': 'Yin',
                             'qi_type': 'residual',
@@ -345,6 +352,7 @@ class TestFourPillarsTenGods(unittest.TestCase):
                     'hidden_stems': [
                         {
                             'char': '庚',
+                            'pinyin': 'Geng',
                             'element': 'metal',
                             'polarity': 'Yang',
                             'qi_type': 'main',
@@ -352,6 +360,7 @@ class TestFourPillarsTenGods(unittest.TestCase):
                         },
                         {
                             'char': '壬',
+                            'pinyin': 'Ren',
                             'element': 'water',
                             'polarity': 'Yang',
                             'qi_type': 'middle',
@@ -359,6 +368,7 @@ class TestFourPillarsTenGods(unittest.TestCase):
                         },
                         {
                             'char': '戊',
+                            'pinyin': 'Wu',
                             'element': 'earth',
                             'polarity': 'Yang',
                             'qi_type': 'residual',
