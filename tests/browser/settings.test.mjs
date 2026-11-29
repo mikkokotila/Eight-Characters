@@ -166,8 +166,9 @@ for (const profile of profiles) {
       assert.equal(await page.evaluate(() => document.title), 'Saved charts — Eightchord');
       assert.equal(await page.locator('#settings-charts').isVisible(), true);
       for (const part of ['#settings-place', '#settings-schools', '#settings-toolbar']) assert.equal(await page.locator(part).isVisible(), false, part);
-      // No chart saved: the page says so, and starts with your own birth.
+      // No chart saved: the page says so, and starts with a chart to add, and your own birth.
       assert.match(await page.locator('#settings-charts-body').textContent(), /No saved charts/);
+      assert.equal(await page.locator('#settings-charts-body [data-settings-action="add-new"]').innerText(), 'Add a chart');
       assert.equal(await page.locator('#settings-charts-body [data-settings-action="add-mine"]').innerText(), 'Add your own birth');
       assert.equal(await page.locator('#settings-charts-body select').count(), 0);
       // Close goes back to the page the first of them was opened from.
@@ -176,24 +177,24 @@ for (const profile of profiles) {
       await page.locator('#input-view').waitFor({ state: 'visible' });
     });
 
-    check('where you are is searched, saved and removed', async (page) => {
+    check('where you are is searched, kept as it is picked, and removed', async (page) => {
       await reset(page);
       await page.route('**/api/location_suggest', (route) => route.fulfill({ json: { suggestions: [HELSINKI] } }));
       await openSettings(page);
-      assert.equal(await page.locator('#settings-place-save').isDisabled(), true);
+      // Nothing to press after a pick: the place picked is the place kept, as Today keeps it.
+      assert.equal(await page.locator('#settings-place-save').count(), 0);
       await page.locator('#settings-location').fill('Helsinki');
       await page.locator('#settings-location-suggestions .location-suggestion').click();
-      assert.equal(await page.locator('#settings-place-save').isDisabled(), false);
-      // Saved and removed from the keyboard: each button, then unavailable, hands its
-      // focus to the search.
-      await page.locator('#settings-place-save').focus();
-      await page.keyboard.press('Enter');
       await page.waitForFunction(() => document.getElementById('settings-place-now').textContent.startsWith('Now:'));
       assert.deepEqual((await read(page)).place, {
         name: HELSINKI.display, city: HELSINKI.city, timezone: HELSINKI.timezone,
         latitude: HELSINKI.latitude, longitude: HELSINKI.longitude,
       });
-      await page.waitForFunction(() => document.activeElement?.id === 'settings-location');
+      // Kept, the search is cleared, and waits for another.
+      await page.waitForFunction(() => document.getElementById('settings-location').value === '');
+      assert.equal(await page.locator('#settings-location').evaluate((input) => input.readOnly), false);
+      assert.equal(await page.locator('#settings-location-status').textContent(), '');
+      // Removed from the keyboard: the button, then hidden, hands its focus to the search.
       await page.locator('#settings-place-remove').focus();
       await page.keyboard.press('Enter');
       await page.waitForFunction(() => document.getElementById('settings-place-now').textContent.startsWith('No place'));
@@ -312,7 +313,7 @@ for (const profile of profiles) {
       assert.equal(await nameOnScreen(page), 'Unnamed chart');
     });
 
-    check('a place picked while the settings cannot be read is not saved, and the page says why', async (page) => {
+    check('a place picked while the settings cannot be read is not kept, and the page says why', async (page) => {
       await reset(page);
       await page.route('**/api/location_suggest', (route) => route.fulfill({ json: { suggestions: [HELSINKI] } }));
       const refuse = (route) => route.fulfill({ status: 500, json: { detail: 'Stopped by the test.' } });
@@ -322,17 +323,19 @@ for (const profile of profiles) {
       assert.equal(await page.locator('#settings-status').textContent(), 'Stopped by the test.');
       await page.locator('#settings-location').fill('Helsinki');
       await page.locator('#settings-location-suggestions .location-suggestion').click();
-      await page.locator('#settings-place-save').click();
       await page.waitForFunction(() => document.getElementById('settings-status').textContent === 'The settings could not be loaded.');
       assert.equal(await page.locator('#settings-status').isVisible(), true);
+      // Not kept, the place picked waits in the search, to be picked again.
+      assert.equal(await page.locator('#settings-location').inputValue(), HELSINKI.display);
+      assert.equal(await page.locator('#settings-location').evaluate((input) => input.readOnly), false);
       await page.unroute('**/api/account/settings', refuse);
       assert.equal((await read(page)).place, null);
     });
 
-    check('a place picked while the one before is saved stays picked', async (page) => {
+    check('while a place is being kept the search waits, and says so', async (page) => {
       await reset(page);
       await page.route('**/api/location_suggest', (route) => route.fulfill({ json: { suggestions: [HELSINKI, TROMSO] } }));
-      // The save is held on its way until the next place is picked.
+      // The place is held on its way while the search is read.
       let release;
       const held = new Promise((resolve) => { release = resolve; });
       await page.route('**/api/account/place', async (route) => {
@@ -342,14 +345,13 @@ for (const profile of profiles) {
       await openSettings(page);
       await page.locator('#settings-location').fill('Hel');
       await page.locator('#settings-location-suggestions .location-suggestion').first().click();
-      await page.locator('#settings-place-save').click();
-      await page.locator('#settings-location').fill('Tro');
-      await page.locator('#settings-location-suggestions .location-suggestion').nth(1).click();
+      await page.waitForFunction(() => document.getElementById('settings-location').readOnly);
+      assert.equal(await page.locator('#settings-location-status').textContent(), `Saving ${HELSINKI.city}…`);
       release();
       await page.waitForFunction(() => document.getElementById('settings-place-now').textContent.startsWith('Now:'));
       assert.equal((await read(page)).place.city, HELSINKI.city);
-      assert.equal(await page.locator('#settings-location').inputValue(), TROMSO.display);
-      assert.equal(await page.locator('#settings-place-save').isDisabled(), false);
+      await page.waitForFunction(() => !document.getElementById('settings-location').readOnly);
+      assert.equal(await page.locator('#settings-location').inputValue(), '');
     });
 
     check('a school is chosen, and choosing the default follows it again', async (page) => {

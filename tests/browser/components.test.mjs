@@ -41,6 +41,9 @@ const LABELS = [
   '.settings-rename label', '.today-partner-label', '.pillar-plain', '.life-head-name',
   '.today-pillar-name', '.today-member-place', '.relationship-position', '.pillar-change-side', '.canon-line-key',
   '.luck-sequence', '.luck-ribbon-label', '.today-run-label', '.today-pillars-note',
+  // What a group of things is: the luck ribbon's directions, the life grid's periods,
+  // Settings' groups, and the heads of a table's columns.
+  '.luck-direction', '.life-group-name', '.settings-school-name', '.today-hours thead th',
 ];
 
 // Every card on the page: its size, its element, and what it draws.
@@ -224,7 +227,7 @@ for (const profile of profiles) {
       const read = new Set(found.map((label) => label.selector));
       for (const selector of ['.field-group label', '.gender-group legend', '.account-label', '.pillar-plain', '.life-head-name',
         '.today-pillar-name', '.today-member-place', '.relationship-position', '.canon-line-key', '.luck-sequence', '.today-run-label',
-        '.today-pillars-note']) {
+        '.today-pillars-note', '.luck-direction', '.life-group-name', '.settings-school-name', '.today-hours thead th']) {
         assert.ok(read.has(selector), `no ${selector} was read`);
       }
       const ink = await page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--ink-2'));
@@ -236,8 +239,11 @@ for (const profile of profiles) {
       const same = (a, b) => Object.keys(b).every((key) => (/px$/.test(b[key])
         ? Math.abs(parseFloat(a[key]) - parseFloat(b[key])) < 0.01 : a[key] === b[key]));
       for (const label of found) {
+        // The luck ribbon's direction keeps its row's own height, as the chips under it
+        // need (Design-Tokens: a row whose height the layout depends on).
         const own = label.narrow ? { ...expected, tracking: '0.26px', transform: 'none' }
-          : label.beside ? { ...expected, line: '22.1px' } : expected;
+          : label.beside ? { ...expected, line: '22.1px' }
+            : label.selector === '.luck-direction' ? { ...expected, line: '16px' } : expected;
         if (!same(label.set, own)) problems.push(`${label.view}: ${label.selector} "${label.text}" is set ${JSON.stringify(label.set)}`);
       }
       const colours = new Set(found.map((label) => label.set.color));

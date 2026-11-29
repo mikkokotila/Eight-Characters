@@ -135,7 +135,7 @@
       return lines([
         line({ part: `${prefix}luck-stem`, key: `Its stem · ${role(d.stem.ten_god)}`, paragraphs: d.stem.core, tokens: ['stem:luck'] }),
         line({ part: `${prefix}luck-ground-about`, key: `About the ${ANIMAL[branch.char]}`, paragraphs: d.branch.about, tokens: ['branch:luck'] }),
-        line({ part: `${prefix}luck-meets`, key: `Your ${el} on this ground · ${dm.pinyin} ${dm.char} on ${branch.pinyin} ${branch.char}`,
+        line({ part: `${prefix}luck-meets`, key: `Your ${el} on this ground · ${dm.char} ${dm.pinyin} on ${branch.char} ${branch.pinyin}`,
           paragraphs: d.branch.meets, tokens: ['branch:luck'] }),
         line({ part: `${prefix}luck-stage`, key: `Your ${el}’s stage here · ${d.branch.stage.name} ${d.branch.stage.chinese}`,
           paragraphs: d.branch.stage.paragraphs, tokens: ['branch:luck'] }),
@@ -178,7 +178,7 @@
     const role = (name) => roleName(name);
     const element = () => ELEMENT[chart.day.stem.element];
     // The Day Master on a pillar's branch, each named with its character: 'Ren 壬 on Chen 辰'.
-    const onBranch = (name) => `${chart.day.stem.pinyin} ${chart.day.stem.char} on ${chart[name].branch.pinyin} ${chart[name].branch.char}`;
+    const onBranch = (name) => `${chart.day.stem.char} ${chart.day.stem.pinyin} on ${chart[name].branch.char} ${chart[name].branch.pinyin}`;
 
     // ── What each page reads ──
     const pillar = (name) => {
@@ -286,7 +286,7 @@
         const name = stage.name.replace('Emperor’s ', '').replace('Approaching ', '');
         const lines = [
           { kind: `canon-ring-stage${on.length ? ' is-on' : ''}`, markup: esc(name) },
-          { kind: `canon-ring-branch${on.length ? ' is-on' : ''}`, markup: `<tspan class="canon-ring-pinyin">${esc(stage.pinyin)}</tspan> <tspan class="canon-ring-char">${esc(stage.branch)}</tspan>` },
+          { kind: `canon-ring-branch${on.length ? ' is-on' : ''}`, markup: `<tspan class="canon-ring-char">${esc(stage.branch)}</tspan> <tspan class="canon-ring-pinyin">${esc(stage.pinyin)}</tspan>` },
           ...on.map((p) => ({ kind: 'canon-ring-pillar', markup: esc(PLAIN[p].toUpperCase()) })),
         ];
         const height = line * (lines.length - 1) + up + down;
@@ -348,7 +348,7 @@
         line({ part: 'dm-core', key: `What your ${el} is`, paragraphs: dm.core, tokens: ['stem:day'] }),
         line({ part: 'dm-grounds', key: `How your ${el} meets any ground`, paragraphs: dm.grounds, tokens: ['stem:day'] }),
         ...DISPLAY.map((name) => line({
-          part: `dm-lens-${name}`, key: `${PLAIN[name]} · ${chart[name].stem.pinyin} ${chart[name].branch.pinyin} ${reading.pillars[name].stem}${reading.pillars[name].branch}`,
+          part: `dm-lens-${name}`, key: `${PLAIN[name]} · ${reading.pillars[name].stem}${reading.pillars[name].branch} ${chart[name].stem.pinyin} ${chart[name].branch.pinyin}`,
           paragraphs: reading.pillars[name].lens, tokens: [`stem:${name}`, `branch:${name}`],
           links: [link(`The ${PLAIN[name]} pillar`, `pillar/${name}#lens`, [`stem:${name}`, `branch:${name}`])],
         })),

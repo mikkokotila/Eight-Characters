@@ -93,7 +93,7 @@
   }) => {
     const reading = format.parseWallClock(`${chart.date}T${chart.time}`);
     if (!reading) throw new Error(t('settings_answer_error', { status: 200 }));
-    const birthLine = [format.date(reading), format.time(reading, chart.time.length > 5), chart.place.city].join(' · ');
+    const birthLine = format.line([format.date(reading), format.time(reading, chart.time.length > 5), chart.place.city]);
     // A partner named in a list: an unnamed one by its birth date.
     const listName = (partner) => partner.name ?? t('library_unnamed_born', {
       date: format.date(format.parseWallClock(`${partner.date}T${partner.time}`)),
@@ -101,15 +101,17 @@
     const partners = partnersOf(kept, chart.id);
     const marks = [
       chart.id === kept.my_chart ? `<span class="saved-mark is-mine">${esc(t('library_mine'))}</span>` : '',
-      !withPartners || partners.length === 0 ? '' : `<span class="saved-mark">${esc(t('library_with', {
-        names: partnerList(partners, { lang: language(), nameOf: listName, more: (count) => t('names_more', { count }) }),
-      }))}</span>`,
       waiting ? `<span class="saved-mark">${esc(t('settings_waiting'))}</span>` : '',
       here ? `<span class="saved-mark is-here">${esc(t('library_here'))}</span>` : '',
     ].join('');
+    // Its couples, as a line under its pillars: the words the saved charts' page says them
+    // in, there with End the couple beside them.
+    const couples = !withPartners || partners.length === 0 ? '' : `<span class="saved-couple-with">${esc(t('library_with', {
+      names: partnerList(partners, { lang: language(), nameOf: listName, more: (count) => t('names_more', { count }) }),
+    }))}</span>`;
     return `<span class="saved-head"><span class="saved-name">${esc(chart.name ?? t('library_unnamed'))}</span>${marks}</span>
-                <span class="saved-birth">${esc(birthLine)}</span>
-                ${strip(chart, { escape: esc, translate: t })}`;
+                <span class="saved-birth">${birthLine}</span>
+                ${strip(chart, { escape: esc, translate: t })}${couples}`;
   };
 
   // The classic view's library: the saved charts, the one on screen marked, each opening

@@ -317,11 +317,11 @@ for (const profile of profiles) {
       await settled(page);
       const settings = await page.evaluate(() => {
         const box = (id) => document.getElementById(id).getBoundingClientRect();
-        return { label: box('settings-location-label').left, field: box('settings-location').left, below: box('settings-place-save').top - box('settings-location').bottom };
+        return { label: box('settings-location-label').left, field: box('settings-location').left, below: box('settings-place-remove').top - box('settings-location').bottom };
       });
       assert.ok(Math.abs(settings.label - settings.field) <= 1, `label at ${settings.label}, field at ${settings.field}`);
       // The field's status, one line, between them.
-      assert.ok(settings.below <= 44, `Save is ${settings.below.toFixed(1)}px below the field`);
+      assert.ok(settings.below <= 44, `Remove is ${settings.below.toFixed(1)}px below the field`);
       await startPage(page);
       const start = await page.evaluate(() => document.querySelector('.gender-group legend').getBoundingClientRect().top
         - document.getElementById('location').getBoundingClientRect().bottom);

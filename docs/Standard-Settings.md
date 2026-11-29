@@ -31,7 +31,8 @@ a birth once). The Zi switch, another gender or another pass make another chart.
 A chart's heading has a button that names it: its saved name, or that it is unsaved.
 It opens **the library**: the saved charts, each with its birth and four pillars (each
 character in its element's colours, with its pinyin), Your chart marked in words, and
-each chart's partner named. Choosing one opens it; the chart on screen is marked. The
+each chart's couples on a line under its pillars, in the words the saved charts' page
+writes them. Choosing one opens it; the chart on screen is marked. The
 day's heading has the same button, for the chart whose day it shows: a chart chosen
 there opens its day, on the date shown, and the day offers no save. The start page and
 a comparison's second chart list the saved charts in the same way (see Coming back and
@@ -54,8 +55,9 @@ save it only with their consent. The library is also among the commands. It is n
 a comparison's frames.
 
 The saved charts' page is one list, as the library's: your chart first, then the
-others in the order saved, each opening its chart when chosen. **Add your own birth**,
-above it, saves a new birth as yours. With charts saved and none yours, the page asks
+others in the order saved, each opening its chart when chosen. **Add a chart**, above
+it, saves a new birth; **Add your own birth**, beside it while no chart is yours, saves
+one as yours. With charts saved and none yours, the page asks
 which one is. Under each chart are its couples, each on a line of its own in the order
 paired ("Couple with A", an unnamed partner by its birth date, however long the name),
 with **End the couple**, which ends that couple alone and keeps both charts. Then its
@@ -80,9 +82,10 @@ mark one; marking it, or saving a new birth as yours, then says with whom it pai
 or, with your chart at its plan's cap, that it did not and waits no longer. A chart the
 engine no longer charts says why, and can still be renamed or removed.
 
-**Add your own birth**, **A new birth** (under Pair with…) and **Correct the birth** open
-the birth form at `#save?as=mine`, `#save?as=partner&with=<id>` or
-`#save?as=correct&chart=<id>`. The form says what it saves, asks for a name, needs a
+**Add a chart**, **Add your own birth**, **A new birth** (under Pair with…) and
+**Correct the birth** open the birth form at `#save?as=new`, `#save?as=mine`,
+`#save?as=partner&with=<id>` or `#save?as=correct&chart=<id>`. The form says what it
+saves, asks for a name, needs a
 gender (it leaves "Not given" out and chooses none for you), and checks the birth as it
 checks a chart's; a birth saved already is said so,
 by the chart's name, and not asked for again. Save keeps it and goes back to the saved
@@ -90,7 +93,7 @@ charts' page, and Cancel goes back without saving. **Edit** on a saved chart, in
 opens the same correction at `#save?as=correct&chart=<id>&back=chart`: Save and Cancel
 then go back to the chart, corrected or as it was. A correction keeps the chart's Zi-hour
 convention, and its pass while its day, time and zone are unchanged. With the library
-full, Add your own birth and A new birth say so instead.
+full, Add a chart, Add your own birth and A new birth say so instead.
 
 ## Coming back
 
@@ -114,17 +117,20 @@ not saved, open the form alone.
 
 ## Where you are
 
-A place search of its own, as the birth form's: choose a place from the list and save
-it. The hours of a day are reckoned for it. Today asks for it with the same search while
-none is set, and keeps the place chosen there. Remove forgets it. Nothing is guessed from
-the browser. A place picked while the one before is being saved stays in the search,
-to be saved in turn. Saved or removed from the keyboard, the place leaves the focus in
-the search.
+A place search of its own, as the birth form's: a place chosen from the list is kept at
+once, as Today keeps the one it asks for, with nothing to press after it. The hours of a
+day are reckoned for it. Today asks for it with the same search while none is set, and
+keeps the place chosen there. Remove forgets it. Nothing is guessed from the browser.
+While a place is being kept the search waits, and says so; kept, the search is cleared,
+and not kept, the page says why. Removed from the keyboard, the place leaves the focus
+in the search.
 
 ## The schools
 
 The three settings, as the API lists them, each a group of presets with its summary and
-sources; the default is marked in words. A choice applies at once. Choosing the default
+sources; the default is marked in words. A source that quotes the classics in Chinese
+gives the quotation's English beside it. Each group wears its name above its choices,
+as every field does. A choice applies at once. Choosing the default
 follows it again, so a later change of default applies too.
 
 ## The toolbar

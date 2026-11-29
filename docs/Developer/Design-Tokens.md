@@ -25,16 +25,19 @@ fails on any.
 | `--sheen` | | the light across a card's face |
 | `--pin` | the place fields' pin, drawn in `--ink-1` | the pin at the end of a place field |
 | `--chevron` | a list's chevron, drawn in `--ink-2` | the end of a list (a `select`), which draws its own so that it takes the controls' height and corners in every browser |
+| `--check` | a check, drawn in the page's tone | a checkbox chosen: the check over its `--ink-1` fill |
 | `--<element>-bg`, `--<element>-text`, `--<element>-tint` | the tint: its element at 20% on the page tone (22% for metal and water), mixed opaque with `color-mix()` | each element's cards, their ink, and its hidden-stem panels |
 
 `--ink-1` and `--ink-2` meet WCAG AA (4.5:1) on the page and on every
 element-tinted panel. De-emphasis comes from size, case and tracking, not from a
 lighter ink.
 
-The browser's own parts take the page's ink: a radio button's mark (`accent-color`)
-and, where the system always shows scrollbars, their thumb in `--line-2`
-(`scrollbar-color`). Lists and dialogs that scroll inside themselves, and a
-comparison's frames, draw thin ones.
+The browser's own parts take the page's ink (`accent-color`) and, where the system
+always shows scrollbars, their thumb in `--line-2` (`scrollbar-color`). Lists and
+dialogs that scroll inside themselves, and a comparison's frames, draw thin ones. A
+choice is drawn by the page, never by the system: a radio button is a ring in `--ink-2`
+that holds an `--ink-1` dot when chosen, a checkbox a box that fills with `--ink-1` and
+holds `--check`.
 
 ### The dark theme
 
@@ -52,7 +55,7 @@ pickers, follow it. Paper keeps the day's colours.
 | `--ink-found`, `--ink-error` | `#93C29B`, `#E6A094` |
 | `--line-1`, `--line-2` | the ink at 14%, 34% |
 | `--surface-1`, `--surface-2`, `--surface-3` | white at 4%, 8%; `#2C2824` at 96% on the page, opaque |
-| `--pin`, `--chevron` | the pin and the chevron drawn in the dark `--ink-1` and `--ink-2` |
+| `--pin`, `--chevron`, `--check` | the pin and the chevron drawn in the dark `--ink-1` and `--ink-2`; the check in the dark page's tone |
 | `--surface-page-1`, `--surface-page-2` | the page tone at 85%, 92% |
 | `--shadow-*`, `--backdrop`, `--sheen` | black at 35–55%; white light at 8% |
 | `--metal-bg` / `--metal-text` | `#5C5851` / `#F3EFE8` |
@@ -137,6 +140,12 @@ no line height keeps its font's own.
   capitals, `--tracking-3` (0.3em) for the eyebrow above a title. They are in em,
   so they follow the size.
 - Weight 300 is not used below display sizes.
+- Titles and headings in the serif (`--text-4`, `--text-3`) are set at 400 in
+  `--tracking-1`: a page's title, a window's, a panel's, a section's and a group's.
+- A name of a person or a chart is the serif at `--text-3`, wherever it is read as a
+  name (the saved charts, the couple); in a control it takes the control's words.
+- A character comes first and its pinyin after it (己丑 Ji Chou), in every heading, list,
+  reading and line, and the two are one name a line never parts.
 - Italic is Cormorant's own italic face, declared beside its upright one. Manrope
   has no italic, so italic text takes the serif; the browser never slants a face.
 - A number and its unit are one word: durations join them with a no-break space.
@@ -149,6 +158,20 @@ no line height keeps its font's own.
 | `--control-2` | 36px | a button, a choice in a pill, a topic, a list's row |
 | `--control-3` | 48px | a field, and the main action |
 | `--control-touch` | 44px | on a phone, buttons, topics and the choices in a group grow to it; the start page's language switch grows to it whole, and a chip set in a line keeps its height |
+
+Every pill speaks in `--text-1` at 500, whatever it does: a switch, an action, a topic,
+Time unknown and the chart's name. A standalone pill stands on `--surface-1` behind a
+`--line-1` hairline; a chosen one is filled with `--ink-1`.
+
+The main action (Create chart, Save, Send code, Create my free account) is the
+strongest thing on its page: filled with `--ink-1`, its words in the page's tone, in the
+serif's tracked capitals, at `--control-3` and `--radius-4`, as the fields beside it.
+Unavailable, it takes a control's quiet surface instead.
+
+Every field a person types in (the form's, a window's, Settings', the commands') takes
+one focus: its edge in `--ink-2` and `--shadow-1`. Every other control takes the focus
+ring: a 2px `--ink-2` outline, 2px out. An empty date or time shows its format in
+`--ink-3`, as a placeholder does, in every browser.
 
 A group of choices (a pill of them, the gender, the partner in view) is a control's
 height plus its `--space-1` padding and hairline: 46px, and 54px on a phone. The
@@ -168,7 +191,7 @@ sizes:
 | full | the chart; Today's day | `--text-6` | `--radius-5`, `--radius-2` | its lines and names |
 | small | Today's pillars at noon; the couple's day | `--text-4` | `--radius-4`, `--radius-2` | its pinyin |
 | tile | a saved chart's pillars; the life grid | `--text-3` | `--radius-4`, `--radius-2` | its pinyin |
-| tiny | Today's relationships | `--text-2` | `--radius-3`, `--radius-1` | its pinyin |
+| tiny | Today's relationships, one width (52px) | `--text-2` | `--radius-3`, `--radius-1` | its pinyin |
 
 - Its face is `--sheen` over its element's `--<element>-bg`, under its ink,
   `--<element>-text`. Set aside (a luck pillar's stem in its branch phase), it takes
@@ -191,8 +214,23 @@ What a field, a pillar, a place or a group of things is, is set one way: `--font
 the start page's and the account's fields, the pillars' plain names (the chart, the life
 grid, Today's pillars at noon), the panel's places and groups of roles, a pillar's change
 sides, the readings' keys, a decade's place in its sequence, Today's run, its noon and
-its relationships' places, and Settings' lists, which wear their labels above them. A
-life-grid column too narrow for capitals (a phone's five) keeps the name's case.
+its relationships' places, and Settings' groups, which wear their labels above them
+(never set into a border). It also heads every table's columns (Today's hours, the day's
+parts and health), the luck ribbon's directions, the life grid's periods and the roles'
+Visible and Hidden. A life-grid column too narrow for capitals (a phone's five) keeps
+the name's case.
+
+## One of each
+
+- **Close** is a round × in every page's bar, window and panel, its words its tip's.
+- **A notice** (what the engine flags, what the day cannot show yet, the account's and
+  Settings' status) is one framed box: a `--line-1` hairline, `--radius-4`,
+  `--surface-2`.
+- **A line of parts** (a birth: its date · its time · its place) parts only after a dot,
+  so that no line begins with one (`.line-separator`).
+- **What is chosen or current** is the dark fill in a pill, and elsewhere (a pillar's
+  name with its page open, the day in the run, the chart on screen in a list) an
+  `--ink-1` outline.
 
 ## The pillars and the panel
 

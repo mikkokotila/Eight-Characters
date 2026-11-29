@@ -421,7 +421,7 @@ for (const profile of profiles) {
       if (profile.name === 'desktop') {
         assert.deepEqual(await list('before'), ['Before', 'No luck pillar', '1975–1983 · age 0–8', 'The chart reads as natal']);
         assert.deepEqual(await list('5/stem'), ['Ji', 'Direct Officer · new', '2023–2028 · age 48', 'Yin Earth']);
-        assert.deepEqual(await list('5/branch'), ['Chou', 'Direct Officer · new', '2028–2033 · age 53', 'Day Master: Decline · Roots: Gui 癸']);
+        assert.deepEqual(await list('5/branch'), ['Chou', 'Direct Officer · new', '2028–2033 · age 53', 'Day Master: Decline · Roots: 癸 Gui']);
         // Each line runs across the page.
         const widths = await page.evaluate(() => {
           const row = document.querySelector('#life [data-life="5/stem"]').getBoundingClientRect();

@@ -483,7 +483,8 @@
     <section id="settings-place" class="settings-section" data-part="settings" aria-labelledby="settings-place-title">
       <h2 id="settings-place-title" class="settings-heading" data-i18n="settings_place">Missä olet</h2>
       <p id="settings-place-now" class="settings-note"></p>
-      <form id="settings-place-form" class="settings-place-form" novalidate>
+      <!-- Not a form: a place picked from the list is kept, as Today keeps it. -->
+      <div id="settings-place-form" class="settings-place-form">
         <div class="field-group location-group">
           <label for="settings-location" id="settings-location-label" data-i18n="settings_place_search">Etsi paikka</label>
           <div class="location-search-wrap">
@@ -496,10 +497,9 @@
           <div id="settings-location-status" class="field-status" aria-live="polite"></div>
         </div>
         <div class="settings-actions">
-          <button type="submit" id="settings-place-save" class="bar-action" data-i18n="settings_place_save" disabled>Tallenna paikka</button>
           <button type="button" id="settings-place-remove" class="bar-action hidden" data-i18n="settings_place_remove">Poista paikka</button>
         </div>
-      </form>
+      </div>
     </section>
     <section id="settings-schools" class="settings-section" data-part="settings" aria-labelledby="settings-schools-title">
       <h2 id="settings-schools-title" class="settings-heading" data-i18n="settings_schools">Koulukunnat</h2>

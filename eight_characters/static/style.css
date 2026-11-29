@@ -80,6 +80,7 @@
   --pin: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z' stroke='%232A2520' stroke-width='1.8'/%3E%3Ccircle cx='12' cy='10' r='2.7' stroke='%232A2520' stroke-width='1.8'/%3E%3C/svg%3E");
   /* A list's chevron, 12px, drawn in the secondary ink: the dark theme draws it in its own. */
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23655F58' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23F5F0E8' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
 
   --metal-bg: #C8C2B8;
   --metal-text: #33302C;
@@ -214,6 +215,7 @@
     --sheen: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0) 60%);
     --pin: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z' stroke='%23EEE7DC' stroke-width='1.8'/%3E%3Ccircle cx='12' cy='10' r='2.7' stroke='%23EEE7DC' stroke-width='1.8'/%3E%3C/svg%3E");
     --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23B2A99C' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    --check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%231C1916' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
 
     --metal-bg: #5C5851;
     --metal-text: #F3EFE8;
@@ -258,6 +260,8 @@
 }
 .icon-control > .control-icon { margin: 0; }
 .control-caption::before { content: attr(data-caption); }
+/* A caption its title already says (the month's branch) shows in icons only. */
+:root[data-toolbar='words'] .control-caption[data-caption-in='icons'] { display: none; }
 .control-caption { font-family: var(--font-sans); font-size: var(--text-1); font-weight: 500; }
 .pillar-identity.has-control-icon, .luck-identity.has-control-icon { position: relative; padding-inline: var(--space-5); }
 .pillar-identity > .control-icon, .luck-identity > .control-icon {
@@ -307,6 +311,39 @@
 /* Browsers draw form controls in a system font unless told to take the page's. */
 button, input, select, textarea { font-family: inherit; }
 
+/* A choice drawn in the page's own ink in every browser, never the system's: a ring
+   that holds a dot when chosen, a box that holds a check (--check). */
+:is(.settings-preset, .account-language-options, .save-chart-mine) input:is([type='radio'], [type='checkbox']) {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: none;
+  width: var(--space-4);
+  height: var(--space-4);
+  margin: 0;
+  border: 1px solid var(--ink-2);
+  background: var(--surface-2);
+  cursor: pointer;
+  transition: background var(--flow-feedback) var(--flow-feedback-ease), border-color var(--flow-feedback) var(--flow-feedback-ease), box-shadow var(--flow-feedback) var(--flow-feedback-ease);
+}
+:is(.settings-preset, .account-language-options, .save-chart-mine) input[type='radio'] { border-radius: var(--radius-round); }
+:is(.settings-preset, .account-language-options, .save-chart-mine) input[type='checkbox'] { border-radius: var(--radius-1); }
+:is(.settings-preset, .account-language-options, .save-chart-mine) input:is([type='radio'], [type='checkbox']):hover { border-color: var(--ink-1); }
+:is(.settings-preset, .account-language-options, .save-chart-mine) input[type='radio']:checked {
+  border-color: var(--ink-1);
+  background: var(--ink-1);
+  box-shadow: inset 0 0 0 3px var(--surface-3);
+}
+:is(.settings-preset, .account-language-options, .save-chart-mine) input[type='checkbox']:checked {
+  border-color: var(--ink-1);
+  background: var(--ink-1) var(--check) center / 12px 12px no-repeat;
+}
+:is(.settings-preset, .account-language-options, .save-chart-mine) input:is([type='radio'], [type='checkbox']):focus-visible { outline: 2px solid var(--ink-2); outline-offset: 2px; }
+:is(.settings-preset, .account-language-options, .save-chart-mine) input:is([type='radio'], [type='checkbox']):disabled { opacity: 0.5; cursor: default; }
+
+/* A line of parts (a birth: its date · its time · its place): each dot is held to the
+   word before it, so that the line parts only after a dot and none begins a line. */
+.line-separator { white-space: nowrap; }
+
 /* One label: what a field, a pillar, a place or a group of things is, in small serif
    capitals in the secondary ink, wherever it stands. Each part sets only where it goes. */
 .field-group label,
@@ -325,6 +362,10 @@ button, input, select, textarea { font-family: inherit; }
 .canon-line-key,
 .luck-sequence,
 .luck-ribbon-label,
+.luck-direction,
+.life-group-name,
+.settings-school-name,
+:is(.today-hours, .today-parts, .today-health) thead th,
 .today-run-label,
 .today-pillars-note {
   font-family: var(--font-serif);
@@ -424,7 +465,7 @@ body {
   background: var(--surface-1);
   font-family: var(--font-sans);
   font-size: var(--text-1);
-  letter-spacing: var(--tracking-1);
+  font-weight: 500;
   color: var(--ink-2);
   cursor: pointer;
   transition: background var(--flow-feedback) var(--flow-feedback-ease), color var(--flow-feedback) var(--flow-feedback-ease);
@@ -481,7 +522,8 @@ body {
   line-height: var(--leading-3);
   color: var(--ink-2);
 }
-.first-passage { margin: var(--space-3) 0 0; }
+/* The Day Master's reading reads at a page's measure, its chevrons at its lines' end. */
+.first-passage { max-width: 35em; margin: var(--space-3) 0 0; }
 .first-offer {
   display: flex;
   flex-direction: column;
@@ -561,11 +603,28 @@ body {
   width: 180px;
 }
 
+/* One focus for every field a person types in: its edge in the secondary ink, and the
+   focused field's shadow. */
 .field-group input:focus,
-.field-group select:focus {
-  border-color: var(--line-2);
+.field-group select:focus,
+.account-field input:is([type='email'], [type='text']):focus,
+.palette-input:focus,
+.settings-rename input:focus {
+  outline: none;
+  border-color: var(--ink-2);
   box-shadow: var(--shadow-1);
 }
+/* An empty date or time shows its format as a placeholder does, in the placeholder's ink,
+   in every browser: never as a date or a time that looks filled in. */
+.field-group input:is([type='date'], [type='time']):invalid::-webkit-datetime-edit { color: var(--ink-3); }
+.field-group input:is([type='date'], [type='time']):invalid::-webkit-datetime-edit-fields-wrapper { color: var(--ink-3); }
+.field-group input:is([type='date'], [type='time']):invalid::-webkit-datetime-edit-text { color: var(--ink-3); }
+.field-group input:is([type='date'], [type='time']):invalid::-webkit-datetime-edit-month-field { color: var(--ink-3); }
+.field-group input:is([type='date'], [type='time']):invalid::-webkit-datetime-edit-day-field { color: var(--ink-3); }
+.field-group input:is([type='date'], [type='time']):invalid::-webkit-datetime-edit-year-field { color: var(--ink-3); }
+.field-group input:is([type='date'], [type='time']):invalid::-webkit-datetime-edit-hour-field { color: var(--ink-3); }
+.field-group input:is([type='date'], [type='time']):invalid::-webkit-datetime-edit-minute-field { color: var(--ink-3); }
+.field-group input:is([type='date'], [type='time']):invalid::-webkit-datetime-edit-ampm-field { color: var(--ink-3); }
 
 .location-group {
   width: 270px;
@@ -738,15 +797,16 @@ body {
   justify-content: center;
 }
 
+/* The main action: the strongest thing on its page, in the ink a chosen option takes. */
 .submit-btn {
   font-family: var(--font-serif);
   font-weight: 400;
   font-size: var(--text-2);
   letter-spacing: var(--tracking-2);
   text-transform: uppercase;
-  color: var(--ink-1);
-  background: var(--surface-2);
-  border: 1px solid var(--line-1);
+  color: var(--bg);
+  background: var(--ink-1);
+  border: 1px solid var(--ink-1);
   border-radius: var(--radius-4);
   min-height: var(--control-3);
   padding: var(--space-3) var(--space-7);
@@ -755,13 +815,15 @@ body {
 }
 
 .submit-btn:hover {
-  background: var(--surface-3);
-  border-color: var(--line-2);
   box-shadow: var(--shadow-2);
   transform: translateY(-1px);
 }
 
+/* Not yet available: the quiet surface of a control at rest. */
 .submit-btn:disabled {
+  color: var(--ink-1);
+  background: var(--surface-2);
+  border-color: var(--line-1);
   opacity: 0.5;
   cursor: not-allowed;
   box-shadow: none;
@@ -770,9 +832,13 @@ body {
 
 /* Working, not unavailable: the label says what is happening. */
 .submit-btn.is-pending {
+  color: var(--bg);
+  background: var(--ink-1);
+  border-color: var(--ink-1);
   opacity: 1;
   cursor: progress;
 }
+.submit-btn:focus-visible { outline: 2px solid var(--ink-2); outline-offset: 2px; }
 
 /* Room for that label at rest too (app.js names it in data-reserve), so the button keeps
    its width while it works: an empty line as wide as the icon and the working label. */
@@ -871,7 +937,7 @@ body {
   padding: var(--space-1) var(--space-3);
   border: 1px solid var(--line-1);
   border-radius: var(--radius-pill);
-  background: none;
+  background: var(--surface-1);
   font-family: var(--font-sans);
   font-size: var(--text-1);
   font-weight: 500;
@@ -903,9 +969,10 @@ body {
   text-align: left;
 }
 .chart-notices li {
-  padding: var(--space-2) var(--space-4);
-  border-left: 2px solid var(--ink-2);
-  background: var(--surface-1);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line-1);
+  border-radius: var(--radius-4);
+  background: var(--surface-2);
   font-family: var(--font-sans);
   font-size: var(--text-1);
   line-height: var(--leading-4);
@@ -925,7 +992,7 @@ body {
   margin-right: var(--space-3);
   font-family: var(--font-serif);
   font-size: var(--text-3);
-  font-weight: 500;
+  font-weight: 400;
   letter-spacing: var(--tracking-1);
   color: var(--ink-1);
 }
@@ -936,14 +1003,15 @@ body {
 .topic-button,
 .chart-topics .context-toggle {
   min-height: var(--control-2);
-  padding: var(--space-1) var(--space-4);
+  padding: var(--space-1) var(--space-3);
   border: 1px solid var(--line-1);
   border-radius: var(--radius-pill);
   background: var(--surface-1);
   font-family: var(--font-sans);
-  font-size: var(--text-2);
+  font-size: var(--text-1);
   font-weight: 500;
-  letter-spacing: var(--tracking-1);
+  /* A topic that is also a reading's toggle speaks as every pill does, untracked. */
+  letter-spacing: normal;
   color: var(--ink-1);
   cursor: pointer;
   transition: background var(--flow-feedback) var(--flow-feedback-ease), border-color var(--flow-feedback) var(--flow-feedback-ease), color var(--flow-feedback) var(--flow-feedback-ease);
@@ -995,11 +1063,8 @@ body {
    as tall as a decade. */
 .luck-group { display: grid; grid-template-rows: var(--luck-direction-height) 1fr; gap: var(--space-1); }
 .luck-direction {
-  font-size: var(--text-1);
   line-height: var(--luck-direction-height);
-  letter-spacing: var(--tracking-1);
   white-space: nowrap;
-  color: var(--ink-2);
 }
 .luck-chips { display: flex; gap: var(--space-1); }
 .luck-chip {
@@ -1234,7 +1299,7 @@ body {
 }
 :is(.pillar-identity, .luck-identity):hover { background: var(--surface-1); border-color: var(--line-1); }
 :is(.pillar-identity, .luck-identity):focus-visible { outline: 2px solid var(--ink-2); outline-offset: 3px; }
-:is(.pillar-identity, .luck-identity)[aria-expanded='true'] { background: var(--surface-1); border-color: var(--line-2); }
+:is(.pillar-identity, .luck-identity)[aria-expanded='true'] { background: var(--surface-1); border-color: var(--ink-1); }
 
 /* A pillar at most 30 minutes from a change. Every header keeps the row, so the
    cards stay level across the columns. */
@@ -1471,7 +1536,7 @@ body {
   border-top: 1px solid var(--line-1);
 }
 .life-heading { display: grid; gap: var(--space-1); }
-.life-title { margin: 0; font-family: var(--font-serif); font-size: var(--text-4); font-weight: 500; }
+.life-title { margin: 0; font-family: var(--font-serif); font-size: var(--text-4); font-weight: 400; letter-spacing: var(--tracking-1); }
 .life-meta { max-width: 64ch; margin: 0; font-size: var(--text-1); color: var(--ink-2); }
 .life-head,
 .life-body {
@@ -1571,7 +1636,6 @@ body {
   font-size: var(--text-1);
   color: var(--ink-2);
 }
-.life-group-name { font-weight: 600; color: var(--ink-1); }
 .life-group-years { font-variant-numeric: tabular-nums; }
 
 /* Under each natal character, a dotted guide; a mark's line runs down it for as long as
@@ -1751,6 +1815,9 @@ body {
 .life-phase-years { min-height: 1lh; }
 /* A role and what is new in it wrap whole rather than lose their end. */
 .life-phase-role { overflow: visible; white-space: normal; text-wrap: balance; }
+/* A role's name is one name, never parted, its dot held to it; what is new in it
+   follows, on the next line where there is no room. */
+.life-role-name { white-space: nowrap; }
 .life-new { font-weight: 600; color: var(--ink-1); }
 .life-phase-years { font-variant-numeric: tabular-nums; }
 /* What only the life path lists: a phase's age, and its stem's element or its branch's
@@ -2162,6 +2229,8 @@ body {
 .role-group-heading,
 .role-choice { padding-inline: var(--space-2); }
 .role-overview-columns > :first-child { grid-column: 2; }
+/* The matrix's columns are named in the page's words, not the label's capitals: the
+   label stands under them (a group of roles), and no label stands over another. */
 .role-overview-columns > span {
   font-family: var(--font-sans);
   font-size: var(--text-1);
@@ -2215,7 +2284,7 @@ body {
 .panel-subheading {
   font-family: var(--font-serif);
   font-size: var(--text-3);
-  font-weight: 500;
+  font-weight: 400;
   line-height: var(--leading-2);
   letter-spacing: var(--tracking-1);
 }
@@ -2616,7 +2685,6 @@ kbd {
   font-size: var(--text-2);
   color: var(--ink-1);
 }
-.palette-input:focus-visible { outline: 2px solid var(--ink-2); outline-offset: 2px; }
 .palette-input::placeholder { color: var(--ink-3); }
 .palette-list {
   max-height: min(50vh, 420px);
@@ -2697,8 +2765,6 @@ kbd {
   font-size: var(--text-2);
   color: var(--ink-1);
 }
-.account-field input[type='email']:focus-visible,
-.account-field input[type='text']:focus-visible { outline: 2px solid var(--ink-2); outline-offset: 2px; }
 .account-field .field-status {
   min-height: 0;
   margin-top: 0;
@@ -2934,7 +3000,8 @@ kbd {
   margin-top: var(--space-2);
   font-family: var(--font-serif);
   font-size: var(--text-4);
-  font-weight: 500;
+  font-weight: 400;
+  letter-spacing: var(--tracking-1);
 }
 .pillar-change-where {
   margin-top: var(--space-1);
@@ -3050,6 +3117,10 @@ kbd {
   text-underline-offset: var(--space-1);
   transition: text-decoration-color var(--flow-feedback) var(--flow-feedback-ease);
 }
+/* Its chevron after its words, as a pillar's name has it: what opens a page in the panel
+   points the same way wherever it stands. */
+.canon-day-master-line { display: inline-flex; flex-direction: row-reverse; align-items: baseline; }
+.canon-day-master-line > .control-icon { margin-inline: var(--space-2) 0; align-self: center; }
 .canon-day-master-line::after {
   content: '';
   position: absolute;
@@ -3371,6 +3442,7 @@ body:has(> .compare-container:not(.hidden)) { padding: var(--space-4); }
   font-family: var(--font-serif);
   font-weight: 400;
   font-size: var(--text-3);
+  letter-spacing: var(--tracking-1);
   color: var(--ink-1);
 }
 .settings-note { color: var(--ink-2); font-size: var(--text-1); line-height: var(--leading-3); }
@@ -3512,9 +3584,10 @@ body:has(> .compare-container:not(.hidden)) { padding: var(--space-4); }
   color: var(--ink-2);
   font: inherit;
   font-size: var(--text-1);
+  font-weight: 500;
   cursor: pointer;
 }
-.library-btn[data-saved='true'] { color: var(--ink-1); border-color: var(--line-2); font-weight: 600; }
+.library-btn[data-saved='true'] { color: var(--ink-1); }
 .library-btn:hover { background: var(--surface-2); border-color: var(--line-2); }
 .library-btn:focus-visible { outline: 2px solid var(--ink-2); outline-offset: 2px; }
 .library-btn .control-icon { width: 15px; height: 15px; }
@@ -3542,7 +3615,7 @@ body:has(> .compare-container:not(.hidden)) { padding: var(--space-4); }
 }
 .library-chart:hover { background: var(--surface-2); border-color: var(--line-2); }
 .library-chart:focus-visible { outline: 2px solid var(--ink-2); outline-offset: 2px; }
-.library-chart.is-here { border-color: var(--ink-2); }
+.library-chart.is-here { border-color: var(--ink-1); }
 /* A chart the engine no longer charts opens nothing. */
 .library-chart:disabled { cursor: default; }
 .library-chart:disabled:hover { background: var(--surface-1); border-color: var(--line-1); }
@@ -3581,6 +3654,8 @@ body:has(> .compare-container:not(.hidden)) { padding: var(--space-4); }
   flex-direction: column;
   gap: var(--space-4);
 }
+/* A group of choices: a surface, its name above its choices in the one label, as every
+   field and group wears its label (never a legend set into the border). */
 .settings-school {
   display: flex;
   flex-direction: column;
@@ -3588,14 +3663,10 @@ body:has(> .compare-container:not(.hidden)) { padding: var(--space-4); }
   padding: var(--space-4);
   border: 1px solid var(--line-1);
   border-radius: var(--radius-4);
+  background: var(--surface-1);
   min-width: 0;
 }
-.settings-school-name {
-  padding: 0 var(--space-1);
-  font-family: var(--font-serif);
-  font-size: var(--text-2);
-  color: var(--ink-1);
-}
+.settings-school-name { float: left; width: 100%; padding: 0; }
 .settings-preset {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -3778,7 +3849,8 @@ body:has(> .compare-container:not(.hidden)) { padding: var(--space-4); }
 .today-days.is-dragging .today-day { transition: none; }
 .today-day-when { display: grid; justify-items: center; text-align: center; }
 .today-day-weekday { font-family: var(--font-serif); font-size: max(var(--text-3), calc(var(--text-1) * var(--held))); color: var(--ink-1); }
-.today-day-date { font-size: calc(var(--text-1) * var(--held)); color: var(--ink-2); }
+/* A date keeps its month and its day together, however narrow its day. */
+.today-day-date { font-size: calc(var(--text-1) * var(--held)); color: var(--ink-2); white-space: nowrap; }
 .today-day .card-pinyin { font-size: calc(var(--text-1) * var(--held)); }
 .today-day :is(.element-name, .animal-element) { font-size: max(var(--text-3), calc(var(--text-1) * var(--held))); }
 .today-day .animal-name { font-size: max(var(--text-2), calc(var(--text-1) * var(--held))); }
@@ -3808,7 +3880,7 @@ body:has(> .compare-container:not(.hidden)) { padding: var(--space-4); }
 .today-card.is-member { box-shadow: inset 0 0 0 2px currentColor; }
 .today-cards.is-large .today-card { gap: var(--space-2); }
 .today-cards.is-small .today-card { padding: var(--space-2) var(--space-1); }
-.today-cards.is-tiny { width: auto; }
+.today-cards.is-tiny { width: 52px; }
 .today-cards.is-tiny .today-card { padding: var(--space-1) var(--space-2); }
 
 /* ── The run: the 22 days as a strip of bars around a zero line ── */
@@ -3973,9 +4045,10 @@ body:has(> .compare-container:not(.hidden)) { padding: var(--space-4); }
 .today-pillar-open:focus-visible { outline: 2px solid var(--ink-2); outline-offset: 2px; border-radius: var(--radius-2); }
 .today-pillar-open[aria-expanded='true'] .today-chars { text-decoration: underline; text-underline-offset: 4px; }
 .today-pillar-open .today-chars { font-family: var(--font-glyph); font-size: var(--text-5); line-height: var(--leading-1); }
-.today-pinyin { font-size: var(--text-1); color: var(--ink-2); }
-.today-detail-subtitle .today-chars { font-family: var(--font-glyph); margin-left: var(--space-1); }
-.today-detail-subtitle .today-pinyin { margin-left: var(--space-1); }
+/* A pillar's name: its characters and their pinyin, as one name that never parts. */
+.today-name { white-space: nowrap; }
+.today-pinyin { color: var(--ink-2); }
+.today-detail-subtitle .today-chars { font-family: var(--font-glyph); }
 .today-pillar-god,
 .today-pillar-pull,
 .today-pillar-luck,
@@ -3990,6 +4063,7 @@ body:has(> .compare-container:not(.hidden)) { padding: var(--space-4); }
   font-family: var(--font-serif);
   font-weight: 400;
   font-size: var(--text-3);
+  letter-spacing: var(--tracking-1);
   color: var(--ink-1);
 }
 .today-relationships {
@@ -4017,20 +4091,30 @@ body:has(> .compare-container:not(.hidden)) { padding: var(--space-4); }
   align-items: flex-end;
   gap: var(--space-2);
 }
-.today-member-pillar { display: grid; justify-items: center; gap: var(--space-1); }
+/* Every relationship's pillars stand in the same columns, and its cards are one width:
+   the list reads down in line, whatever the places' names. */
+.today-member-pillar { display: grid; justify-items: center; align-content: end; gap: var(--space-1); width: 112px; text-align: center; }
 .today-relationship-link { align-self: center; width: 24px; height: 1px; background: var(--ink-2); }
 
 /* ── The couple: both pulls of the day, on one neutral scale ── */
+.today-couple-day { display: grid; justify-items: start; gap: var(--space-1); }
 .today-couple-day .today-cards { width: 56px; }
 .today-couple-sides { list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); padding: 0; }
 .today-couple-side { display: flex; align-items: baseline; gap: var(--space-2); }
-.today-couple-name { font-weight: 500; color: var(--ink-1); }
-.today-couple-key { width: 12px; height: 12px; align-self: center; border: 2px solid var(--ink-1); }
-.today-couple-side.is-first .today-couple-key { border-radius: var(--radius-round); background: var(--ink-1); }
-.today-couple-side.is-second .today-couple-key { border-radius: var(--radius-1); background: var(--bg); }
+/* Each of the two is a name, and a mark of its own on the scale: a triangle pointing
+   down, the other up, so that no mark of a pull's band (a dot, a ring, a dash, a square)
+   stands for a person. */
+.today-couple-name { font-family: var(--font-serif); font-size: var(--text-3); letter-spacing: var(--tracking-1); color: var(--ink-1); }
+.today-couple-key { width: 12px; height: 10px; align-self: center; background: var(--ink-1); }
+.today-couple-side.is-first .today-couple-key,
+.today-scale-marker.is-first { clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.today-couple-side.is-second .today-couple-key,
+.today-scale-marker.is-second { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 .today-couple-scale { display: block; max-width: 520px; }
-.today-scale-marker.is-first { border-radius: var(--radius-round); width: 12px; top: -1px; bottom: auto; height: 12px; }
-.today-scale-marker.is-second { width: 12px; top: -1px; bottom: auto; height: 12px; border: 2px solid var(--ink-1); background: var(--bg); }
+.today-scale-marker:is(.is-first, .is-second) { width: 12px; height: 10px; bottom: auto; border-radius: 0; box-shadow: none; }
+/* Over the track the one points down into it, under it the other up. */
+.today-scale-marker.is-first { top: -9px; }
+.today-scale-marker.is-second { top: 13px; }
 .today-couple-apart { color: var(--ink-1); }
 
 /* ── The hours: the dial beside its table ── */
@@ -4069,7 +4153,6 @@ body:has(> .compare-container:not(.hidden)) { padding: var(--space-4); }
   text-align: left;
   vertical-align: top;
 }
-:is(.today-hours, .today-parts, .today-health) thead th { font-weight: 500; color: var(--ink-2); }
 :is(.today-hours, .today-parts, .today-health) tbody th { font-weight: 400; white-space: nowrap; }
 :is(.today-parts, .today-health) td { font-variant-numeric: tabular-nums; }
 .today-detail .panel-heading { margin-bottom: var(--space-3); }
@@ -4466,6 +4549,9 @@ body:has(> .compare-container:not(.hidden)) { padding: var(--space-4); }
   .today-partner select,
   .settings-rename input,
   .time-unknown { min-height: var(--control-touch); }
+  /* The Day Master's line opens its readings: a touch target as tall as the others,
+     without moving the line itself. */
+  .canon-day-master-line::after { inset: calc(-1 * var(--space-3)) 0; }
   /* The start page's language switch stands level with the account's button. */
   .language-switch { min-height: var(--control-touch); }
 }

@@ -125,7 +125,7 @@ for (const profile of profiles) {
         await rest(page, page.locator('#context-detail .relationship-member > .relationship-identity'));
         await compare('the month branch', ['month branch']);
         for (const stem of payload.day_master_context.season.hidden_stems) {
-          await rest(page, page.locator(`#context-detail .context-evidence-row:has-text("${stem.pinyin} ${stem.char}")`));
+          await rest(page, page.locator(`#context-detail .context-evidence-row:has-text("${stem.char} ${stem.pinyin}")`));
           await compare(`season ${stem.char}`, expected([stem]));
         }
 
@@ -199,7 +199,7 @@ for (const profile of profiles) {
         await page.locator('button[data-context="season"]').click();
         await settled(page);
         const stem = payload.day_master_context.season.hidden_stems[1];
-        const row = page.locator(`#context-detail .context-evidence-row:has-text("${stem.pinyin} ${stem.char}")`);
+        const row = page.locator(`#context-detail .context-evidence-row:has-text("${stem.char} ${stem.pinyin}")`);
         await row.click();
         assert.deepEqual(await ringed(page), expected([stem]));
         assert.equal(await row.evaluate((node) => node.classList.contains('is-spot-pinned')), true);

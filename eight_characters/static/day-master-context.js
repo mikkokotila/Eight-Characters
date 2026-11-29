@@ -101,7 +101,7 @@
       <div class="context-evidence-row" data-evidence-pillar="${esc(e.pillar)}" data-evidence-char="${esc(e.char)}"${spot.attr([spot.of(e)])}>
         <span class="hidden-stem-dot ${esc(e.element)}" aria-hidden="true"></span>
         <div class="context-evidence-identity">
-          <span>${esc(e.pinyin)} ${esc(e.char)} · ${esc(elementLabel(e))}</span>
+          <span>${esc(e.char)} ${esc(e.pinyin)} · ${esc(elementLabel(e))}</span>
           ${e.component === 'stem' ? '' : `<span class="hidden-stem-type">${esc(t('qi_' + e.qi_type))}</span>`}
         </div>
         ${about.length ? `<div class="context-evidence-role">${esc(about.join(' · '))}</div>` : ''}
@@ -113,7 +113,7 @@
       const branch = chart[pillar].branch;
       return `<div class="relationship-member"${spot.attr([`branch:${pillar}`])}>
         <div class="relationship-position">${esc(t('pillar_' + pillar))}</div>
-        <div class="relationship-identity">${esc(branch.pinyin)} ${esc(branch.char)}</div>
+        <div class="relationship-identity">${esc(branch.char)} ${esc(branch.pinyin)}</div>
         <div class="relationship-element">${esc(branch.element_label)}</div>
         <div class="context-evidence-list">${evidence.map((e) => evidenceMarkup(e, { rootMatch: roots })).join('')}</div>
         ${reading}
@@ -165,7 +165,7 @@
     const luckRootsMarkup = () => `
       <div class="relationship-member"${spot.attr(['branch:luck'])}>
         <div class="relationship-position">${esc(t('pillar_luck'))}</div>
-        <div class="relationship-identity">${esc(luck.cards.branch.pinyin)} ${esc(luck.cards.branch.char)}</div>
+        <div class="relationship-identity">${esc(luck.cards.branch.char)} ${esc(luck.cards.branch.pinyin)}</div>
         <div class="relationship-element">${esc(luck.cards.branch.element_label)}</div>
         <div class="context-evidence-list">${luck.roots.map((e) => evidenceMarkup(e, { rootMatch: true })).join('')}</div>
       </div>`;
@@ -260,9 +260,11 @@
       const withReadings = (note) => [note, canon.note()].filter(Boolean).join(' ');
       natal = { data, rootPillars, rootsLabel, withReadings };
       pages = {
+        // The month's page is called as its topic is (Chou month), the page each topic
+        // opens named as its button names it.
         season: {
-          path: 'season', title: t('context_season'), evidence: season.hidden_stems,
-          markup: makePage(t('context_season'), t('context_season_group', { season: t('context_' + season.name), element: t('element_' + season.element) }),
+          path: 'season', title: labels.season, evidence: season.hidden_stems,
+          markup: makePage(labels.season, t('context_season_group', { season: t('context_' + season.name), element: t('element_' + season.element) }),
             `<div class="relationship-members" style="--member-count: 1">${branchMarkup('month', season.hidden_stems, false, canon.season())}</div>`, withReadings(t('context_season_note'))),
         },
         roots: rootsPage(),
@@ -276,7 +278,7 @@
         };
       }
       controls.innerHTML = Object.entries(labels).map(([key, label]) => `
-        <button type="button" class="reading-toggle context-toggle" data-context="${key}"${key === 'roots' ? ` data-control-count="${rootPillars.length}"` : ''} data-title="${esc(pages[key].title)}" aria-expanded="false" aria-controls="context-detail" aria-label="${esc(pages[key].title + ' · ' + label)}">${
+        <button type="button" class="reading-toggle context-toggle" data-context="${key}"${key === 'roots' ? ` data-control-count="${rootPillars.length}"` : ''}${key === 'season' ? ` data-month-branch="${esc(season.month_branch.pinyin)}"` : ''} data-title="${esc(pages[key].title)}" aria-expanded="false" aria-controls="context-detail" aria-label="${esc(pages[key].title + ' · ' + label)}">${
           ['roots', 'roles'].includes(key) ? `<span class="topic-label">${esc(label)}</span><span class="topic-delta"></span>` : esc(label)}</button>`).join('');
       setLuck(luck);
     };

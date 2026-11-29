@@ -20,8 +20,12 @@ Every switch says what it does, and the actions gather in one menu.
   ([The account](Account.md)). The saved charts' and Settings' own bar opens it too, as
   the start page's top does.
 - **A comparison**'s bar is a chart's: its Actions menu holds Swap sides and Copy link,
-  and Account and Close comparison follow it, each with its icon and its words. Its two
-  charts keep their display and Copy as text in their own bars, without a menu.
+  and Account follows it, with its icon and its words, then Close, its icon, as on every
+  page and window. Its two charts keep their display and Copy as text in their own bars,
+  without a menu.
+- **The topics** say their titles in words; in icons each is its icon, with its count
+  (Roots, Relationships) or the month's branch (the month's topic), so that no topic keeps
+  its words while the others become icons.
 - The day's steps (the day before, the day after) and the luck ribbon's keep their
   arrows, and the ribbon its calendar: they move through dates, and say so. The day's
   Today, a jump rather than a step, says its word beside its calendar.

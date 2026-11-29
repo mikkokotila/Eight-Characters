@@ -68,15 +68,16 @@ solar month, from one jie to the next, as the month pillar's.
   117°, Metal from 135° to 207°, Water from 225° to 297°. Each element rules 72°. The
   rule is the sun's, in degrees, as the almanacs set 土用 Tu Yong: 18° takes the sun
   17.7 to 18.8 days, by the season.
-  Sources: Bai Hu Tong (土王四季，各十八日); Su Wen, chapter 29; Xie Ji Bian Fang
+  Sources: Bai Hu Tong (土王四季，各十八日, "Earth rules in each of the four seasons,
+  eighteen days in each"); Su Wen, chapter 29; Xie Ji Bian Fang
   Shu; San Ming Tong Hui, juan 2. The canon's own Background gives Earth "the last
   eighteen days of each season".
 - **Earth months.** Earth rules the 辰 Chen, 未 Wei, 戌 Xu and 丑 Chou months, whole;
   the other months their season's element. Source: Huainanzi, Tian Wen Xun
-  (戊己四季，土也).
+  (戊己四季，土也, "Wu and Ji, the four seasons' last months, are Earth").
 - **Late summer only.** Earth rules the 未 Wei month; 辰 Chen is Wood's, 戌 Xu
   Metal's and 丑 Chou Water's. Sources: Huainanzi, Shi Ze Xun, which sets Earth at
-  the centre of late summer; Wu Xing Da Yi (六月則土王).
+  the centre of late summer; Wu Xing Da Yi (六月則土王, "in the sixth month Earth rules").
 - **The month's commander.** What commands the month rules, by the days since the
   month's jie, each day 86,400 seconds from the jie's instant. The last commander holds
   to the next jie, however long the month. The table is San Ming Tong Hui's, juan 2,
@@ -233,7 +234,8 @@ enters it: no relationship, no Ten God, no hour.
 *Now* is the day's moment (below), by the chosen Earth's season. The year and the
 luck pillar are not scaled by the season unless the school says so: the classics read
 a chart's years and decades against the chart, and the season of a single day only
-when choosing days (Xie Ji Bian Fang Shu, juan 34: 日之衰旺全看月令). Their pulls share
+when choosing days (Xie Ji Bian Fang Shu, juan 34: 日之衰旺全看月令, "a day's strength
+rests wholly on the month's command"). Their pulls share
 the bands below.
 
 - **By phase**: San Ming Tong Hui, juan 2, on luck: 在干兼用地支之神，在支則棄天干之物;

@@ -556,7 +556,7 @@
       .sort((a, b) => DISPLAY_ORDER.indexOf(a.pillar) - DISPLAY_ORDER.indexOf(b.pillar))
       .map((m) => t('pillar_' + m.pillar)).join('–');
     // One character reads as the other pages read it: its name, then the character.
-    const named = (pinyin, char) => `${esc(pinyin)} <span lang="zh-Hant">${esc(char)}</span>`;
+    const named = (pinyin, char) => `<span lang="zh-Hant">${esc(char)}</span> ${esc(pinyin)}`;
     // A relationship of the luck pillar's as the lists name it: its places, then its kind.
     const nameOf = (relationship) => `${memberLabel(relationship)} · ${t('relationship_' + relationship.kind)}`;
     const memberChars = (relationship) => [...relationship.members]
@@ -670,7 +670,7 @@
         ${luck.chart.canon.luckPage(decade.sequence, { char: decade.branch, pinyin: PINYIN[decade.branch] })}
         <h4 class="panel-subheading luck-subheading">${esc(t('luck_brings'))}</h4>
         <div class="context-evidence-list">${[decade.visible, ...decade.hidden].map((e) => occurrenceMarkup(e, phase)).join('')}</div>
-        <p class="luck-stage">${esc(t('luck_stage', { branch: `${PINYIN[decade.branch]} ${decade.branch}`, stage: t('luck_stage_' + decade.stage), n: decade.stage }))}</p>
+        <p class="luck-stage">${esc(t('luck_stage', { branch: `${decade.branch} ${PINYIN[decade.branch]}`, stage: t('luck_stage_' + decade.stage), n: decade.stage }))}</p>
         <h4 class="panel-subheading luck-subheading">${esc(t('luck_roots'))}</h4>
         ${rootsMarkup}
         <h4 class="panel-subheading luck-subheading">${esc(t('luck_with_chart'))}</h4>

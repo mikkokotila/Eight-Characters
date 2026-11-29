@@ -27,7 +27,7 @@ for (const profile of profiles) {
       const text = await page.locator('#context-detail').innerText();
       assert.equal((text.match(/Exact stem/g) || []).length, 2);
       assert.equal((text.match(/Same element, opposite polarity/g) || []).length, 1);
-      for (const word of ['Wu 戊', 'Ji 己', 'residual', 'main', 'Presence does not measure']) assert.ok(text.includes(word), word);
+      for (const word of ['戊 Wu', '己 Ji', 'residual', 'main', 'Presence does not measure']) assert.ok(text.includes(word), word);
       assert.deepEqual(await page.locator('.card.branch.is-context-source').evaluateAll(nodes => nodes.map(n => n.dataset.pillar)), ['hour', 'day', 'month']);
       assert.deepEqual(await page.locator('.card.branch .is-context-evidence').evaluateAll(nodes => nodes.map(n => [n.closest('.card').dataset.pillar, n.dataset.hiddenStem])), [['hour', '戊'], ['day', '己'], ['month', '己']]);
       await count(page, '.card.is-flipped, .hidden-stems-panel.is-expanded', 0);
@@ -42,7 +42,7 @@ for (const profile of profiles) {
       assert.equal(await page.locator('.card.is-context-source').getAttribute('data-pillar'), 'month');
       await count(page, '#pillars .is-context-evidence', 6);
       const text = await page.locator('#context-detail').innerText();
-      for (const word of ['Traditional season: Winter · Water', 'Chou 丑', 'Yin Earth', 'Ji 己', 'Gui 癸', 'Xin 辛', 'not local weather']) assert.ok(text.includes(word), word);
+      for (const word of ['Traditional season: Winter · Water', '丑 Chou', 'Yin Earth', '己 Ji', '癸 Gui', '辛 Xin', 'not local weather']) assert.ok(text.includes(word), word);
       assert.deepEqual(await geometry(page), before);
       await screenshot(page, `${profile.name}-context-season`);
     });
@@ -58,7 +58,7 @@ for (const profile of profiles) {
       assert.equal(await page.locator('.card.stem[data-pillar="day"]').evaluate(n => n.classList.contains('is-context-source')), false);
       await page.locator('[data-role-back]').click();
       await page.locator('[data-role="indirect_resource"]').click();
-      assert.match(await page.locator('#context-detail').innerText(), /Ding 丁/);
+      assert.match(await page.locator('#context-detail').innerText(), /丁 Ding/);
       assert.deepEqual(await page.locator('.card.stem.is-context-source').evaluateAll(nodes => nodes.map(n => n.dataset.pillar)), ['year']);
     });
 

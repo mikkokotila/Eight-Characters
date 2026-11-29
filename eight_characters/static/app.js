@@ -115,6 +115,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     return parts.join(' ');
   };
+  // A line of parts (a birth: its date · its time · its place), as markup that parts
+  // only after a dot: each dot is held to the last word before it, so that no line
+  // begins with one. A dot on its own would not do: a balanced line may part before an
+  // element that holds it. The parts are text; the line is markup.
+  const formatLine = (parts) => parts.map((part, at) => {
+    if (at === parts.length - 1) return esc(part);
+    const cut = part.lastIndexOf(' ') + 1;
+    return `${esc(part.slice(0, cut))}<span class="line-separator">${esc(part.slice(cut))} ·</span>`;
+  }).join(' ');
   // A pillar's mark (a change near it, or the luck pillar's phase), as markup that may
   // wrap only where every line keeps two words or more: its words in twos, each two kept
   // on one line, the last two or three together. Its words are its spaces' parts; a
@@ -660,9 +669,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // The header shows the birth as it was entered; the API's header text is not used.
     const birth = parseWallClock(`${request.date}T${request.time}`);
     if (!birth) throw new Error(t('chart_error'));
-    const heading = [
-      formatDate(birth), formatTime(birth, request.time.length > 5), place.city,
-    ].join(' · ');
+    const headingParts = [formatDate(birth), formatTime(birth, request.time.length > 5), place.city];
+    const heading = headingParts.join(' · ');
     const solarTime = describeSolarTime(pillarsData.solar_time, birth);
 
     const freshBirth = shown === null || request.date !== shown.request.date || request.time !== shown.request.time
@@ -672,7 +680,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // The tab stop stays on its card, or on the Year's when the chart has none such yet:
     // the luck pillar's are drawn after.
     setKeyCard(cardAt(keyCard) ?? cardAt({ pillar: 'year', component: keyCard.component }));
-    chartDate.textContent = heading;
+    chartDate.innerHTML = formatLine(headingParts);
     chartSolarTime.textContent = solarTime.text;
     pillarChanges.render(pillarsData.four_pillars, chartData, { civil: birth, true_solar: solarTime.reading });
     // Read after the pillar changes are checked: the month's changes decide the term notice.
@@ -1505,6 +1513,13 @@ document.addEventListener('DOMContentLoaded', () => {
     keyCard = { pillar: card.dataset.pillar, component: card.classList.contains('stem') ? 'stem' : 'branch' };
     pillarsContainer.querySelectorAll('.card').forEach((node) => node.setAttribute('tabindex', node === card ? '0' : '-1'));
   };
+  // A topic that takes the focus comes whole into sight, in the row that scrolls sideways
+  // on a phone: the browser's own scroll on focus stops once part of it shows.
+  const topicRow = chartView.querySelector('#day-master-context .topic-row');
+  if (!topicRow) throw new Error('The chart has no row of topics.');
+  topicRow.addEventListener('focusin', (event) => {
+    if (topicRow.scrollWidth > topicRow.clientWidth) event.target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  });
   pillarsContainer.addEventListener('focusin', (event) => {
     const card = event.target;
     if (!card.matches('.card')) return;
@@ -1802,10 +1817,11 @@ document.addEventListener('DOMContentLoaded', () => {
     return { a, b: side('b') };
   };
   // A birth as the page writes it: its date, its time and its city.
-  const birthLine = ({ date, time, place }) => {
+  const birthParts = ({ date, time, place }) => {
     const birth = parseWallClock(`${date}T${time}`);
-    return [formatDate(birth), formatTime(birth, time.length > 5), place.city].join(' · ');
+    return [formatDate(birth), formatTime(birth, time.length > 5), place.city];
   };
+  const birthLine = (birth) => birthParts(birth).join(' · ');
   // A chart's name from its link, as its own bar writes it.
   const headingOf = (params) => birthLine(readChartLink(`${CHART_ROUTE}${params}`));
   let comparingWith = null;
@@ -1860,7 +1876,7 @@ document.addEventListener('DOMContentLoaded', () => {
     startBasis = settingsPage.basis();
     const marking = purpose === 'start' && kept.my_chart === null;
     const tools = {
-      translate: requiredTranslation, escape: esc, format: { parseWallClock, date: formatDate, time: formatTime }, language: () => currentLanguage,
+      translate: requiredTranslation, escape: esc, format: { parseWallClock, date: formatDate, time: formatTime, line: formatLine }, language: () => currentLanguage,
     };
     // A chart the engine no longer charts says why, and opens nothing.
     startList.innerHTML = charts.map((chart) => `<li class="start-chart">
@@ -2025,7 +2041,7 @@ document.addEventListener('DOMContentLoaded', () => {
     view: settingsView,
     translate: requiredTranslation,
     escape: esc,
-    format: { parseWallClock, date: formatDate, time: formatTime, coordinates: formatCoordinates },
+    format: { parseWallClock, date: formatDate, time: formatTime, line: formatLine, coordinates: formatCoordinates },
     language: () => currentLanguage,
     account,
     onOpenChart: (params) => goToChart(params),
@@ -2110,7 +2126,7 @@ document.addEventListener('DOMContentLoaded', () => {
     escape: esc,
     locale,
     settings: settingsPage,
-    format: { parseWallClock, date: formatDate, time: formatTime, dateIn, coordinates: formatCoordinates },
+    format: { parseWallClock, date: formatDate, time: formatTime, line: formatLine, dateIn, coordinates: formatCoordinates },
     account,
     go: (hash, method) => history[method](null, '', `${formAddress()}${hash}`),
     // Today's Chart hands its focus to the chart's own, so the chart's keys act at once.
@@ -2388,7 +2404,7 @@ document.addEventListener('DOMContentLoaded', () => {
     ],
     translate: requiredTranslation,
     escape: esc,
-    format: { parseWallClock, date: formatDate, time: formatTime },
+    format: { parseWallClock, date: formatDate, time: formatTime, line: formatLine },
     settings: settingsPage,
     language: () => currentLanguage,
     onOpen: (params, page) => {
@@ -2407,8 +2423,8 @@ document.addEventListener('DOMContentLoaded', () => {
     onManage: () => openSettings(CHARTS_ROUTE),
   });
 
-  // A birth added or corrected from Settings: #save?as=mine, #save?as=partner&with=<a
-  // saved chart's id>, or #save?as=correct&chart=<id>. The form says what it saves and
+  // A birth added or corrected from Settings: #save?as=new (anyone's), #save?as=mine,
+  // #save?as=partner&with=<a saved chart's id>, or #save?as=correct&chart=<id>. The form says what it saves and
   // asks for a name; Save keeps the birth, and Cancel goes back to Settings.
   const SAVE_ROUTE = '#save?';
   const saveNote = document.getElementById('save-note');
@@ -2429,7 +2445,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const params = new URLSearchParams(hash.slice(SAVE_ROUTE.length));
     const as = params.get('as');
     // A correction begun from the chart's Edit goes back to the chart (back=chart).
-    const wanted = { mine: ['as'], partner: ['as', 'with'], correct: ['as', 'chart', 'back'] }[as];
+    const wanted = { new: ['as'], mine: ['as'], partner: ['as', 'with'], correct: ['as', 'chart', 'back'] }[as];
     if (!wanted) throw linkError(as === null ? 'missing' : 'invalid', 'as');
     for (const key of new Set(params.keys())) {
       if (!wanted.includes(key)) throw linkError('unknown', key);
@@ -2454,7 +2470,9 @@ document.addEventListener('DOMContentLoaded', () => {
       return chart;
     };
     const correcting = mode.as === 'correct' ? chartNamed(mode.chart) : null;
-    const text = mode.as === 'mine'
+    const text = mode.as === 'new'
+      ? requiredTranslation('save_note_new')
+      : mode.as === 'mine'
       ? requiredTranslation('save_note_mine')
       : mode.as === 'partner'
         ? requiredTranslation('save_note_partner', { name: settingsPage.chartName(chartNamed(mode.with)) })
@@ -2888,12 +2906,12 @@ document.addEventListener('DOMContentLoaded', () => {
     if (link.time === 'unknown' || (!embedded && !account.signedIn())) {
       leaveChart();
       inputView.classList.add('hidden');
-      const title = link.time === 'unknown'
-        ? [formatDate(parseWallClock(`${link.date}T12:00`)), t('first_time_unknown'), link.place.city].join(' · ')
-        : birthLine(link);
-      document.title = t('chart_page_title', { chart: title });
+      const titleParts = link.time === 'unknown'
+        ? [formatDate(parseWallClock(`${link.date}T12:00`)), t('first_time_unknown'), link.place.city]
+        : birthParts(link);
+      document.title = t('chart_page_title', { chart: titleParts.join(' · ') });
       try {
-        await first.show(link, { title, visitor: !embedded && !account.signedIn() });
+        await first.show(link, { title: formatLine(titleParts), visitor: !embedded && !account.signedIn() });
       } catch (err) {
         if (arrival !== arrivals) return;
         console.error(err);

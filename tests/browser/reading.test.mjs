@@ -203,7 +203,7 @@ for (const profile of profiles) {
       assert.deepEqual(hour.map((line) => line.part), PILLAR_PARTS);
       assert.deepEqual(hour.map((line) => line.key), [
         'Your Water in the Hour', 'Who stands here · Rob Wealth', 'Rob Wealth’s own stage here · Birth 长生',
-        'The ground · Rabbit', 'About the Rabbit', 'Your Water on this ground · Ren 壬 on Mao 卯',
+        'The ground · Rabbit', 'About the Rabbit', 'Your Water on this ground · 壬 Ren on 卯 Mao',
         'Your Water’s stage here · Death 死', 'About these readings',
       ]);
       assert.deepEqual(hour.filter((line) => line.open || line.shown), []);
@@ -235,7 +235,7 @@ for (const profile of profiles) {
       assert.deepEqual(day.filter((line) => line.open).map((line) => line.part),
         ['lens', 'ground', 'ground-about', 'meets', 'stage', 'about-pillar']);
       assert.equal(day.find((line) => line.part === 'stem').key, 'Who stands here · the Day Master');
-      assert.equal(day.find((line) => line.part === 'meets').key, 'Your seat · Ren 壬 on Zi 子');
+      assert.equal(day.find((line) => line.part === 'meets').key, 'Your seat · 壬 Ren on 子 Zi');
       assert.equal(await readOf(page, '#pillar-detail', 'meets'), words(reading.pillars.day.meets));
     });
 
@@ -261,9 +261,9 @@ for (const profile of profiles) {
       // pillars on it; Ren stands in the centre over its pinyin. Nothing meets anything.
       const ring = await ringOf(page);
       assert.deepEqual(ring.points, [
-        ['Birth', 'Shen 申'], ['Bathing', 'You 酉'], ['Capping', 'Xu 戌'], ['Office', 'Hai 亥'],
-        ['Peak', 'Zi 子', 'DAY'], ['Decline', 'Chou 丑'], ['Sickness', 'Yin 寅'], ['Death', 'Mao 卯', 'HOUR'],
-        ['Tomb', 'Chen 辰', 'YEAR'], ['Extinction', 'Si 巳'], ['Embryo', 'Wu 午', 'MONTH'], ['Nurture', 'Wei 未'],
+        ['Birth', '申 Shen'], ['Bathing', '酉 You'], ['Capping', '戌 Xu'], ['Office', '亥 Hai'],
+        ['Peak', '子 Zi', 'DAY'], ['Decline', '丑 Chou'], ['Sickness', '寅 Yin'], ['Death', '卯 Mao', 'HOUR'],
+        ['Tomb', '辰 Chen', 'YEAR'], ['Extinction', '巳 Si'], ['Embryo', '午 Wu', 'MONTH'], ['Nurture', '未 Wei'],
       ]);
       assert.deepEqual(ring.center, ['壬', 'Ren']);
       assert.equal(ring.pairs.length, 13);
@@ -294,9 +294,9 @@ for (const profile of profiles) {
       await toggle(page, '#context-detail', 'dm-cycle');
       const ring = await ringOf(page);
       assert.deepEqual(ring.points, [
-        ['Birth', 'Yin 寅'], ['Bathing', 'Mao 卯'], ['Capping', 'Chen 辰'], ['Office', 'Si 巳'], ['Peak', 'Wu 午'],
-        ['Decline', 'Wei 未'], ['Sickness', 'Shen 申'], ['Death', 'You 酉'], ['Tomb', 'Xu 戌'], ['Extinction', 'Hai 亥'],
-        ['Embryo', 'Zi 子', 'YEAR', 'MONTH', 'DAY', 'HOUR'], ['Nurture', 'Chou 丑'],
+        ['Birth', '寅 Yin'], ['Bathing', '卯 Mao'], ['Capping', '辰 Chen'], ['Office', '巳 Si'], ['Peak', '午 Wu'],
+        ['Decline', '未 Wei'], ['Sickness', '申 Shen'], ['Death', '酉 You'], ['Tomb', '戌 Xu'], ['Extinction', '亥 Hai'],
+        ['Embryo', '子 Zi', 'YEAR', 'MONTH', 'DAY', 'HOUR'], ['Nurture', '丑 Chou'],
       ]);
       assert.deepEqual(ring.center, ['戊', 'Wu']);
       assert.deepEqual(unpaired(ring.pairs), []);
