@@ -54,6 +54,9 @@
     let label = labelOf(node);
     let icon = null; let key = null; let only = false; let count = null; let caption = null;
     let place = node; let words = null; let title = null; let captionIn = null;
+    // A row that steps into a page of its own (a role, a relationship) has its chevron at
+    // its end, after its words, as every row's sign stands; it points on, not down.
+    let atEnd = false;
     if (fixed[node.id]) { [icon, key] = fixed[node.id]; only = true; if (ACTIONS.includes(node.id)) words = 'icon-label'; }
     else if (node.matches('#display-switch button')) {
       [icon, key] = { characters: ['languages', 'characters'], 'ten-gods': ['orbit', 'gods'], 'hidden-stems': ['layers-2', 'hidden'] }[node.dataset.display];
@@ -86,12 +89,12 @@
       key = node.getAttribute('aria-expanded') === 'true' ? 'hidden_close' : 'hidden_open';
       label = node.querySelector('.animal-name')?.textContent.trim() ?? text('display_hidden_stems');
     } else if (node.matches('.role-choice')) {
-      icon = 'chevron-right'; key = 'role'; place = node.querySelector('.role-choice-name'); label = place.textContent.trim();
+      icon = 'chevron-right'; key = 'role'; place = node.querySelector('.role-choice-name'); label = place.textContent.trim(); atEnd = true;
     } else if (node.matches('[data-root-pillar]')) {
       icon = 'sprout'; key = 'inspect_roots'; label = text('tip_inspect_roots_label');
     } else if (node.matches('[data-role-back]')) { icon = 'arrow-left'; key = 'back'; }
     else if (node.matches('.relationship-chip')) {
-      icon = 'chevron-right'; key = 'relationship'; label = node.querySelector('.relationship-chip-label')?.textContent.trim() ?? label;
+      icon = 'chevron-right'; key = 'relationship'; label = node.querySelector('.relationship-chip-label')?.textContent.trim() ?? label; atEnd = true;
     } else if (node.matches('.canon-line-toggle')) {
       key = node.getAttribute('aria-expanded') === 'true' ? 'collapse' : 'expand'; label = node.querySelector('.canon-line-key').textContent.trim();
     } else if (node.matches('.canon-link, .canon-clause')) { icon = 'arrow-up-right'; key = 'reading'; }
@@ -127,7 +130,7 @@
     }
     if (!key || !place) throw new Error('Unknown classic control.');
     if (key === 'copy') label = text('tip_copy_label');
-    return { icon, key, label, prefix: firstWords(label), description: text('tip_' + key), only, count, caption, captionIn, place, words, title };
+    return { icon, key, label, prefix: firstWords(label), description: text('tip_' + key), only, count, caption, captionIn, place, words, title, atEnd };
   };
   const decorate = (node) => {
     const spec = info(node);
@@ -137,7 +140,7 @@
         const label = document.createElement('span'); label.className = 'control-label sr-only';
         label.append(...node.childNodes); node.append(label);
       }
-      spec.place.insertAdjacentHTML('afterbegin', markup(spec.icon));
+      spec.place.insertAdjacentHTML(spec.atEnd ? 'beforeend' : 'afterbegin', markup(spec.icon));
       node.classList.add('has-control-icon');
     }
     if (spec.only) {

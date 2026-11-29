@@ -132,7 +132,7 @@
         pillars.innerHTML = ORDER.map((name) => column(name, chart[name] ?? null, moved.some((change) => change.pillar === name))).join('');
         changes.innerHTML = moved.map((change) => `<li>${esc(changeLine(change, chart[change.pillar]))}</li>`).join('');
         changes.classList.toggle('hidden', moved.length === 0);
-        masterTitle.textContent = `${t('ten_god_day_master')} · ${dayMaster.pinyin} — ${elementOf(dayMaster)}`;
+        masterTitle.innerHTML = `${esc(t('ten_god_day_master'))} · <span lang="zh-Hant">${esc(dayMaster.stem)}</span> ${esc(dayMaster.pinyin)} — ${esc(elementOf(dayMaster))}`;
         // The Day Master is the day pillar's stem: when the day changes during an
         // unknown time, it holds from the change, and the other side's is named.
         const dayChange = moved.find((change) => change.pillar === 'day');

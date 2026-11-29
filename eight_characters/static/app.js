@@ -959,14 +959,17 @@ document.addEventListener('DOMContentLoaded', () => {
       const list = panel.querySelector('.hidden-stems-list');
       if (!list) return;
 
+      // Each hidden stem by its character and pinyin, then its element, as the month's
+      // page names them (己 Ji · Yin Earth); a narrow card parts the line after the dot.
       list.innerHTML = pillarData.hidden_stems
         .map((hs) => {
+          if (typeof hs.pinyin !== 'string' || !hs.pinyin) throw new Error(t('context_error'));
           const elementName = t('element_' + hs.element);
           const qiLabel = t('qi_' + hs.qi_type);
           return `
             <div class='hidden-stem-item' data-hidden-stem='${esc(hs.char)}'>
               <span class='hidden-stem-dot ${esc(hs.element)}'></span>
-              <span class='hidden-stem-label'>${esc(hs.polarity)} ${esc(elementName)}</span>
+              <span class='hidden-stem-label'><span lang='zh-Hant'>${esc(hs.char)}</span> <span class='line-separator'>${esc(hs.pinyin)} ·</span> <span class='hidden-stem-element'>${esc(hs.polarity)} ${esc(elementName)}</span></span>
               <span class='hidden-stem-type'>${esc(qiLabel)}</span>
             </div>`;
         })
@@ -1991,6 +1994,11 @@ document.addEventListener('DOMContentLoaded', () => {
     view: compareView,
     translate: requiredTranslation,
     heading: headingOf,
+    // A side's saved name, as the chart's page names it, once the saved charts are read.
+    nameOf: (params) => {
+      const kept = settingsPage.current();
+      return kept === null ? null : window.EC_LIBRARY.savedOf(kept, readChartLink(`${CHART_ROUTE}${params}`))?.name ?? null;
+    },
     onAddress: (hash) => history.replaceState(null, '', `${formAddress()}${hash}`),
     onLanguage: (lang) => {
       currentLanguage = i18n.setLanguage(lang);
@@ -2868,6 +2876,8 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       inputView.classList.add('hidden');
       compare.show(pair.a.params, pair.b.params, currentLanguage);
+      // The sides are named by the saved charts, as the chart's page names its chart.
+      settingsPage.load(() => arrival === arrivals, { signIn: false }).then(() => compare.rename(), (err) => console.error(err));
       return;
     }
     askForChart();

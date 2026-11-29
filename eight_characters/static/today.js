@@ -163,6 +163,17 @@
       return t('today_band_' + band);
     };
     const pull = (value) => `${bandName(value.band)} (${score(value.score)})`;
+    // A pull in a sentence, with its band's mark before its word, as every pull is drawn.
+    const verdict = (value) => `<span class="today-verdict band-${esc(value.band)}"><span class="today-band-mark" aria-hidden="true"></span>${esc(pull(value))}</span>`;
+    // A translated sentence with markup where its placeholders stand (a pull's mark, a
+    // pillar's characters); its words escaped, in any order the language puts them.
+    const sentence = (key, vars, markup) => {
+      const marks = Object.keys(markup);
+      let text = t(key, { ...vars, ...Object.fromEntries(marks.map((name, at) => [name, `\u0000${at}\u0000`])) });
+      text = esc(text);
+      marks.forEach((name, at) => { text = text.replace(`\u0000${at}\u0000`, markup[name]); });
+      return text;
+    };
     // A calendar date, held as UTC midnight so that formatting never moves it.
     const calendar = (day) => new Date(`${day}T00:00:00Z`);
     // A day in full. Finnish writes a date's weekday in the essive ("perjantaina …"); a
@@ -323,6 +334,18 @@
     const partnerName = (partner) => partner.name ?? t('today_partner');
     // The chart on screen as saved, or null: its name, and whether it is yours.
     const savedSelf = () => (shownSettings === null ? null : window.EC_LIBRARY.savedOf(shownSettings, chartBirth(state.chart)));
+    // The chart whose day is shown: the partner's on the partner's day. Its birth heads the
+    // page, its name is on the library's button and Chart opens it, as on the chart's own
+    // day; until the settings name the partner, the page's chart.
+    const shownPartner = () => (state?.who === 'partner' && shownSettings !== null ? partnerOf(shownSettings) : null);
+    const shownBirth = () => {
+      const partner = shownPartner();
+      return partner === null ? chartBirth(state.chart) : partnerBirth(partner);
+    };
+    const shownChartLink = () => {
+      const partner = shownPartner();
+      return partner === null ? chartLink(state) : window.EC_LIBRARY.chartParams(partnerBirth(partner), state.lang);
+    };
     const selfName = () => savedSelf()?.name ?? t('today_self');
     // Whether you are one of those the day is read for: the chart on screen, or its
     // partner in view, is the one marked as yours.
@@ -373,14 +396,15 @@
       const partner = shownSettings === null ? null : partnerOf(shownSettings);
       const named = savedSelf()?.name ?? null;
       const partnerSide = state.who === 'partner' && partner !== null;
-      const whoseParts = partnerSide ? [t('today_partner_chart', { name: partnerName(partner) })] : chartHeadingParts(state.chart);
+      const whoseParts = chartHeadingParts(partnerSide ? partnerBirth(partner) : state.chart);
       const whose = whoseParts.join(' · ');
+      const name = partnerSide ? partnerName(partner) : named;
       selfLabel.textContent = selfName();
       const place = shownSettings?.place;
       const atParts = place ? [t('today_at', { place: place.city })] : [];
       const at = atParts.map((part) => ` · ${part}`).join('');
       chartLine.innerHTML = format.line([...whoseParts, ...atParts]);
-      copiedLine = `${partnerSide || named === null ? whose : `${named} · ${whose}`}${at}`;
+      copiedLine = `${name === null ? whose : `${name} · ${whose}`}${at}`;
       whoSwitch.classList.toggle('hidden', partner === null);
       partnerLabel.textContent = partner === null ? '' : partnerName(partner);
       // With the chart in several couples, or one named that is not its partner, the
@@ -896,6 +920,10 @@
         ${figure ? relationshipFigure(r) : ''}
         ${r.line && line ? `<span class="today-relationship-line">${esc(r.line)}</span>` : ''}
       </li>`;
+    // A list of relationships: a run of them that share a canon line says it once, after
+    // the last, on the main page and on every page of the panel.
+    const relationshipList = (list, figure = false) => `<ul class="today-relationships">${list.map(
+      (r, at) => relationshipItem(r, figure, list[at + 1]?.line !== r.line)).join('')}</ul>`;
     // The chart on screen's own section: yours, by its saved name, or this one.
     const inThisChart = () => {
       const saved = savedSelf();
@@ -908,7 +936,7 @@
       const title = state.who === 'partner' && partner !== null
         ? t('today_in_chart_of', { name: partnerName(partner) }) : inThisChart();
       inChart.innerHTML = `<h3 id="today-in-chart-title" class="today-section-title">${esc(title)}</h3>
-        ${all.length ? `<ul class="today-relationships">${all.map((r, at) => relationshipItem(r, true, all[at + 1]?.line !== r.line)).join('')}</ul>`
+        ${all.length ? relationshipList(all, true)
           : `<p class="settings-note">${esc(t('today_in_chart_none'))}</p>`}`;
     };
 
@@ -1021,14 +1049,14 @@
       const { stem, branch } = layer.pillar;
       return `<section class="today-detail-pillar">
         <h4 class="today-detail-subtitle">${esc(layerName(name))} · ${characters(stem, branch)}</h4>
-        <p>${esc(t('today_layer_pull', { pull: pull(layer.pull) }))}</p>
+        <p>${sentence('today_layer_pull', {}, { pull: verdict(layer.pull) })}</p>
         ${partsTable(layer)}
-        ${layer.relationships.length ? `<ul class="today-relationships">${layer.relationships.map((r) => relationshipItem(r)).join('')}</ul>` : ''}
+        ${layer.relationships.length ? relationshipList(layer.relationships) : ''}
         ${readingOf(name, layer)}
       </section>`;
     };
     const palace = (title, place) => `<h4 class="today-detail-subtitle">${esc(title)} · <span lang="zh-Hant">${esc(place.branch)}</span> ${esc(place.pinyin)}</h4>
-      ${place.relationships.length ? `<ul class="today-relationships">${place.relationships.map((r) => relationshipItem(r)).join('')}</ul>`
+      ${place.relationships.length ? relationshipList(place.relationships)
         : `<p class="settings-note">${esc(t('today_palace_quiet'))}</p>`}`;
     const topicMarkup = (topic) => {
       if (topic === 'day') {
@@ -1049,12 +1077,13 @@
         const partner = shownSettings === null ? null : partnerOf(shownSettings);
         const other = state.who === 'partner' ? selfName() : partnerName(partner);
         return `<h3 id="today-detail-title" class="panel-heading">${esc(t('today_topic_marriage'))}</h3>
-          <p>${esc(t('today_their_pull', { name: other, pull: pull(m.partner.pull) }))}</p>
+          <p>${sentence('today_their_pull', { name: other }, { pull: verdict(m.partner.pull) })}</p>
           <p>${esc(apart(m.pull_apart))}</p>
-          ${m.partner.luck === null ? '' : `<p>${esc(t('today_their_luck', { name: other, pull: pull(m.partner.luck.pull) }))} ${characters(m.partner.luck.pillar.stem, m.partner.luck.pillar.branch)}</p>`}
+          ${m.partner.luck === null ? '' : `<p>${sentence('today_their_luck', { name: other }, {
+            pillar: characters(m.partner.luck.pillar.stem, m.partner.luck.pillar.branch), pull: verdict(m.partner.luck.pull) })}</p>`}
           ${palace(t('today_spouse_palace'), m.spouse_palace)}
           <h4 class="today-detail-subtitle">${esc(t('today_with_their_chart', { name: other }))}</h4>
-          ${m.partner_chart.length ? `<ul class="today-relationships">${m.partner_chart.map((r) => relationshipItem(r)).join('')}</ul>`
+          ${m.partner_chart.length ? relationshipList(m.partner_chart)
             : `<p class="settings-note">${esc(t('today_palace_quiet'))}</p>`}`;
       }
       if (topic === 'work') {
@@ -1395,8 +1424,7 @@
         answer = reply;
         keepingFocus(draw);
         ready(true);
-        if (state.who === 'partner') sayNotice(t('today_partner_note', { name: partnerName(partner), place: kept.place.city }));
-        else if (gone !== null) sayNotice(gone);
+        if (gone !== null) sayNotice(gone);
         status.textContent = t('today_status', { day: longDate(state.day), pull: pull(answer.layers.day.pull) });
       } catch (err) {
         if (mine !== asked) return;
@@ -1592,7 +1620,7 @@
     });
     pageSwitch.addEventListener('click', (event) => {
       const button = event.target.closest('button[data-page="chart"]');
-      if (button && state !== null) onChart(chartLink(state));
+      if (button && state !== null) onChart(shownChartLink());
     });
     accountButton.addEventListener('click', () => account.open());
     printButton.addEventListener('click', () => {
@@ -1675,7 +1703,7 @@
         list.push({ label: button.textContent.trim(), run: () => move({ topic: button.dataset.todayTopic }, 'pushState'), icon: 'chevron-right' });
       });
       list.push(
-        { label: t('page_chart'), run: () => onChart(chartLink(state)), icon: 'columns-4' },
+        { label: t('page_chart'), run: () => onChart(shownChartLink()), icon: 'columns-4' },
         { label: t('copy_link'), run: () => copyLink.click(), icon: 'link-2' },
       );
       // The day as text and on paper, once its answer is drawn.
@@ -1701,7 +1729,7 @@
       state: () => state,
       // The birth of the chart whose day is shown, as the library tells births apart; null
       // while Today is not shown.
-      screenBirth: () => (state === null ? null : chartBirth(state.chart)),
+      screenBirth: () => (state === null ? null : shownBirth()),
       // A sign-out forgets the settings read for the account and leaves nothing of its day
       // on the page.
       forget: () => {

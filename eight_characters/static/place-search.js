@@ -10,7 +10,7 @@
     let lookup = null;
     let debounce = null;
     // A place's coordinates and time zone, as its suggestion and Settings write them.
-    const coordinates = (place) => `${format.coordinates(place.latitude, place.longitude)} · ${place.timezone}`;
+    const coordinates = (place) => `${format.coordinates(place.latitude, place.longitude)}\u00a0· ${place.timezone}`;
     const closeList = () => {
       found = [];
       active = -1;

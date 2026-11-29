@@ -39,8 +39,10 @@
     const decadeOf = (sequence) => life.decades.find((decade) => decade.sequence === sequence);
     const ordered = (relationship) => [...relationship.members]
       .sort((a, b) => MEMBER_ORDER.indexOf(a.pillar) - MEMBER_ORDER.indexOf(b.pillar));
-    // A relationship as the lists name it: its places, then its kind.
-    const nameOf = (relationship) => `${ordered(relationship).map((m) => t('pillar_' + m.pillar)).join('–')} · ${t('relationship_' + relationship.kind)}`;
+    // A relationship as every page names it: its kind, then each member by its character,
+    // pinyin and place.
+    const nameOf = (relationship) => `${t('relationship_' + relationship.kind)} · ${ordered(relationship)
+      .map((m) => `${m.char} ${m.pinyin} · ${t('pillar_' + m.pillar)}`).join(' – ')}`;
 
     // ── The head: the chart, compact, each pillar's stem beside its branch ──
     const mini = (part, char, pinyin, element) => `<span class="life-mini ${esc(element)}" data-part="${part}">

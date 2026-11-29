@@ -1210,6 +1210,7 @@ body {
 .luck-relationship-chars,
 .luck-relationship-when,
 .luck-relationship-absorbs { grid-column: 2; color: var(--ink-2); }
+.luck-relationship-chars { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); }
 /* In an English chart, the canon's sentence about the relationship's form, under its name. */
 .luck-relationship .canon-chip-line { grid-column: 2; padding-left: 0; }
 /* What the canon waits for that the luck pillar brings: after its relationships. */
@@ -2107,6 +2108,8 @@ body {
 .hidden-stem-dot.earth { background: var(--earth-bg); box-shadow: 0 0 0 1px var(--earth-text); }
 .hidden-stem-dot.water { background: var(--water-bg); box-shadow: 0 0 0 1px var(--water-text); }
 
+/* An element is one name: a narrow card parts the label after its dot, never inside it. */
+.hidden-stem-element { white-space: nowrap; }
 .hidden-stem-label {
   font-family: var(--font-sans);
   font-weight: 500;
@@ -2402,10 +2405,11 @@ body {
 .relationship-luck-heading { flex-basis: 100%; margin: var(--space-3) 0 0; }
 
 .relationship-chip {
-  display: inline-flex;
+  display: inline-grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
+  justify-items: start;
+  gap: var(--space-1) var(--space-2);
   min-height: var(--control-2);
   max-width: 100%;
   padding: var(--space-2) var(--space-4);
@@ -2421,6 +2425,24 @@ body {
   cursor: pointer;
   transition: background var(--flow-feedback) var(--flow-feedback-ease), border-color var(--flow-feedback) var(--flow-feedback-ease), color var(--flow-feedback) var(--flow-feedback-ease);
 }
+
+/* A relationship named as every page names it: its kind, then its members, each by its
+   character, pinyin and place; its chevron at the end of its name's line. */
+.relationship-chip-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  font-family: var(--font-sans);
+  letter-spacing: normal;
+}
+.relationship-chip-kind { font-weight: 500; color: var(--ink-1); }
+.relationship-chip-members { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); color: var(--ink-2); }
+.relationship-chip-member { white-space: nowrap; }
+.relationship-chip > .relationship-mark { grid-column: 1; grid-row: 1; }
+.relationship-chip > .relationship-chip-label { grid-column: 2; grid-row: 1; }
+.relationship-chip > [data-control-icon] { grid-column: 3; grid-row: 1; }
+.relationship-chip > .canon-chip-line { grid-column: 2 / -1; grid-row: 2; padding-left: 0; }
 
 .relationship-chip:hover,
 .relationship-chip.is-active {
@@ -3291,8 +3313,6 @@ kbd {
 
 /* The list of relationships: each one's first sentence under its name. */
 .relationship-chip:has(.canon-chip-line) {
-  flex-wrap: wrap;
-  justify-content: flex-start;
   text-align: left;
   border-radius: var(--radius-5);
 }
@@ -3513,6 +3533,8 @@ body:has(> .compare-container:not(.hidden)) { padding: var(--space-4); }
 .settings-notice:has(.settings-status.is-error) { border-color: var(--line-2); }
 .settings-notice .settings-status { padding: 0; border: none; background: none; }
 .today-notice.is-error { border-color: var(--line-2); }
+/* A pull in a sentence: its mark and its words, never parted. */
+.today-verdict { white-space: nowrap; }
 .today-notice.is-error > p { color: var(--ink-error); }
 .settings-actions {
   display: flex;
@@ -3530,12 +3552,27 @@ body:has(> .compare-container:not(.hidden)) { padding: var(--space-4); }
 .saved-list {
   list-style: none;
   display: grid;
-  gap: var(--space-5);
+  gap: var(--space-4);
 }
+/* On the saved charts' page all of a chart is one card: the chart, which opens it, then
+   under a hairline its couples and what can be done with it, as the library's window
+   keeps a chart's couples in its card. */
 .saved-item {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+  border: 1px solid var(--line-1);
+  border-radius: var(--radius-5);
+  background: var(--surface-1);
 }
+.saved-item > .library-chart {
+  border: none;
+  border-bottom: 1px solid var(--line-1);
+  border-radius: var(--radius-5) var(--radius-5) 0 0;
+}
+.saved-item > .library-chart:hover { border-color: var(--line-1); }
+.saved-item > .library-chart:focus-visible { outline-offset: -3px; }
+.saved-item > :not(.library-chart) { margin-inline: var(--space-4); }
 /* A chart's couples, each on its line: with whom, as text that wraps however long the
    name, and its End beside it, or under it when the line is full. */
 .saved-couples {
@@ -3926,7 +3963,14 @@ body:has(> .compare-container:not(.hidden)) { padding: var(--space-4); }
 .today-day-pull { font-size: calc(var(--text-1) * var(--held)); color: var(--ink-1); text-align: center; text-wrap: balance; }
 .today-day.is-centre .today-day-pull { white-space: nowrap; }
 .today-pull-lead { white-space: nowrap; }
-.today-day .today-band-mark { scale: var(--held); margin-right: calc(var(--space-1) * var(--held)); }
+/* A side day's mark is sized as its words are, never scaled: a scaled mark kept its
+   unscaled box and ate into the gap to its word ("—Mixed"). */
+.today-day .today-band-mark {
+  width: calc(10px * var(--held));
+  height: calc(10px * var(--held));
+  border-width: calc(1.5px * var(--held));
+  margin-right: calc(var(--space-1) * var(--held));
+}
 /* A date not known yet: the cards' outlines, and "…" for the pull. */
 .today-cards.is-pending .today-card { min-height: 96px; border: 1px dashed var(--line-2); background: var(--surface-1); }
 .today-day-pull.is-pending { color: var(--ink-3); }
@@ -4077,6 +4121,7 @@ body:has(> .compare-container:not(.hidden)) { padding: var(--space-4); }
 .call-protect .today-call-mark { background: currentColor; }
 .call-mixed .today-call-mark { height: 0; border-width: 1.5px 0 0; border-radius: 0; vertical-align: middle; }
 .call-avoid .today-call-mark { border-radius: var(--radius-1); background: currentColor; }
+.today-day .band-mixed .today-band-mark { height: 0; border-width: calc(1.5px * var(--held)) 0 0; }
 .today-pillars {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -4301,9 +4346,24 @@ body:has(> .compare-container:not(.hidden)) { padding: var(--space-4); }
   background: var(--bg);
 }
 .compare-sides { display: none; }
+/* Whose each chart is, over it, named as a couple's names are. */
+.compare-names {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-2);
+  font-family: var(--font-serif);
+  font-size: var(--text-3);
+  line-height: var(--leading-2);
+  letter-spacing: var(--tracking-1);
+  color: var(--ink-1);
+}
+.compare-names > span { min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 899px) {
   .compare-charts { grid-template-columns: minmax(0, 1fr); }
   .compare-sides { display: inline-flex; }
+  /* One chart at a time: its switch names it. */
+  .compare-names { display: none; }
   .compare-charts[data-shown='a'] .compare-frame[data-side='b'],
   .compare-charts[data-shown='b'] .compare-frame[data-side='a'] { display: none; }
 }
