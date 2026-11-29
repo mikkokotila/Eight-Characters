@@ -101,7 +101,7 @@ for (const profile of profiles) {
       assert.equal(await page.locator('#admin-email').inputValue(), '');
       assert.equal(await page.locator('#admin-language input:checked').count(), 0);
       const mail = await readMail(email);
-      assert.equal(mail.subject, 'Tervetuloa Eightchordiin');
+      assert.equal(mail.subject, '欢迎来到 Eightchord');
       assert.equal(mail.code, null);
       // An address with an account is said, not added again.
       await page.locator('#admin-email').fill(email);

@@ -100,7 +100,7 @@ for (const profile of profiles) {
       assert.equal(await page.locator('#account-billing-cancel').isVisible(), false);
       await page.locator('[data-account-lang="zh"]').click();
       await page.waitForFunction(() => document.getElementById('account-billing-open').textContent === '方案');
-      assert.match(await page.locator('#account-billing-summary').textContent(), /Plus · maksettu/);
+      assert.match(await page.locator('#account-billing-summary').textContent(), /增强版 · 已付费/);
       await page.locator('[data-account-lang="en"]').click();
       await page.waitForFunction(() => document.getElementById('account-billing-open').textContent === 'Plan');
       await settled(page);
