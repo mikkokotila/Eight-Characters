@@ -17,7 +17,9 @@ someone without one, a limited number an hour per client. The place search,
 
 A session is the cookie the page gets when signing in (`__Host-ec_session` over HTTPS,
 `ec_session` on a laptop's plain HTTP). Signing in, and the account itself, are
-`/api/account`, described in [Accounts](Developer/Accounts.md#the-api).
+`/api/account`, described in [Accounts](Developer/Accounts.md#the-api); the site's
+admins' requests are `/api/admin`, described there too
+([Admin](Developer/Accounts.md#admin)).
 
 ## Endpoints
 
