@@ -1,6 +1,6 @@
 """The canon's books in Chinese (canon/zh): each translated at the source from its
 English book, block for block — every heading, paragraph, quotation and table row —
-for the modern Chinese reader, with no pinyin and no Latin word but the author's name.
+for the modern Chinese reader, with no pinyin and no Latin word.
 The app reads neither book; these checks keep the translation whole and exact where it
 can be checked: its shape, its years, the stems and branches of its tables, and its
 script."""
@@ -11,9 +11,9 @@ import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-# Each book, and the Latin it may keep: the byline's name, which has no characters.
+# Each book, and the Latin it may keep: none.
 BOOKS = {
-    'Background.md': {'Xi', 'Sui'},
+    'Background.md': set(),
     'Companionship.md': set(),
 }
 STEMS_AND_BRANCHES = '甲乙丙丁戊己庚辛壬癸子丑寅卯辰巳午未申酉戌亥'
