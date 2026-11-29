@@ -213,12 +213,14 @@ for (const profile of profiles) {
       await keepCouple(page);
       await page.goto(new URL('/#settings', process.env.EC_BASE_URL).href);
       await page.locator('#settings-schools-body .settings-school').first().waitFor();
+      // Each group's name stands inside its box, under its edge, never set into it.
       const names = await page.locator('.settings-school-name').evaluateAll((nodes) => nodes.map((node) => {
         const s = getComputedStyle(node);
-        return [s.textTransform, s.fontSize, s.cssFloat];
+        const box = node.closest('.settings-school-box').getBoundingClientRect();
+        return [s.textTransform, s.fontSize, node.getBoundingClientRect().top - box.top >= parseFloat(getComputedStyle(node.closest('.settings-school-box')).paddingTop)];
       }));
       assert.ok(names.length >= 3);
-      for (const name of names) assert.deepEqual(name, ['uppercase', '13px', 'left']);
+      for (const name of names) assert.deepEqual(name, ['uppercase', '13px', true]);
       assert.equal(await page.locator('#settings-place-save').count(), 0);
       await page.locator('#settings-location').fill('Helsinki');
       await page.locator('#settings-location-suggestions .location-suggestion').click();
