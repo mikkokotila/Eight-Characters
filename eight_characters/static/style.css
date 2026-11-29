@@ -456,7 +456,11 @@ p, li, .field-status { text-wrap: pretty; }
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-pill);
   cursor: pointer;
-  transition: all var(--flow-feedback) var(--flow-feedback-ease);
+  /* What its state changes, and nothing else: a language's own spacing and faces take
+     their place at once, never in a transition. */
+  transition-property: background-color, color;
+  transition-duration: var(--flow-feedback);
+  transition-timing-function: var(--flow-feedback-ease);
 }
 
 .lang-btn.is-active {
@@ -841,7 +845,11 @@ p, li, .field-status { text-wrap: pretty; }
   min-height: var(--control-3);
   padding: var(--space-3) var(--space-7);
   cursor: pointer;
-  transition: all var(--flow-feedback) var(--flow-feedback-ease);
+  /* What its states change (hover, unavailable, working), and nothing else: a language's
+     own spacing and faces take their place at once, never in a transition. */
+  transition-property: color, background-color, border-color, opacity, box-shadow, transform;
+  transition-duration: var(--flow-feedback);
+  transition-timing-function: var(--flow-feedback-ease);
 }
 
 .submit-btn:hover {
@@ -4725,6 +4733,8 @@ body:has(> .compare-container:not(.hidden)) { padding: var(--space-4); }
     padding: var(--space-2);
   }
   :root[data-toolbar='words']:not(.is-embedded) :is(#display-switch, #luck-switch) > button > .control-icon { display: inline-block; }
+  /* The language's choices beside them as compact: 中文 is wider than a two-letter code. */
+  :root[data-toolbar='words']:not(.is-embedded) :is(#chart-language, #today-language) > button { padding-inline: var(--space-2); }
   :root[data-toolbar='words']:not(.is-embedded) .bar-account.icon-control {
     min-width: var(--control-touch);
     justify-content: center;
