@@ -38,8 +38,9 @@
         const name = sideName(side);
         frames[side].title = t('compare_frame', { n: index + 1, chart: `${nameOf(pair[side]) === null ? '' : `${name} · `}${heading(pair[side])}` });
         names.querySelector(`[data-compare-name="${side}"]`).textContent = name;
-        const button = shownSwitch.querySelector(`button[data-compare-side="${side}"]`);
-        const label = button.querySelector('.control-label') ?? button;
+        // The side's own words, beside the icon its control draws: never the button's whole text.
+        const label = shownSwitch.querySelector(`button[data-compare-side="${side}"] .compare-side-name`);
+        if (!label) throw new Error('The comparison\'s side switch has no name.');
         if (label.textContent !== name) label.textContent = name;
       });
       document.title = t('compare_page_title', { first: heading(pair.a), second: heading(pair.b) });
