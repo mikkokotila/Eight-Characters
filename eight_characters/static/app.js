@@ -116,9 +116,14 @@ document.addEventListener('DOMContentLoaded', () => {
     return parts.join(' ');
   };
   // A line of parts (a birth: its date · its time · its place), as markup that parts
-  // only after a dot: each dot stays with the part before it, so that no line begins
-  // with one. The parts are text; the line is markup.
-  const formatLine = (parts) => parts.map((part) => esc(part)).join('<span class="line-separator"> ·</span> ');
+  // only after a dot: each dot is held to the last word before it, so that no line
+  // begins with one. A dot on its own would not do: a balanced line may part before an
+  // element that holds it. The parts are text; the line is markup.
+  const formatLine = (parts) => parts.map((part, at) => {
+    if (at === parts.length - 1) return esc(part);
+    const cut = part.lastIndexOf(' ') + 1;
+    return `${esc(part.slice(0, cut))}<span class="line-separator">${esc(part.slice(cut))} ·</span>`;
+  }).join(' ');
   // A pillar's mark (a change near it, or the luck pillar's phase), as markup that may
   // wrap only where every line keeps two words or more: its words in twos, each two kept
   // on one line, the last two or three together. Its words are its spaces' parts; a

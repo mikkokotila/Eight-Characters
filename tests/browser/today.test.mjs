@@ -1162,7 +1162,7 @@ for (const profile of profiles) {
         assert.equal(await key('luck-stem'), `Its stem · ${roleName(reading.stem.ten_god)}`);
         assert.equal(await key('luck-ground-about'), `About the ${branch.sign}`);
         assert.equal(await key('luck-meets'),
-          `Your ${ELEMENT_NAMES[dm.element]} on this ground · ${dm.pinyin} ${dm.chinese} on ${branch.pinyin} ${branch.chinese}`);
+          `Your ${ELEMENT_NAMES[dm.element]} on this ground · ${dm.chinese} ${dm.pinyin} on ${branch.chinese} ${branch.pinyin}`);
         assert.equal(await key('luck-stage'),
           `Your ${ELEMENT_NAMES[dm.element]}’s stage here · ${reading.branch.stage.name} ${reading.branch.stage.chinese}`);
         const persona = reading.stem.name.split(' (')[0];

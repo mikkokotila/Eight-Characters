@@ -80,7 +80,7 @@ for (const profile of profiles) {
           return `The ${pillar} pillar changes at ${time} (UTC${zone}). Born before then: ${named(change.before)}; from then on: ${named(change.after)}. The cards show ${named(api.pillars[change.pillar])}.`;
         }),
         dayMaster: `Day Master · ${api.day_master.pinyin} — ${api.day_master.polarity} ${api.day_master.element[0].toUpperCase()}${api.day_master.element.slice(1)}`,
-        note: `This is the Day Master of a birth from ${at} (UTC${offset}) on; before then it is ${dayChange.before.stem.pinyin} ${dayChange.before.stem.chinese} — ${dayChange.before.stem.polarity} ${dayChange.before.stem.element[0].toUpperCase()}${dayChange.before.stem.element.slice(1)}.`,
+        note: `This is the Day Master of a birth from ${at} (UTC${offset}) on; before then it is ${dayChange.before.stem.chinese} ${dayChange.before.stem.pinyin} — ${dayChange.before.stem.polarity} ${dayChange.before.stem.element[0].toUpperCase()}${dayChange.before.stem.element.slice(1)}.`,
         offer: false,
         overflow: false,
       });

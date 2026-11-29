@@ -340,8 +340,8 @@ button, input, select, textarea { font-family: inherit; }
 :is(.settings-preset, .account-language-options, .save-chart-mine) input:is([type='radio'], [type='checkbox']):focus-visible { outline: 2px solid var(--ink-2); outline-offset: 2px; }
 :is(.settings-preset, .account-language-options, .save-chart-mine) input:is([type='radio'], [type='checkbox']):disabled { opacity: 0.5; cursor: default; }
 
-/* A line of parts (a birth: its date · its time · its place): it parts only after a
-   dot, so that no line ever begins with one. */
+/* A line of parts (a birth: its date · its time · its place): each dot is held to the
+   word before it, so that the line parts only after a dot and none begins a line. */
 .line-separator { white-space: nowrap; }
 
 /* One label: what a field, a pillar, a place or a group of things is, in small serif
@@ -1010,6 +1010,8 @@ body {
   font-family: var(--font-sans);
   font-size: var(--text-1);
   font-weight: 500;
+  /* A topic that is also a reading's toggle speaks as every pill does, untracked. */
+  letter-spacing: normal;
   color: var(--ink-1);
   cursor: pointer;
   transition: background var(--flow-feedback) var(--flow-feedback-ease), border-color var(--flow-feedback) var(--flow-feedback-ease), color var(--flow-feedback) var(--flow-feedback-ease);
@@ -1813,7 +1815,8 @@ body {
 .life-phase-years { min-height: 1lh; }
 /* A role and what is new in it wrap whole rather than lose their end. */
 .life-phase-role { overflow: visible; white-space: normal; text-wrap: balance; }
-/* A role's name is one name, never parted; what is new in it wraps after its dot. */
+/* A role's name is one name, never parted, its dot held to it; what is new in it
+   follows, on the next line where there is no room. */
 .life-role-name { white-space: nowrap; }
 .life-new { font-weight: 600; color: var(--ink-1); }
 .life-phase-years { font-variant-numeric: tabular-nums; }

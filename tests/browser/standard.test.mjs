@@ -112,6 +112,9 @@ for (const profile of profiles) {
       });
       const form = await focus('#location');
       assert.equal(form.outline, 'none');
+      // The commands, from a chart.
+      await openLink(page, `/#chart?${BIRTH}`, { place: HELSINKI });
+      await page.locator('.pillar-identity[data-pillar="hour"]').focus();
       await page.keyboard.press('Control+k');
       await page.locator('#command-palette[open]').waitFor();
       await settled(page);
@@ -124,8 +127,10 @@ for (const profile of profiles) {
 
     check('a character comes before its pinyin on every page of the chart', async (page) => {
       const found = [];
-      for (const topic of ['season', 'roots', 'roles', 'roles/stem/year', 'pillar/day', 'day-master', 'luck/5/branch']) {
-        await openLink(page, `/#chart?${BIRTH}&luck=5/stem&topic=${topic}`, { place: HELSINKI });
+      // Each topic with the luck pillar standing, in the phase its page is read at.
+      for (const [topic, luck] of [['season', '5/stem'], ['roots', '5/stem'], ['roles', '5/stem'], ['roles/stem/year', '5/stem'],
+        ['pillar/day', '5/stem'], ['day-master', '5/stem'], ['luck/5/branch', '5/branch']]) {
+        await openLink(page, `/#chart?${BIRTH}&luck=${luck}&topic=${topic}`, { place: HELSINKI });
         const text = await page.locator('#chart-panel').innerText();
         for (const line of text.split('\n')) if (PINYIN_FIRST.test(line)) found.push(`${topic}: ${line.trim()}`);
       }
@@ -182,7 +187,14 @@ for (const profile of profiles) {
         range.selectNodeContents(line);
         return {
           rows: new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size,
-          starts: [...line.querySelectorAll('.line-separator')].map((dot) => Math.round(dot.getClientRects()[0].left - left)),
+          // Each dot is its separator's last character.
+          starts: [...line.querySelectorAll('.line-separator')].map((separator) => {
+            const text = separator.lastChild;
+            const dot = document.createRange();
+            dot.setStart(text, text.length - 1);
+            dot.setEnd(text, text.length);
+            return Math.round(dot.getClientRects()[0].left - left);
+          }),
         };
       });
       // At 320px the line wraps, so where it parts is put to the test.
@@ -233,9 +245,13 @@ for (const profile of profiles) {
       const pair = (date) => new URLSearchParams({ ...Object.fromEntries(BIRTH), date }).toString();
       await page.goto(new URL(`/#compare?a=${encodeURIComponent(pair('1975-08-14'))}&b=${encodeURIComponent(pair('1988-02-04'))}`, process.env.EC_BASE_URL).href);
       await page.locator('#compare-close').waitFor({ state: 'visible' });
-      assert.equal((await page.locator('#compare-close').innerText()).trim(), '');
-      assert.equal(await page.locator('#compare-close').evaluate((node) => node.classList.contains('icon-control')), true);
-      assert.equal(await page.locator('#settings-close').evaluate((node) => node.classList.contains('icon-control')), true);
+      // Its words are its tip's and a screen reader's: clipped, as Settings' Close keeps its own.
+      const words = (selector) => page.locator(selector).evaluate((node) => ({
+        icon: node.classList.contains('icon-control'),
+        clipped: getComputedStyle(node.querySelector('.control-label')).position === 'absolute',
+      }));
+      assert.deepEqual(await words('#compare-close'), { icon: true, clipped: true });
+      assert.deepEqual(await words('#settings-close'), { icon: true, clipped: true });
     });
   });
 }
