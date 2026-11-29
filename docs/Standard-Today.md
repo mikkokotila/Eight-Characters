@@ -82,10 +82,12 @@ From the top:
   pull and its place on the scale. The luck pillar gives its decade and phase, or says
   there is none on the day; by phase, its stem rests in the branch phase, drawn as the
   chart draws a phase not in force. Each pillar opens its own page.
-- **The couple,** when the chart on screen is in one: the day's pillar once (both are
-  read on the same day at the same place), each side's pull by mark, word and score,
-  both on one neutral scale (each chart's elements are its own), and whether the day
-  pulls them apart, as the API says. The chart read comes first, so the sides turn
+- **The couple,** when the chart on screen is in one: the day's pillar once, named as
+  this day (both are read on the same day at the same place), each side's pull by mark,
+  word and score, both on one neutral scale (each chart's elements are its own), and
+  whether the day pulls them apart, as the API says. Each side is its name and a
+  triangle of its own on the scale, the first pointing down over it and the second up
+  under it: no person wears a pull's mark. The chart read comes first, so the sides turn
   around under the partner's day.
 - **In your chart** (when the chart on screen is yours; else "In the chart: Aino", or
   "In this chart" for one not saved by name): the relationships the four form with the
@@ -93,7 +95,9 @@ From the top:
   canon's line in English, and the pillars it joins: the day's own for its member of
   this day, month, year or luck pillar, and the chart's own for its members in the
   chart (the partner's under the partner's day), each named, the member outlined on its
-  card. A relationship of three members draws all three.
+  card. A relationship of three members draws all three. The pillars stand in the same
+  columns in every relationship, and their cards are one width. Relationships in a row
+  that share one canon line say it once, after the last of them.
 - **The hours:** a dial of the twelve double hours, by branch, Zi at the top and
   clockwise: true solar hours, so the dial has no clock times. Each wedge is in its
   branch's element colours, with the branch and its pinyin and its call's mark. On
@@ -101,7 +105,8 @@ From the top:
   says it all for screen readers and print: each hour on the clock at where you are,
   the Zi hour with its two spans, its ties to the day and its call, Protect, Mixed or
   Avoid, by word and by mark, and the hour now named "now", its row the current time.
-  An hour with no tie has no call. The hour now, today's dot in the run and the bar's
+  An hour with no tie has no call, and its cells are empty to the eye (a dash is Mixed's
+  mark), "None" to a screen reader. The hour now, today's dot in the run and the bar's
   Today follow the clock while the page is open: past an hour's end or midnight, they
   change within half a minute, and at once when the page is seen again.
 
