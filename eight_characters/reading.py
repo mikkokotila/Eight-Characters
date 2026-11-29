@@ -11,22 +11,27 @@ its stem and its branch from the Day Master's seat, its relationships as their e
 read, and the canon's sentences that wait for a luck pillar where it brings what they
 wait for.
 
-The canon speaks in English; the reading is English only.
+The canon speaks English and Chinese, and a reading is in its canon's language. The
+reading finds some of its sentences and labels by their words, which differ by
+language (_Anchors); each language's are checked against its canon when it loads.
 """
 
 import re
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
 from itertools import combinations
-from typing import Literal
+from typing import Final, Literal
 
 from typing_extensions import TypedDict
 
 from eight_characters.canon import (
+    BRANCH_CHARS,
     PAIRINGS,
     PILLARS,
     STEM_CHARS,
     Canon,
     CanonError,
+    CanonLanguage,
     Entry,
     Family,
     Paragraph,
@@ -133,29 +138,116 @@ PUNISHMENT_CHARACTER = 'The character of this punishment is'
 HARM_IN_PRACTICE = 'In practice:'
 _POINTS = ('Birth point', 'Peak point', 'Storage point')
 
+# The luck pillar's waiting sentences, the Day-Pillar sentences and every other word
+# the reading finds its passages by, as the Chinese canon writes them (canon/zh). Each
+# translates its English counterpart above, and each is checked against the Chinese
+# canon when it loads.
+_DAY_PILLAR_ONLY_ZH: dict[str, str] = {
+    '甲午': '作为日柱，自我被绑在正在吞噬它的土地上。',
+    '丁亥': '作为日柱，自我被绑在它所坐之物上。',
+    '戊子': '作为日柱，自我被绑在它所坐之物上，夫妻宫被握得很紧，有时太紧。',
+    '辛巳': '作为日柱，自我被绑在它所坐之物上——宝石被绑在火上，危险而充满吸引力。',
+    '壬午': '作为日柱，自我被绑在它所坐之物上——财富与夫妻宫靠吸引而非控制来维系。',
+    '癸巳': '作为日柱，自我被绑在它所坐之物上。',
+}
+_SEASON_SENTENCES_ZH: dict[str, dict[SeasonName, str]] = {
+    '子午': {
+        'summer': '季节的问题关系重大：在夏天，此冲偏向火（午压倒子）。',
+        'winter': '在冬天，此冲偏向水（子浇灭午）。',
+        'spring': '在不偏不倚的季节，此冲是真正的僵持，扰乱对两个领域的影响相等。',
+        'autumn': '在不偏不倚的季节，此冲是真正的僵持，扰乱对两个领域的影响相等。',
+    },
+}
+_SETTLE_SENTENCES_ZH: dict['SettleSource', str] = {
+    'year_hour_stems': (
+        '祖上与私人世界相距太远，无法自行相合；只有当大运或流年把两干之一带到相邻的'
+        '位置上时，这份吸引才变得真实。'
+    ),
+    'year_hour_branches': (
+        '年–时之间隔着两柱，距离如此遥远，大多数论命者都不予理会，除非大运或流年把'
+        '同一个地支带到相邻的位置上。'
+    ),
+    'half_frame': (
+        '三个地支中只出现两个、且其中一个是帝旺之支时，便是半合——一个等待第三位成员'
+        '的联盟，一份潜在的能量，在缺少的那个地支经由大运（与本命盘并行的十年周期）'
+        '或流年到来时被激活。'
+    ),
+    'cradle': (
+        '有长生与墓库而没有帝旺，不是半合：三角的两端只能拱那缺席的中间，这是一种'
+        '虚的联结，弱到大多数论命者都不予理会，直到缺少的那个地支真正到来。'
+    ),
+}
+
+# An English sentence ends at its stop, or just after the closing quote that follows
+# it; a Chinese one at its full stop, question or exclamation mark, or the closing
+# quote after it, with no space between sentences.
+_ENGLISH_SENTENCE_END = re.compile(r'(?<=[.!?])\s+|(?<=[.!?]["”])\s+')
+_CHINESE_SENTENCE_END = re.compile(
+    r'(?<=[。！？])(?![”’」』）])\s*|(?<=[。！？][”’」』）])\s*'
+)
+
+
+@dataclass(frozen=True)
+class _Anchors:
+    """The words one language's reading finds its passages and sentences by."""
+
+    sentence_end: re.Pattern[str]
+    # How the reading puts sentences back together once it leaves one out.
+    joiner: str
+    day_pillar_only: dict[str, str]
+    season_sentences: dict[str, dict[SeasonName, str]]
+    settle_sentences: dict['SettleSource', str]
+    # A stem combination's labels: its Day Master's, its dynamic, and neither's.
+    with_day_master: Callable[[str, str], str]
+    dynamic: str
+    neither_day_master: str
+    half_punishment_labels: dict[str, str]
+    across_pillars_label: str
+    half_frames_opening: str
+    punishment_character: str
+    harm_in_practice: str
+    # A frame's point labels open with these, and name their branch in brackets.
+    points: tuple[str, ...]
+    point_brackets: tuple[str, str]
+    # How the canon names a branch in a point, in a pair and in a half-frame's
+    # sentence; and whether a sentence opens on a pair of a punishment's branches.
+    branch_name: Callable[[str], str]
+    pair_separator: str
+    without: Callable[[str, str], str]
+    opens_on: Callable[[str, str], bool]
+    # A self-punishment's paragraph label opens with its branch twice, then this.
+    self_punishment_after: str
+
+
+def _pinyin(char: str) -> str:
+    return BRANCHES[char]['pinyin']
+
 
 def _family(canon: Canon, kind: RelationshipKind) -> Family:
     return canon[_FAMILY_OF[kind]]
 
 
-def _self_punishment_label(entry: Entry, branch: str) -> str:
+def _self_punishment_label(anchors: _Anchors, entry: Entry, branch: str) -> str:
+    opening = branch * 2 + anchors.self_punishment_after
     found = [
         p['label']
         for p in entry['paragraphs']
-        if p['label'] is not None and p['label'].startswith(branch * 2 + ' ')
+        if p['label'] is not None and p['label'].startswith(opening)
     ]
     if len(found) != 1:
         raise CanonError(f'{entry["title"]}: expected one paragraph for {branch * 2}')
     return found[0]
 
 
-def _point_labels(entry: Entry) -> dict[str, str]:
-    """A frame's member points by branch pinyin: 'Peak point (Zi)' under 'Zi'."""
+def _point_labels(anchors: _Anchors, entry: Entry) -> dict[str, str]:
+    """A frame's member points by the canon's name for their branch: 'Peak point (Zi)'
+    under 'Zi', 帝旺之位（子） under 子."""
+    opening, closing = anchors.point_brackets
     points: dict[str, str] = {}
     for paragraph in entry['paragraphs']:
         label = paragraph['label']
-        if label is not None and label.startswith(_POINTS):
-            points[label.split('(')[1].rstrip(')')] = label
+        if label is not None and label.startswith(anchors.points):
+            points[label.split(opening)[1].rstrip(closing)] = label
     return points
 
 
@@ -255,7 +347,7 @@ class DayMasterReading(TypedDict):
 
 class Reading(TypedDict):
     policy: Literal['canon_taxonomy_v1']
-    language: Literal['en']
+    language: CanonLanguage
     day_master: DayMasterReading
     pillars: dict[str, PillarReading]
     roles_introduction: list[Paragraph]
@@ -301,6 +393,68 @@ SETTLE_SENTENCES: dict[SettleSource, str] = {
 # A natal Year–Hour relationship's two ends.
 _OTHER_END = {'year': 'hour', 'hour': 'year'}
 
+_ANCHORS: Final[dict[CanonLanguage, _Anchors]] = {
+    'en': _Anchors(
+        sentence_end=_ENGLISH_SENTENCE_END,
+        joiner=' ',
+        day_pillar_only=DAY_PILLAR_ONLY,
+        season_sentences=SEASON_SENTENCES,
+        settle_sentences=SETTLE_SENTENCES,
+        with_day_master=lambda day_master, other: (
+            f'When {_COMBINATION_NAME[day_master]} is the Day Master combining with '
+            f'{_COMBINATION_NAME[other]}'
+        ),
+        dynamic='The relational dynamic',
+        neither_day_master='When neither Stem is the Day Master',
+        half_punishment_labels=HALF_PUNISHMENT_LABELS,
+        across_pillars_label=ACROSS_PILLARS_LABEL,
+        half_frames_opening=HALF_FRAMES_OPENING,
+        punishment_character=PUNISHMENT_CHARACTER,
+        harm_in_practice=HARM_IN_PRACTICE,
+        points=_POINTS,
+        point_brackets=('(', ')'),
+        branch_name=_pinyin,
+        pair_separator='-',
+        without=lambda pair, absent: f'{pair} without {absent}',
+        opens_on=lambda sentence, pair: sentence.startswith(pair + ' '),
+        self_punishment_after=' ',
+    ),
+    'zh': _Anchors(
+        sentence_end=_CHINESE_SENTENCE_END,
+        joiner='',
+        day_pillar_only=_DAY_PILLAR_ONLY_ZH,
+        season_sentences=_SEASON_SENTENCES_ZH,
+        settle_sentences=_SETTLE_SENTENCES_ZH,
+        with_day_master=lambda day_master, other: (
+            f'{day_master}为日主、与{other}相合时'
+        ),
+        dynamic='关系的动态',
+        neither_day_master='两干皆非日主时',
+        half_punishment_labels={
+            '寅巳申': '三者见其二时（半刑）',
+            '丑未戌': '三者见其二时',
+        },
+        across_pillars_label='跨越柱位',
+        half_frames_opening='半合：',
+        punishment_character='此刑的性质',
+        harm_in_practice='在实际中：',
+        points=('长生之位', '帝旺之位', '墓库之位'),
+        point_brackets=('（', '）'),
+        branch_name=lambda char: char,
+        pair_separator='',
+        without=lambda pair, absent: f'{pair}而无{absent}',
+        opens_on=lambda sentence, pair: (
+            sentence.startswith(pair)
+            and sentence[len(pair) : len(pair) + 1] not in BRANCH_CHARS
+        ),
+        self_punishment_after='（',
+    ),
+}
+
+
+def _anchors(canon: Canon) -> _Anchors:
+    return _ANCHORS[canon['language']]
+
 
 class LuckStemReading(TypedDict):
     ten_god: TenGodName
@@ -339,7 +493,7 @@ class LuckDecadeReading(TypedDict):
 
 class LuckReading(TypedDict):
     policy: Literal['canon_taxonomy_v1']
-    language: Literal['en']
+    language: CanonLanguage
     decades: list[LuckDecadeReading]
 
 
@@ -347,26 +501,37 @@ def _plain(texts: Sequence[str]) -> list[Paragraph]:
     return [{'label': None, 'text': text} for text in texts]
 
 
-def sentences(text: str) -> list[str]:
+def sentences(text: str, language: CanonLanguage = 'en') -> list[str]:
     """A passage's sentences, as the app's Readings split them (static/readings.js).
 
-    A sentence ends at its stop, or just after the closing quote that follows it:
-    'hence "uncivilized." Zi (Water) feeds Mao' holds two.
+    An English sentence ends at its stop, or just after the closing quote that follows
+    it: 'hence "uncivilized." Zi (Water) feeds Mao' holds two. A Chinese one ends at
+    its 。！？, or just after the closing quote or bracket that follows it.
     """
-    return re.split(r'(?<=[.!?])\s+|(?<=[.!?]["”])\s+', text)
+    parts = _ANCHORS[language].sentence_end.split(text)
+    # A Chinese passage ends on its last stop with no space after it, so its split
+    # also ends there, on nothing.
+    if language == 'zh' and len(parts) > 1 and not parts[-1]:
+        parts.pop()
+    return parts
+
+
+def _sentences(canon: Canon, text: str) -> list[str]:
+    return sentences(text, canon['language'])
 
 
 def check_reading_canon(canon: Canon) -> None:
     """The canon holds every sentence and label the reading relies on; else it raises."""
+    anchors = _anchors(canon)
     grounds = canon['stems_on_branches']
-    for pair, sentence in DAY_PILLAR_ONLY.items():
-        if sentence not in sentences(grounds[pair[0]]['branches'][pair[1]]):
+    for pair, sentence in anchors.day_pillar_only.items():
+        if sentence not in _sentences(canon, grounds[pair[0]]['branches'][pair[1]]):
             raise CanonError(
                 f'the Day-Pillar sentence of {pair} is no longer in the canon'
             )
-    for key, by_season in SEASON_SENTENCES.items():
+    for key, by_season in anchors.season_sentences.items():
         entry = canon['clashes']['entries'][key]
-        said = [s for p in entry['paragraphs'] for s in sentences(p['text'])]
+        said = [s for p in entry['paragraphs'] for s in _sentences(canon, p['text'])]
         for sentence in by_season.values():
             if sentence not in said:
                 raise CanonError(
@@ -375,36 +540,38 @@ def check_reading_canon(canon: Canon) -> None:
     for pair, entry in canon['stem_combinations']['entries'].items():
         labels = [p['label'] for p in entry['paragraphs'] if p['label'] is not None]
         expected = [
-            f'When {_COMBINATION_NAME[pair[0]]} is the Day Master combining with {_COMBINATION_NAME[pair[1]]}',
-            f'When {_COMBINATION_NAME[pair[1]]} is the Day Master combining with {_COMBINATION_NAME[pair[0]]}',
-            'The relational dynamic',
-            'When neither Stem is the Day Master',
+            anchors.with_day_master(pair[0], pair[1]),
+            anchors.with_day_master(pair[1], pair[0]),
+            anchors.dynamic,
+            anchors.neither_day_master,
         ]
         if labels != expected:
             raise CanonError(
                 f'the {pair} combination has labels {labels!r}, expected {expected!r}'
             )
     punishments = canon['punishments']['entries']
-    for key, label in HALF_PUNISHMENT_LABELS.items():
+    for key, label in anchors.half_punishment_labels.items():
         _labelled(punishments[key], label)
     for key in ACROSS_PILLARS_ENTRIES:
-        _labelled(punishments[key], ACROSS_PILLARS_LABEL)
+        _labelled(punishments[key], anchors.across_pillars_label)
     for branch in CANON_SELF_PUNISHMENTS:
-        _self_punishment_label(punishments[SELF_PUNISHMENT_ENTRY], branch)
+        _self_punishment_label(anchors, punishments[SELF_PUNISHMENT_ENTRY], branch)
     for members, entry in canon['three_harmonies']['entries'].items():
         halves = [
             p
             for p in entry['paragraphs']
-            if p['label'] is None and p['text'].startswith(HALF_FRAMES_OPENING)
+            if p['label'] is None and p['text'].startswith(anchors.half_frames_opening)
         ]
         if len(halves) != 1 or entry['paragraphs'][0]['label'] is not None:
             raise CanonError(f'{entry["title"]}: its half-frames are not where read')
-        if set(_point_labels(entry)) != {BRANCHES[b]['pinyin'] for b in members}:
+        if set(_point_labels(anchors, entry)) != {
+            anchors.branch_name(b) for b in members
+        }:
             raise CanonError(f'{entry["title"]}: its points do not name its branches')
     _check_lines(canon)
     texts = _settle_texts(canon)
-    for source, sentence in SETTLE_SENTENCES.items():
-        if sentences(texts[source]).count(sentence) != 1:
+    for source, sentence in anchors.settle_sentences.items():
+        if _sentences(canon, texts[source]).count(sentence) != 1:
             raise CanonError(
                 f'the sentence that waits for a luck pillar ({source}) is no longer in the canon'
             )
@@ -478,7 +645,11 @@ def _entry_key(family: Family, kind: RelationshipKind, chars: Sequence[str]) -> 
 
 
 def _lead(
-    entry: Entry, kind: RelationshipKind, key: str, chars: Sequence[str]
+    canon: Canon,
+    entry: Entry,
+    kind: RelationshipKind,
+    key: str,
+    chars: Sequence[str],
 ) -> list[Paragraph]:
     """The entry's paragraphs for this form of the relationship, in the canon's order.
 
@@ -487,35 +658,43 @@ def _lead(
     a punishment reads what applies to the form the chart holds, whole or half; a
     self-punishment reads its own branch.
     """
+    anchors = _anchors(canon)
     paragraphs = entry['paragraphs']
     if kind == 'stem_combination':
         return [p for p in paragraphs if p['label'] is None]
     if kind == 'half_frame':
-        points = _point_labels(entry)
-        present = {points[BRANCHES[char]['pinyin']] for char in chars}
+        points = _point_labels(anchors, entry)
+        present = {points[anchors.branch_name(char)] for char in chars}
         return [
             p
             for index, p in enumerate(paragraphs)
             if index == 0
             or p['label'] in present
-            or (p['label'] is None and p['text'].startswith(HALF_FRAMES_OPENING))
+            or (
+                p['label'] is None and p['text'].startswith(anchors.half_frames_opening)
+            )
         ]
     if kind == 'punishment':
-        half = HALF_PUNISHMENT_LABELS.get(key)
+        half = anchors.half_punishment_labels.get(key)
         return [p for p in paragraphs if half is None or p['label'] != half]
     if kind == 'half_punishment':
         return [
-            p for p in paragraphs if p['label'] in (None, HALF_PUNISHMENT_LABELS[key])
+            p
+            for p in paragraphs
+            if p['label'] in (None, anchors.half_punishment_labels[key])
         ]
     if kind == 'self_punishment':
-        own = _self_punishment_label(entry, chars[0])
+        own = _self_punishment_label(anchors, entry, chars[0])
         return [p for p in paragraphs if p['label'] in (None, own)]
     return list(paragraphs)
 
 
-def _pair_name(key: str, chars: Sequence[str]) -> str:
-    """Two of a triple's branches by pinyin, in the canon's order: Shen-Zi, Zi-Chen."""
-    return '-'.join(BRANCHES[char]['pinyin'] for char in key if char in chars)
+def _pair_name(anchors: _Anchors, key: str, chars: Sequence[str]) -> str:
+    """Two of a triple's branches as the canon names them, in its order: Shen-Zi,
+    Zi-Chen; 申子, 子辰."""
+    return anchors.pair_separator.join(
+        anchors.branch_name(char) for char in key if char in chars
+    )
 
 
 def _one(said: Sequence[str], matches: Callable[[str], bool], what: str) -> str:
@@ -526,6 +705,7 @@ def _one(said: Sequence[str], matches: Callable[[str], bool], what: str) -> str:
 
 
 def _line(
+    canon: Canon,
     entry: Entry,
     kind: RelationshipKind,
     key: str,
@@ -541,39 +721,40 @@ def _line(
     both ways; for a self-punishment, its own branch's first sentence; for anything
     else, the entry's first sentence.
     """
+    anchors = _anchors(canon)
     if pairing is not None:
-        return sentences(pairing['text'])[0]
-    said = [sentence for p in lead for sentence in sentences(p['text'])]
+        return _sentences(canon, pairing['text'])[0]
+    said = [sentence for p in lead for sentence in _sentences(canon, p['text'])]
     title = entry['title']
     if kind == 'half_frame':
-        absent = next(BRANCHES[char]['pinyin'] for char in key if char not in chars)
-        phrase = f'{_pair_name(key, chars)} without {absent}'
+        absent = next(anchors.branch_name(char) for char in key if char not in chars)
+        phrase = anchors.without(_pair_name(anchors, key, chars), absent)
         return _one(
             said, lambda sentence: phrase in sentence, f'on {phrase} in {title}'
         )
     if kind == 'half_punishment':
-        pair = _pair_name(key, chars)
-        own = _labelled(entry, HALF_PUNISHMENT_LABELS[key])
+        pair = _pair_name(anchors, key, chars)
+        own = _labelled(entry, anchors.half_punishment_labels[key])
         return _one(
-            sentences(own['text']),
-            lambda sentence: sentence.startswith(pair + ' '),
+            _sentences(canon, own['text']),
+            lambda sentence: anchors.opens_on(sentence, pair),
             f'on {pair} in {title}',
         )
     if kind == 'punishment':
         return _one(
             said,
-            lambda sentence: sentence.startswith(PUNISHMENT_CHARACTER),
+            lambda sentence: sentence.startswith(anchors.punishment_character),
             f'on the character of {title}',
         )
     if kind == 'harm':
         return _one(
             said,
-            lambda sentence: sentence.startswith(HARM_IN_PRACTICE),
+            lambda sentence: sentence.startswith(anchors.harm_in_practice),
             f'on {title} in practice',
         )
     if kind == 'self_punishment':
-        own = _labelled(entry, _self_punishment_label(entry, chars[0]))
-        return sentences(own['text'])[0]
+        own = _labelled(entry, _self_punishment_label(anchors, entry, chars[0]))
+        return _sentences(canon, own['text'])[0]
     return said[0]
 
 
@@ -584,33 +765,40 @@ def _check_lines(canon: Canon) -> None:
         for other in key:
             if other != peak:
                 chars = [char for char in key if char in (peak, other)]
-                lead = _lead(frames[key], 'half_frame', key, chars)
-                _line(frames[key], 'half_frame', key, chars, lead, None)
+                lead = _lead(canon, frames[key], 'half_frame', key, chars)
+                _line(canon, frames[key], 'half_frame', key, chars, lead, None)
     punishments = canon['punishments']['entries']
     for key in (*CANON_PUNISHMENT_TRIANGLES, CANON_PUNISHMENT_PAIR):
         chars = list(key)
         _line(
+            canon,
             punishments[key],
             'punishment',
             key,
             chars,
-            _lead(punishments[key], 'punishment', key, chars),
+            _lead(canon, punishments[key], 'punishment', key, chars),
             None,
         )
     for key in CANON_PUNISHMENT_TRIANGLES:
         for pair in combinations(key, 2):
-            lead = _lead(punishments[key], 'half_punishment', key, pair)
-            _line(punishments[key], 'half_punishment', key, pair, lead, None)
+            lead = _lead(canon, punishments[key], 'half_punishment', key, pair)
+            _line(canon, punishments[key], 'half_punishment', key, pair, lead, None)
     entry = punishments[SELF_PUNISHMENT_ENTRY]
     for branch in CANON_SELF_PUNISHMENTS:
         chars = [branch, branch]
-        lead = _lead(entry, 'self_punishment', SELF_PUNISHMENT_ENTRY, chars)
-        _line(entry, 'self_punishment', SELF_PUNISHMENT_ENTRY, chars, lead, None)
+        lead = _lead(canon, entry, 'self_punishment', SELF_PUNISHMENT_ENTRY, chars)
+        _line(canon, entry, 'self_punishment', SELF_PUNISHMENT_ENTRY, chars, lead, None)
     harms = canon['harms']['entries']
     for key in CANON_HARMS:
         chars = list(key)
         _line(
-            harms[key], 'harm', key, chars, _lead(harms[key], 'harm', key, chars), None
+            canon,
+            harms[key],
+            'harm',
+            key,
+            chars,
+            _lead(canon, harms[key], 'harm', key, chars),
+            None,
         )
 
 
@@ -636,28 +824,26 @@ def _relationship(
         and all(pillar in PILLARS for pillar in member_pillars)
         else None
     )
+    anchors = _anchors(canon)
     with_dm = neither = dynamic = None
     mechanics: list[Paragraph] = []
     if kind == 'stem_combination':
         day_master = pillars['day'][0]
         if 'day' in member_pillars:
             other = _PARTNER[day_master]
-            with_dm = _labelled(
-                entry,
-                f'When {_COMBINATION_NAME[day_master]} is the Day Master combining with {_COMBINATION_NAME[other]}',
-            )
+            with_dm = _labelled(entry, anchors.with_day_master(day_master, other))
         else:
-            neither = _labelled(entry, 'When neither Stem is the Day Master')
-        dynamic = _labelled(entry, 'The relational dynamic')
+            neither = _labelled(entry, anchors.neither_day_master)
+        dynamic = _labelled(entry, anchors.dynamic)
         mechanics = canon['combination_mechanics']
-    by_season = SEASON_SENTENCES.get(key) if kind == 'branch_clash' else None
+    by_season = anchors.season_sentences.get(key) if kind == 'branch_clash' else None
     condition: Condition | None = (
         {'season': season, 'sentence': by_season[season]} if by_season else None
     )
-    lead = _lead(entry, kind, key, chars)
+    lead = _lead(canon, entry, kind, key, chars)
     return {
         'kind': kind,
-        'line': _line(entry, kind, key, chars, lead, pairing),
+        'line': _line(canon, entry, kind, key, chars, lead, pairing),
         'introduction': family['introduction'],
         'pairing': pairing,
         'entry': {
@@ -684,6 +870,7 @@ def build_reading(
     day_master = pillars['day'][0]
     if day_master not in STEM_CHARS:
         raise ValueError(f'Invalid Day Master: {day_master!r}')
+    anchors = _anchors(canon)
     lens = canon['day_masters'][day_master]
     grounds = canon['stems_on_branches'][day_master]
 
@@ -709,9 +896,9 @@ def build_reading(
             own = life_stage(stem, branch)
             own_stage = _stage_reading(canon, own, _plain(canon['stages'][own]['core']))
         text = grounds['branches'][branch]
-        only = DAY_PILLAR_ONLY.get(day_master + branch)
+        only = anchors.day_pillar_only.get(day_master + branch)
         if only is not None and not is_day:
-            text = ' '.join(s for s in sentences(text) if s != only)
+            text = anchors.joiner.join(s for s in _sentences(canon, text) if s != only)
         stage = life_stage(day_master, branch)
         readings[pillar] = {
             'stem': stem,
@@ -741,7 +928,7 @@ def build_reading(
     season = _SEASON_BY_BRANCH[pillars['month'][1]]
     return {
         'policy': POLICY,
-        'language': 'en',
+        'language': canon['language'],
         'day_master': {
             'stem': day_master,
             'title': lens['title'],
@@ -791,6 +978,7 @@ def _natal_members(interaction: Interaction) -> list[InteractionMember]:
 
 
 def _settles(
+    anchors: _Anchors,
     pillars: Mapping[str, tuple[str, str]],
     natal: Sequence[Interaction],
     decade: DecadeContext,
@@ -826,7 +1014,7 @@ def _settles(
                     'source': source,
                     'natal': relationship['id'],
                     'by': by,
-                    'sentence': SETTLE_SENTENCES[source],
+                    'sentence': anchors.settle_sentences[source],
                 }
             )
     # A natal half-frame whose missing branch the luck pillar brings: its whole takes the
@@ -839,7 +1027,7 @@ def _settles(
                     'source': 'half_frame',
                     'natal': absorbed['id'],
                     'by': list(absorbed['by']),
-                    'sentence': SETTLE_SENTENCES['half_frame'],
+                    'sentence': anchors.settle_sentences['half_frame'],
                 }
             )
     # A frame's Birth and Storage, which the natal chart holds without its Peak and which
@@ -859,7 +1047,7 @@ def _settles(
                 'source': 'cradle',
                 'natal': None,
                 'by': cradled,
-                'sentence': SETTLE_SENTENCES['cradle'],
+                'sentence': anchors.settle_sentences['cradle'],
             }
         )
     return found
@@ -882,6 +1070,7 @@ def build_luck_reading(
         raise ValueError('A reading requires exactly year, month, day, and hour.')
     if len(decades) != len(luck_pillars):
         raise ValueError('A luck reading requires one context for each luck pillar.')
+    anchors = _anchors(canon)
     day_master = pillars['day'][0]
     grounds = canon['stems_on_branches'][day_master]
     season = _SEASON_BY_BRANCH[pillars['month'][1]]
@@ -901,9 +1090,9 @@ def build_luck_reading(
             )
         # The Day Master on the luck branch, as on any branch but the Day's own.
         text = grounds['branches'][branch]
-        only = DAY_PILLAR_ONLY.get(day_master + branch)
+        only = anchors.day_pillar_only.get(day_master + branch)
         if only is not None:
-            text = ' '.join(s for s in sentences(text) if s != only)
+            text = anchors.joiner.join(s for s in _sentences(canon, text) if s != only)
         passages = canon['ten_gods'][god]
         read.append(
             {
@@ -927,7 +1116,7 @@ def build_luck_reading(
                     )
                     for interaction in decade['interactions']
                 },
-                'settles': _settles(pillars, interactions, decade),
+                'settles': _settles(anchors, pillars, interactions, decade),
             }
         )
-    return {'policy': POLICY, 'language': 'en', 'decades': read}
+    return {'policy': POLICY, 'language': canon['language'], 'decades': read}
