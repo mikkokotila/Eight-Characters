@@ -337,7 +337,8 @@
       : (pulled ? 'today_pull_apart_couple' : 'today_pull_not_apart_couple'));
 
     // ── What the page says instead of the day, with what can be done ──
-    const sayNotice = (text, actions = []) => {
+    const sayNotice = (text, actions = [], failed = false) => {
+      notice.classList.toggle('is-error', failed);
       notice.innerHTML = `<p>${esc(text)}</p>${actions.length ? `<div class="settings-actions">${actions.map(
         ([action, label]) => `<button type="button" class="bar-action" data-today-action="${esc(action)}">${esc(label)}</button>`,
       ).join('')}</div>` : ''}`;
@@ -720,7 +721,7 @@
       const frontier = way === 'ahead' ? span.last : span.first;
       span.fetching[way] = frontier;
       try {
-        const response = await fetch('/api/today/days', {
+        const response = await window.EC_REQUEST.send('/api/today/days', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ ...span.body, [way === 'ahead' ? 'after' : 'before']: frontier }),
@@ -965,27 +966,28 @@
               <th scope="col">${esc(t('today_hour_call'))}</th>
             </tr></thead>
             <tbody>${answer.hours.map((hour, index) => `<tr class="${hour.call === null ? '' : `call-${esc(hour.call)}`}"${index === clockDrawn.hour ? ' aria-current="time"' : ''}>
-              <th scope="row"><span lang="zh-Hant">${esc(hour.branch)}</span> ${esc(hour.pinyin)} · ${esc(t('animal_' + hour.sign.toLowerCase()))}${index === clockDrawn.hour ? ` <span class="today-hour-now">· ${esc(t('today_hour_now'))}</span>` : ''}</th>
-              <td>${hour.spans.map((span) => `${esc(clock(span.start))}–${esc(clock(span.end))}`).join('<br>')}</td>
+              <th scope="row"><span lang="zh-Hant">${esc(hour.branch)}</span> <span class="line-separator">${esc(hour.pinyin)} ·</span> <span class="today-hour-sign">${esc(t('animal_' + hour.sign.toLowerCase()))}${index === clockDrawn.hour ? ` <span class="today-hour-now">· ${esc(t('today_hour_now'))}</span>` : ''}</span></th>
+              <td>${hour.spans.map((span) => `<span class="today-hour-span">${esc(clock(span.start))}–${esc(clock(span.end))}</span>`).join('<br>')}</td>
               <td>${hour.ties.length ? esc(hour.ties.map(tieName).join(', ')) : `<span class="sr-only">${esc(t('today_none'))}</span>`}</td>
-              <td>${hour.call === null ? `<span class="sr-only">${esc(t('today_none'))}</span>` : `<span class="today-call-mark" aria-hidden="true"></span>${esc(t('today_call_' + hour.call))}`}</td>
+              <td>${hour.call === null ? `<span class="sr-only">${esc(t('today_none'))}</span>` : `<span class="today-call"><span class="today-call-mark" aria-hidden="true"></span>${esc(t('today_call_' + hour.call))}</span>`}</td>
             </tr>`).join('')}</tbody>
           </table>
         </div>`;
     };
 
     // ── The panel's topics ──
+    // Each part as its row names it: the character, its place in the pillar and, under
+    // them, its element; the numbers beside, so that the table fits the panel's width.
     const partsTable = (layer) => `<table class="today-parts">
         <thead><tr>
           <th scope="col">${esc(t('today_part'))}</th>
-          <th scope="col">${esc(t('today_part_element'))}</th>
           <th scope="col">${esc(t('today_part_weight'))}</th>
           <th scope="col">${esc(t('today_part_counts'))}</th>
           <th scope="col">${esc(t('today_part_value'))}</th>
         </tr></thead>
         <tbody>${layer.pull.parts.map((part) => `<tr>
-          <th scope="row"><span lang="zh-Hant">${esc(part.char)}</span> ${esc(part.pinyin)} · ${esc(t('today_role_' + part.role))}</th>
-          <td>${esc(t('element_' + part.element))}</td>
+          <th scope="row"><span class="today-part-name"><span lang="zh-Hant">${esc(part.char)}</span> ${esc(part.pinyin)} · ${esc(t('today_role_' + part.role))}</span>
+            <span class="today-part-element">${esc(t('element_' + part.element))}</span></th>
           <td>${esc(score(part.weight))}</td>
           <td>${esc(number(part.factor, 2))}</td>
           <td>${esc(score(part.value))}</td>
@@ -1174,11 +1176,11 @@
       detail.innerHTML = '';
     };
     // Says what the page shows instead of the day, with what can be done.
-    const instead = (text, actions) => keepingFocus(() => {
+    const instead = (text, actions, failed = false) => keepingFocus(() => {
       leaveDay();
       putPlaceAway();
       putGenderAway();
-      sayNotice(text, actions);
+      sayNotice(text, actions, failed);
     });
 
     // ── Where you are, asked for here while the account keeps no place ──
@@ -1355,7 +1357,7 @@
           dropKnown();
           cancelDrag();
         }
-        const response = await fetch('/api/today', {
+        const response = await window.EC_REQUEST.send('/api/today', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(body),
@@ -1370,18 +1372,13 @@
           if (mine === asked) await show(state);
           return;
         }
-        let value;
-        try {
-          value = await response.json();
-        } catch (err) {
-          throw new Error(t('today_answer_error'), { cause: err });
-        }
+        const value = await window.EC_REQUEST.read(response, t('today_answer_error'));
         if (mine !== asked) {
           if (response.ok) absorb(value, { date: body.date, chart: body.chart }, basis);
           return;
         }
         if (!response.ok) {
-          instead(typeof value?.detail === 'string' ? value.detail : t('today_answer_error'), [['retry', t('today_retry')]]);
+          instead(window.EC_REQUEST.said(response, value, t('today_answer_error')), [['retry', t('today_retry')]], true);
           return;
         }
         const reply = checked(value);
@@ -1404,7 +1401,7 @@
       } catch (err) {
         if (mine !== asked) return;
         console.error(err);
-        instead(err.message || t('today_answer_error'), [['retry', t('today_retry')]]);
+        instead(err.message || t('today_answer_error'), [['retry', t('today_retry')]], true);
       } finally {
         if (mine === asked) view.removeAttribute('aria-busy');
       }

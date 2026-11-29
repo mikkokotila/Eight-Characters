@@ -108,8 +108,11 @@
       [icon, key] = node.dataset.luckPhase === 'stem' ? ['panel-top', 'stem_phase'] : ['panel-bottom', 'branch_phase'];
       place = node.querySelector('.luck-phase-name'); label = place.textContent.trim();
     } else if (node.matches('[data-zi-convention]')) {
+      // A switch as the others: its words say the convention ("Day changes at midnight");
+      // in icons its clock and the hour the day changes at.
       const midnight = node.dataset.ziConvention === 'split_midnight';
-      [icon, key, caption] = midnight ? ['clock-12', 'midnight', '00:00'] : ['clock-11', 'zi', '23:00']; only = true;
+      [icon, key, caption] = midnight ? ['clock-12', 'midnight', '00:00'] : ['clock-11', 'zi', '23:00'];
+      only = true; words = 'label'; captionIn = 'icons';
     } else if (node.matches('#compare-sides button')) {
       [icon, key] = node.dataset.compareSide === 'a' ? ['panel-left', 'first'] : ['panel-right', 'second'];
     } else if (node.id === 'compare-cancel' || node.id === 'save-cancel') { icon = 'x'; key = 'cancel'; }

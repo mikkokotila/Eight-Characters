@@ -472,7 +472,11 @@
     </div>
   </header>
   <div class="settings-body">
-    <p id="settings-status" class="settings-status hidden" role="status"></p>
+    <!-- One framed notice, as the day's: what the page says, and what can be done. -->
+    <div id="settings-notice" class="settings-notice hidden">
+      <p id="settings-status" class="settings-status hidden" role="status"></p>
+      <div id="settings-retry" class="settings-actions hidden"><button type="button" class="bar-action" data-i18n="try_again">Try again</button></div>
+    </div>
     <!-- The saved charts: one list, yours first, as every list of them is; what can be
          done with a chart (mark it as yours, pair it, rename, correct or remove it) under
          it. The page's title names it, for the eye. -->
@@ -789,6 +793,7 @@
 <script id="account-state" type="application/json">{{ account | tojson }}</script>
 
 <script src="/static/localization.js?v={{ app_version }}"></script>
+<script src="/static/request.js?v={{ app_version }}"></script>
 <script src="/static/toolbar.js?v={{ app_version }}"></script>
 <script src="/static/motion.js?v={{ app_version }}"></script>
 <script src="/static/icons.js?v={{ app_version }}"></script>

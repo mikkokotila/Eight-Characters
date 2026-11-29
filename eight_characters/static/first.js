@@ -116,14 +116,14 @@
         // The link's Zi-hour convention decides when its day changes at night, as on the
         // whole chart.
         const conventions = link.zi === 'split_midnight' ? {} : { conventions: { zi_convention: link.zi } };
-        const response = await fetch('/api/first_chart', {
+        const response = await window.EC_REQUEST.send('/api/first_chart', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ date: link.date, ...(timed ? { time: link.time } : {}), location: where, ...conventions }),
         });
-        const payload = await response.json();
+        const payload = await window.EC_REQUEST.read(response, t('first_error'));
         if (mine !== asking) return;
-        if (!response.ok) throw new Error(typeof payload?.detail === 'string' ? payload.detail : t('first_error'));
+        if (!response.ok) throw new Error(window.EC_REQUEST.said(response, payload, t('first_error')));
         const { chart, changes: moved, dayMaster } = read(payload, timed);
         visitorShown = visitor;
         // The birth's line, as markup that parts only after a dot (app.js formatLine).

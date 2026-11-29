@@ -71,15 +71,15 @@
         // Only the lookup for the text in the field may be shown.
         const stale = () => request.signal.aborted || input.value.trim() !== query;
         try {
-          const response = await fetch('/api/location_suggest', {
+          const response = await window.EC_REQUEST.send('/api/location_suggest', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ query, limit: 8 }),
             signal: request.signal,
           });
-          const data = await response.json();
+          const data = await window.EC_REQUEST.read(response, t('suggest_error'));
           if (stale()) return;
-          if (!response.ok) throw new Error(data.detail || t('suggest_error'));
+          if (!response.ok) throw new Error(window.EC_REQUEST.said(response, data, t('suggest_error')));
           if (!Array.isArray(data.suggestions)) throw new Error(t('suggest_error'));
           showList(data.suggestions);
           setStatus(t(data.suggestions.length ? 'pick_city' : 'no_places'));

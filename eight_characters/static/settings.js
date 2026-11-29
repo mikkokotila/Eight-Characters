@@ -19,7 +19,10 @@
   const create = ({ view, translate: t, escape: esc, format, language, account, onOpenChart, onAddBirth, onClose, onChanged, toast }) => {
     if (!window.EC_LIBRARY) throw new Error('Settings need the library.');
     const library = window.EC_LIBRARY;
+    const notice = view.querySelector('#settings-notice');
     const statusLine = view.querySelector('#settings-status');
+    // Offered when the page could not be read: it is read again, as the day's Try again.
+    const retry = view.querySelector('#settings-retry');
     const chartsBody = view.querySelector('#settings-charts-body');
     const placeNow = view.querySelector('#settings-place-now');
     const placeForm = view.querySelector('#settings-place-form');
@@ -67,21 +70,14 @@
     let waiting = 0;
 
     const call = async (method, path, body) => {
-      const response = await fetch(path, {
+      const response = await window.EC_REQUEST.send(path, {
         method,
         headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
         body: body === undefined ? undefined : JSON.stringify(body),
       });
-      let value = null;
-      try {
-        value = await response.json();
-      } catch (err) {
-        throw new Error(t('settings_answer_error', { status: response.status }), { cause: err });
-      }
-      if (!response.ok) {
-        const detail = value && typeof value.detail === 'string' ? value.detail : t('settings_answer_error', { status: response.status });
-        throw new Refused(response.status, detail);
-      }
+      const unread = t('settings_answer_error', { status: response.status });
+      const value = await window.EC_REQUEST.read(response, unread);
+      if (!response.ok) throw new Refused(response.status, window.EC_REQUEST.said(response, value, unread));
       return value;
     };
     // The answer must be the settings: a malformed one is said, never drawn. Every
@@ -161,6 +157,7 @@
       statusLine.textContent = text;
       statusLine.classList.toggle('is-error', isError);
       statusLine.classList.toggle('hidden', text === '');
+      notice.classList.toggle('hidden', text === '');
     };
 
     // Refused for settings it was not made from: the settings are read again and shown,
@@ -695,6 +692,7 @@
       if (part !== 'charts' && part !== 'settings') throw new Error(`Settings have no part ${part}.`);
       const mine = ++showing;
       say('');
+      retry.classList.add('hidden');
       drawToolbar();
       view.dataset.part = part;
       view.classList.remove('hidden');
@@ -708,10 +706,12 @@
         if (mine !== showing) return;
         console.error(err);
         say(err.message || t('settings_load_error'), true);
+        retry.classList.remove('hidden');
       } finally {
         if (mine === showing) view.removeAttribute('aria-busy');
       }
     };
+    retry.addEventListener('click', () => show());
     const hide = () => {
       showing += 1;
       view.classList.add('hidden');

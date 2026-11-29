@@ -3451,9 +3451,26 @@ body:has(> .compare-container:not(.hidden)) { padding: var(--space-4); }
   border: 1px solid var(--line-1);
   border-radius: var(--radius-4);
   background: var(--surface-2);
+  font-size: var(--text-1);
+  line-height: var(--leading-4);
   color: var(--ink-1);
 }
 .settings-status.is-error { color: var(--ink-error); border-color: var(--line-2); }
+/* Settings' notice, framed as the day's: its line, and Try again where the page could
+   not be read. */
+.settings-notice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line-1);
+  border-radius: var(--radius-4);
+  background: var(--surface-2);
+}
+.settings-notice:has(.settings-status.is-error) { border-color: var(--line-2); }
+.settings-notice .settings-status { padding: 0; border: none; background: none; }
+.today-notice.is-error { border-color: var(--line-2); }
+.today-notice.is-error > p { color: var(--ink-error); }
 .settings-actions {
   display: flex;
   flex-wrap: wrap;
@@ -4162,6 +4179,15 @@ body:has(> .compare-container:not(.hidden)) { padding: var(--space-4); }
 }
 :is(.today-hours, .today-parts, .today-health) tbody th { font-weight: 400; white-space: nowrap; }
 :is(.today-parts, .today-health) td { font-variant-numeric: tabular-nums; }
+/* An hour's times and its call never part: a span is one time, a mark stays by its word. */
+:is(.today-hour-span, .today-call, .today-hour-sign) { white-space: nowrap; }
+/* The day's parts: each part's name over its element, its numbers to the right in
+   tabular figures, the columns as close as the panel's width needs. */
+.today-parts :is(th, td) { padding-inline: var(--space-3) 0; }
+.today-parts :is(th, td):first-child { padding-inline: 0 var(--space-2); }
+.today-parts :is(td, thead th:not(:first-child)) { text-align: right; }
+:is(.today-part-name, .today-part-element) { display: block; }
+.today-part-element { color: var(--ink-2); }
 .today-detail .panel-heading { margin-bottom: var(--space-3); }
 .today-detail p { line-height: var(--leading-3); color: var(--ink-1); }
 .today-detail-pillar { display: flex; flex-direction: column; gap: var(--space-3); margin-top: var(--space-5); }
@@ -4178,6 +4204,8 @@ body:has(> .compare-container:not(.hidden)) { padding: var(--space-4); }
 @media (max-width: 640px) {
   .today-pillars { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .today-hours tbody th { white-space: normal; }
+  /* The hours' columns as close as a phone's width needs. */
+  .today-hours :is(th, td) { padding-inline: 0 var(--space-2); }
   /* One day on either side, and the run in two rows of eleven. */
   .today-days { --card: 116px; height: 432px; }
   .today-day:is([data-place='-2'], [data-place='2']) { visibility: hidden; }
@@ -4301,6 +4329,7 @@ body:has(> .compare-container:not(.hidden)) { padding: var(--space-4); }
   }
 
   /* The convention the chart was read with, as text. */
+  .zi-switch-options { padding: 0; border: none; background: none; }
   .zi-switch-options button:not([aria-pressed='true']) { display: none; }
   .zi-switch-options button[aria-pressed='true'] {
     padding: 0;

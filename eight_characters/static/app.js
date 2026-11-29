@@ -223,7 +223,7 @@ document.addEventListener('DOMContentLoaded', () => {
     ziSwitch.classList.toggle('hidden', zi === null);
     ziSwitch.innerHTML = zi === null ? '' : `
       <p class="zi-switch-note" id="zi-switch-note">${esc(requiredTranslation('zi_switch_note'))}</p>
-      <div class="zi-switch-options">${ZI_CONVENTIONS.map((convention) => `
+      <div class="zi-switch-options segmented">${ZI_CONVENTIONS.map((convention) => `
         <button type="button" data-zi-convention="${convention}" aria-pressed="${convention === zi.current}">${
           esc(requiredTranslation(`zi_${convention}`))}</button>`).join('')}
       </div>`;
@@ -459,18 +459,18 @@ document.addEventListener('DOMContentLoaded', () => {
     // Responses can arrive out of order; only the lookup for the current input may be shown.
     const isStale = () => request.signal.aborted || locationInput.value.trim() !== cityQuery;
     try {
-      const res = await fetch('/api/location_suggest', {
+      const res = await window.EC_REQUEST.send('/api/location_suggest', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ query: cityQuery, limit: 8 }),
         signal: request.signal,
       });
-      const data = await res.json();
+      const data = await window.EC_REQUEST.read(res, t('suggest_error'));
       if (isStale()) {
         return;
       }
       if (!res.ok) {
-        throw new Error(data.detail || t('suggest_error'));
+        throw new Error(window.EC_REQUEST.said(res, data, t('suggest_error')));
       }
       if (!Array.isArray(data.suggestions)) {
         throw new Error(t('suggest_error'));
@@ -609,7 +609,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // chart may have signed in since, and that account must not be forgotten.
   const askForPillars = async (request, wanted) => {
     // The canon speaks English: its readings come with an English chart only.
-    const post = (asked) => fetch('/api/four_pillars', {
+    const post = (asked) => window.EC_REQUEST.send('/api/four_pillars', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...asked, include_reading: asked.lang === 'en' }),
@@ -646,10 +646,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     const { asked: request, response: pillarsRes } = answer;
     const withReading = request.lang === 'en';
-    const pillarsData = await pillarsRes.json();
+    const pillarsData = await window.EC_REQUEST.read(pillarsRes, t('pillars_error'));
     if (serial !== drawing) return false;
     if (!pillarsRes.ok) {
-      throw new Error(pillarsRes.status === 401 ? t('account_needed') : pillarsData.detail || t('pillars_error'));
+      throw new Error(pillarsRes.status === 401 ? t('account_needed') : window.EC_REQUEST.said(pillarsRes, pillarsData, t('pillars_error')));
     }
     // The page's language, set while the chart was on its way (in the account's menu,
     // say, or by the comparison around this chart), is the chart's: it is asked for again
