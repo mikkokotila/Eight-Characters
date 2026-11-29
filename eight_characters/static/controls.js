@@ -37,7 +37,7 @@
   // panel; the day's Today step, a jump rather than a step, says its word too.
   const ACTIONS = ['copy-link-btn', 'copy-text-btn', 'print-btn', 'back-btn', 'new-chart-btn', 'compare-btn',
     'chart-account', 'today-copy-link', 'today-copy-text', 'today-print',
-    'today-account', 'settings-account', 'compare-swap', 'compare-copy-link', 'compare-account', 'compare-close'];
+    'today-account', 'settings-account', 'compare-swap', 'compare-copy-link', 'compare-account'];
   const fixed = {
     'copy-link-btn': ['link-2', 'link'], 'copy-text-btn': ['clipboard-list', 'copy'], 'print-btn': ['printer', 'print'],
     'back-btn': ['pencil', 'edit'], 'new-chart-btn': ['square-plus', 'new'],
@@ -53,7 +53,7 @@
   const info = (node) => {
     let label = labelOf(node);
     let icon = null; let key = null; let only = false; let count = null; let caption = null;
-    let place = node; let words = null; let title = null;
+    let place = node; let words = null; let title = null; let captionIn = null;
     if (fixed[node.id]) { [icon, key] = fixed[node.id]; only = true; if (ACTIONS.includes(node.id)) words = 'icon-label'; }
     else if (node.matches('#display-switch button')) {
       [icon, key] = { characters: ['languages', 'characters'], 'ten-gods': ['orbit', 'gods'], 'hidden-stems': ['layers-2', 'hidden'] }[node.dataset.display];
@@ -75,8 +75,11 @@
         label = text('context_roots');
         if (only) { words = 'title'; title = node.dataset.title; }
       } else if (context === 'roles') { only = true; caption = withLuck(node, null); words = 'title'; title = node.dataset.title; }
+      // The month's topic, as the others: its title in words; in icons its icon and the
+      // month's branch, as Roots shows its count (Chou month: the snow-sun, Chou).
+      else if (context === 'season') { only = true; words = 'title'; title = node.dataset.title; caption = node.dataset.monthBranch; captionIn = 'icons'; }
       else if (context === 'day-master') label = text('ten_god_day_master');
-    } else if (node.matches('.panel-close')) { icon = 'x'; key = 'close'; only = true; }
+    } else if (node.matches('.panel-close')) { icon = 'x'; key = node.closest('dialog') ? 'close_window' : 'close'; only = true; }
     else if (node.matches('.pillar-identity, .luck-identity')) {
       icon = 'chevron-down'; key = 'pillar'; label = node.querySelector('.pillar-pinyin')?.textContent.trim() ?? label;
     } else if (node.matches('.card.branch')) {
@@ -121,7 +124,7 @@
     }
     if (!key || !place) throw new Error('Unknown classic control.');
     if (key === 'copy') label = text('tip_copy_label');
-    return { icon, key, label, prefix: firstWords(label), description: text('tip_' + key), only, count, caption, place, words, title };
+    return { icon, key, label, prefix: firstWords(label), description: text('tip_' + key), only, count, caption, captionIn, place, words, title };
   };
   const decorate = (node) => {
     const spec = info(node);
@@ -146,6 +149,9 @@
         if (!badge) { badge = document.createElement('span'); badge.className = 'control-caption'; badge.setAttribute('aria-hidden', 'true'); node.append(badge); }
         const value = spec.caption ?? spec.count;
         if (badge.dataset.caption !== value) badge.dataset.caption = value;
+        // A caption the title already says shows in icons only.
+        if (spec.captionIn) badge.dataset.captionIn = spec.captionIn;
+        else delete badge.dataset.captionIn;
       } else node.querySelector('.control-caption')?.remove();
     }
     // The page's original text stays in the DOM, including its full accessible name.

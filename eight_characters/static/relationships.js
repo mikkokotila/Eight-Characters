@@ -156,7 +156,7 @@
       const chart = chartByPillar[member.pillar];
       const data = tenGods[member.pillar];
       const component = chart[relationship.component];
-      const identity = `${member.pinyin} ${member.char}`;
+      const identity = `${member.char} ${member.pinyin}`;
       const elementLabel = relationship.component === 'stem' ? component.label : component.element_label;
       const stem = relationship.component === 'stem';
       const roles = stem ? [data.stem] : data.hidden_stems;

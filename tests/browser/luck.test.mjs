@@ -152,16 +152,16 @@ const JI_CHOU_STEM = {
     { name: 'Branch phase', when: 'Dec 18, 2028 – Dec 18, 2033', pressed: 'false' },
   ],
   brings: [
-    { identity: 'Ji 己 · Yin Earth', type: 'Stem phase', role: 'Direct Officer · new to this chart', resting: false },
-    { identity: 'Ji 己 · Yin Earth', type: 'Main', role: 'Direct Officer · new to this chart', resting: false },
-    { identity: 'Gui 癸 · Yin Water', type: 'Mid', role: 'Rob Wealth', resting: false },
-    { identity: 'Xin 辛 · Yin Metal', type: 'Residual', role: 'Direct Resource · new to this chart', resting: false },
+    { identity: '己 Ji · Yin Earth', type: 'Stem phase', role: 'Direct Officer · new to this chart', resting: false },
+    { identity: '己 Ji · Yin Earth', type: 'Main', role: 'Direct Officer · new to this chart', resting: false },
+    { identity: '癸 Gui · Yin Water', type: 'Mid', role: 'Rob Wealth', resting: false },
+    { identity: '辛 Xin · Yin Metal', type: 'Residual', role: 'Direct Resource · new to this chart', resting: false },
   ],
-  stage: 'Day Master on Chou 丑: Decline, stage 6 of 12',
-  roots: [{ identity: 'Gui 癸 · Yin Water', type: 'Mid', role: 'Same element, opposite polarity', resting: false }],
+  stage: 'Day Master on 丑 Chou: Decline, stage 6 of 12',
+  roots: [{ identity: '癸 Gui · Yin Water', type: 'Mid', role: 'Same element, opposite polarity', resting: false }],
   relationships: [
-    { kind: 'stem_combination', name: 'Month–Luck · Stem combination', chars: 'Jia 甲 – Ji 己', when: 'acts in the stem phase', resting: false },
-    { kind: 'stem_combination', name: 'Hour–Luck · Stem combination', chars: 'Jia 甲 – Ji 己', when: 'acts in the stem phase', resting: false },
+    { kind: 'stem_combination', name: 'Month–Luck · Stem combination', chars: '甲 Jia – 己 Ji', when: 'acts in the stem phase', resting: false },
+    { kind: 'stem_combination', name: 'Hour–Luck · Stem combination', chars: '甲 Jia – 己 Ji', when: 'acts in the stem phase', resting: false },
   ],
   elementsHeading: 'Elements: 10 characters with the luck pillar',
   elements: [['wood', '4', 4, 0], ['fire', '0', 0, 0], ['earth', '2 +2', 2, 2], ['metal', '1', 1, 0], ['water', '1', 1, 0]],
@@ -551,15 +551,15 @@ for (const profile of profiles) {
           { name: 'Branch phase', when: 'Dec 18, 2018 – Dec 18, 2023', pressed: 'true' },
         ],
         brings: [
-          { identity: 'Wu 戊 · Yang Earth', type: 'Stem phase, not now', role: 'Seven Killings', resting: true },
-          { identity: 'Gui 癸 · Yin Water', type: 'Main', role: 'Rob Wealth', resting: false },
+          { identity: '戊 Wu · Yang Earth', type: 'Stem phase, not now', role: 'Seven Killings', resting: true },
+          { identity: '癸 Gui · Yin Water', type: 'Main', role: 'Rob Wealth', resting: false },
         ],
-        stage: 'Day Master on Zi 子: Emperor’s Peak, stage 5 of 12',
-        roots: [{ identity: 'Gui 癸 · Yin Water', type: 'Main', role: 'Same element, opposite polarity', resting: false }],
+        stage: 'Day Master on 子 Zi: Emperor’s Peak, stage 5 of 12',
+        roots: [{ identity: '癸 Gui · Yin Water', type: 'Main', role: 'Same element, opposite polarity', resting: false }],
         relationships: [
-          { kind: 'harmony_frame', name: 'Day–Month–Luck · Three-harmony frame', chars: 'Chen 辰 – Shen 申 – Zi 子', when: 'acts in both phases', resting: false },
-          { kind: 'harmony_frame', name: 'Hour–Month–Luck · Three-harmony frame', chars: 'Chen 辰 – Shen 申 – Zi 子', when: 'acts in both phases', resting: false },
-          { kind: 'punishment', name: 'Year–Luck · Punishment', chars: 'Mao 卯 – Zi 子', when: 'acts in both phases', resting: false },
+          { kind: 'harmony_frame', name: 'Day–Month–Luck · Three-harmony frame', chars: '辰 Chen – 申 Shen – 子 Zi', when: 'acts in both phases', resting: false },
+          { kind: 'harmony_frame', name: 'Hour–Month–Luck · Three-harmony frame', chars: '辰 Chen – 申 Shen – 子 Zi', when: 'acts in both phases', resting: false },
+          { kind: 'punishment', name: 'Year–Luck · Punishment', chars: '卯 Mao – 子 Zi', when: 'acts in both phases', resting: false },
         ],
         elementsHeading: 'Elements: 9 characters with the luck pillar',
         elements: [['wood', '4', 4, 0], ['fire', '0', 0, 0], ['earth', '2', 2, 0], ['metal', '1', 1, 0], ['water', '1 +1', 1, 1]],
@@ -667,7 +667,7 @@ for (const profile of profiles) {
       assert.equal(shown.sequence, 'Onnenpilari 5/10 · eteenpäin');
       assert.equal(shown.meta, '18.12.2023 – 18.12.2033 · ikä 48–58 · Pohjoinen, talvi');
       assert.deepEqual(shown.phases.map((phase) => phase.name), ['Rungon vaihe · nyt', 'Haaran vaihe']);
-      assert.equal(shown.stage, 'Päivän mestari haarassa Chou 丑: Heikkeneminen, vaihe 6/12');
+      assert.equal(shown.stage, 'Päivän mestari haarassa 丑 Chou: Heikkeneminen, vaihe 6/12');
       assert.equal(shown.relationships[0].name, 'Kuukausi–Onnenpilari · Runkojen yhdistelmä');
       await click(page, '[data-chart-lang="en"]');
       await page.locator('#chart-view:not([aria-busy])').waitFor();
@@ -1122,7 +1122,7 @@ for (const profile of profiles) {
       const luckRoot = page.locator('#context-detail .relationship-member').last();
       // As it reads on screen: the position in capitals and the qi in lower case, as the
       // natal members read.
-      assert.equal((await luckRoot.innerText()).replace(/\s+/g, ' ').trim(), 'LUCK Chou 丑 Yin Earth Gui 癸 · Yin Water mid Rob Wealth · Same element, opposite polarity');
+      assert.equal((await luckRoot.innerText()).replace(/\s+/g, ' ').trim(), 'LUCK 丑 Chou Yin Earth 癸 Gui · Yin Water mid Rob Wealth · Same element, opposite polarity');
       assert.equal(await page.locator('.card.branch[data-pillar="luck"]').evaluate((node) => node.classList.contains('is-context-source')), true);
       // The Roles page adds what the luck pillar brings in the phase.
       await click(page, 'button[data-context="roles"]');
@@ -1167,7 +1167,7 @@ for (const profile of profiles) {
       assert.deepEqual(await inks(), { ...natalArcs, 'stem_combination:1:month-luck': 'ink', 'stem_combination:1:hour-luck': 'receded' });
       assert.equal(await linkPart(page, 'topic'), 'relationships/stem_combination:1:month-luck');
       assert.equal(await page.locator('#relationship-detail-title').textContent(), 'Month–Luck · Stem combination');
-      assert.deepEqual(await page.locator('#relationship-detail .relationship-identity').allTextContents(), ['Jia 甲', 'Ji 己']);
+      assert.deepEqual(await page.locator('#relationship-detail .relationship-identity').allTextContents(), ['甲 Jia', '己 Ji']);
       assert.equal(await page.locator('.card.stem[data-pillar="luck"]').evaluate((node) => node.classList.contains('is-related')), true);
       assert.equal(await page.locator('.luck-arcs .relationship-arc.is-active').getAttribute('data-relationship-id'), 'stem_combination:1:month-luck');
       // In the branch phase the stem combinations rest: the chosen one closes, and the topics follow.
@@ -1217,7 +1217,7 @@ for (const profile of profiles) {
       assert.deepEqual(await keys(), [
         ['luck-stem', 'Its stem · Direct Officer'],
         ['luck-ground-about', 'About the Ox'],
-        ['luck-meets', 'Your Water on this ground · Ren 壬 on Chou 丑'],
+        ['luck-meets', 'Your Water on this ground · 壬 Ren on 丑 Chou'],
         ['luck-stage', 'Your Water’s stage here · Decline 衰'],
       ]);
       // Each line opens to the rest of its passage, which unfolds from no height at all:
@@ -1269,7 +1269,7 @@ for (const profile of profiles) {
       assert.deepEqual(await read(), ['Root in the luck pillar’s branch', 'Roots · Root in the luck pillar’s branch']);
       await click(page, 'button[data-context="roots"]');
       assert.equal(await page.locator('#context-detail .relationship-meta').textContent(), 'Root in the luck pillar’s branch');
-      assert.deepEqual(await page.locator('#context-detail .relationship-member .relationship-identity').allTextContents(), ['Shen 申']);
+      assert.deepEqual(await page.locator('#context-detail .relationship-member .relationship-identity').allTextContents(), ['申 Shen']);
       // Natal, there is none, and the topic and its page say so.
       await page.locator('.card.stem[data-pillar="year"]').focus();
       await page.keyboard.press('l');

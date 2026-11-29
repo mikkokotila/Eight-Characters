@@ -292,7 +292,8 @@ for (const profile of profiles) {
       assert.deepEqual(rows.map((row) => row.branch), payload.hours.map((hour) => hour.branch));
       payload.hours.forEach((hour, index) => {
         assert.equal(rows[index].times, hour.spans.length);
-        assert.equal(rows[index].call, hour.call === null ? '—' : { protect: 'Protect', mixed: 'Mixed', avoid: 'Avoid' }[hour.call]);
+        // An hour with no call says so to a screen reader alone: a dash is Mixed's mark.
+        assert.equal(rows[index].call, hour.call === null ? 'None' : { protect: 'Protect', mixed: 'Mixed', avoid: 'Avoid' }[hour.call]);
       });
       // No marriage without a partner's chart, and no partner switch.
       assert.equal(await page.locator('[data-today-topic="marriage"]').count(), 0);

@@ -179,7 +179,7 @@
       return `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)} ${date}`;
     };
     const shortDate = (day) => new Intl.DateTimeFormat(locale(), {
-      weekday: 'short', day: 'numeric', month: 'numeric', timeZone: 'UTC',
+      weekday: 'short', day: 'numeric', month: 'long', timeZone: 'UTC',
     }).format(calendar(day));
     const weekdayOf = (day) => new Intl.DateTimeFormat(locale(), { weekday: 'long', timeZone: 'UTC' }).format(calendar(day));
     const dayMonthOf = (day) => new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(calendar(day));
@@ -190,8 +190,8 @@
       if (!match) throw new Error(t('today_answer_error'));
       return format.time(new Date(Date.UTC(2000, 0, 1, Number(match[1]), Number(match[2]))), false);
     };
-    const characters = (stem, branch) => `<span class="today-chars" lang="zh-Hant">${esc(stem.chinese + branch.chinese)}</span>`
-      + `<span class="today-pinyin">${esc(`${stem.pinyin} ${branch.pinyin}`)}</span>`;
+    const characters = (stem, branch) => `<span class="today-name"><span class="today-chars" lang="zh-Hant">${esc(stem.chinese + branch.chinese)}</span> `
+      + `<span class="today-pinyin">${esc(`${stem.pinyin} ${branch.pinyin}`)}</span></span>`;
     const layerName = (layer) => t('today_layer_' + layer);
     // A school by the name Settings gives it, in the day's language: never by its id.
     const schoolName = (setting, id) => {
@@ -362,20 +362,23 @@
     // The chart's line as copied: with its saved name, which on the page is its library
     // button's, beside the line (app.js), as on the chart's page.
     let copiedLine = '';
-    const chartHeading = (chart) => {
+    const chartHeadingParts = (chart) => {
       const reading = format.parseWallClock(`${chart.date}T${chart.time}`);
-      return [format.date(reading), format.time(reading, chart.time.length > 5), chart.place.city].join(' · ');
+      return [format.date(reading), format.time(reading, chart.time.length > 5), chart.place.city];
     };
+    const chartHeading = (chart) => chartHeadingParts(chart).join(' · ');
     const drawBar = () => {
       dateHeading.textContent = longDate(state.day);
       const partner = shownSettings === null ? null : partnerOf(shownSettings);
       const named = savedSelf()?.name ?? null;
       const partnerSide = state.who === 'partner' && partner !== null;
-      const whose = partnerSide ? t('today_partner_chart', { name: partnerName(partner) }) : chartHeading(state.chart);
+      const whoseParts = partnerSide ? [t('today_partner_chart', { name: partnerName(partner) })] : chartHeadingParts(state.chart);
+      const whose = whoseParts.join(' · ');
       selfLabel.textContent = selfName();
       const place = shownSettings?.place;
-      const at = place ? ` · ${t('today_at', { place: place.city })}` : '';
-      chartLine.textContent = `${whose}${at}`;
+      const atParts = place ? [t('today_at', { place: place.city })] : [];
+      const at = atParts.map((part) => ` · ${part}`).join('');
+      chartLine.innerHTML = format.line([...whoseParts, ...atParts]);
       copiedLine = `${partnerSide || named === null ? whose : `${named} · ${whose}`}${at}`;
       whoSwitch.classList.toggle('hidden', partner === null);
       partnerLabel.textContent = partner === null ? '' : partnerName(partner);
@@ -863,7 +866,7 @@
         ? [[partnerName(partner), answer.layers.day.pull], [selfName(), m.partner.pull]]
         : [[selfName(), answer.layers.day.pull], [partnerName(partner), m.partner.pull]];
       couple.innerHTML = `<h3 id="today-couple-title" class="today-section-title">${esc(t('today_couple'))}</h3>
-        <div class="today-couple-day">${cards(answer.layers.day.pillar, 'small')}</div>
+        <div class="today-couple-day"><span class="today-member-place">${esc(placeName('daily'))}</span>${cards(answer.layers.day.pillar, 'small')}</div>
         <ul class="today-couple-sides">${sides.map(([name, value], index) => `<li class="today-couple-side is-${index === 0 ? 'first' : 'second'}">
             <span class="today-couple-key" aria-hidden="true"></span>
             <span class="today-couple-name">${esc(name)}</span>
@@ -884,11 +887,13 @@
     const relationshipFigure = (r) => `<span class="today-relationship-figure" aria-hidden="true">${r.members.map((member) => `<span class="today-member-pillar">
         <span class="today-member-place">${esc(placeName(member.pillar))}</span>${cards(memberPillar(member), 'tiny', member.char)}
       </span>`).join('<span class="today-relationship-link"></span>')}</span>`;
-    const relationshipItem = (r, figure = false) => `<li class="today-relationship" data-relationship="${esc(r.id)}">
+    // `line`: whether its canon line follows it (a run of relationships that share one
+    // says it once, after the last).
+    const relationshipItem = (r, figure = false, line = true) => `<li class="today-relationship" data-relationship="${esc(r.id)}">
         <span class="today-relationship-kind">${esc(relationshipName(r.kind))}</span>
         <span class="today-relationship-members">${r.members.map((m) => `<span class="today-member"><span lang="zh-Hant">${esc(m.char)}</span> ${esc(m.pinyin)} · ${esc(placeName(m.pillar))}</span>`).join('')}</span>
         ${figure ? relationshipFigure(r) : ''}
-        ${r.line ? `<span class="today-relationship-line">${esc(r.line)}</span>` : ''}
+        ${r.line && line ? `<span class="today-relationship-line">${esc(r.line)}</span>` : ''}
       </li>`;
     // The chart on screen's own section: yours, by its saved name, or this one.
     const inThisChart = () => {
@@ -902,7 +907,7 @@
       const title = state.who === 'partner' && partner !== null
         ? t('today_in_chart_of', { name: partnerName(partner) }) : inThisChart();
       inChart.innerHTML = `<h3 id="today-in-chart-title" class="today-section-title">${esc(title)}</h3>
-        ${all.length ? `<ul class="today-relationships">${all.map((r) => relationshipItem(r, true)).join('')}</ul>`
+        ${all.length ? `<ul class="today-relationships">${all.map((r, at) => relationshipItem(r, true, all[at + 1]?.line !== r.line)).join('')}</ul>`
           : `<p class="settings-note">${esc(t('today_in_chart_none'))}</p>`}`;
     };
 
@@ -962,8 +967,8 @@
             <tbody>${answer.hours.map((hour, index) => `<tr class="${hour.call === null ? '' : `call-${esc(hour.call)}`}"${index === clockDrawn.hour ? ' aria-current="time"' : ''}>
               <th scope="row"><span lang="zh-Hant">${esc(hour.branch)}</span> ${esc(hour.pinyin)} · ${esc(t('animal_' + hour.sign.toLowerCase()))}${index === clockDrawn.hour ? ` <span class="today-hour-now">· ${esc(t('today_hour_now'))}</span>` : ''}</th>
               <td>${hour.spans.map((span) => `${esc(clock(span.start))}–${esc(clock(span.end))}`).join('<br>')}</td>
-              <td>${esc(hour.ties.map(tieName).join(', ') || '—')}</td>
-              <td>${hour.call === null ? '—' : `<span class="today-call-mark" aria-hidden="true"></span>${esc(t('today_call_' + hour.call))}`}</td>
+              <td>${hour.ties.length ? esc(hour.ties.map(tieName).join(', ')) : `<span class="sr-only">${esc(t('today_none'))}</span>`}</td>
+              <td>${hour.call === null ? `<span class="sr-only">${esc(t('today_none'))}</span>` : `<span class="today-call-mark" aria-hidden="true"></span>${esc(t('today_call_' + hour.call))}`}</td>
             </tr>`).join('')}</tbody>
           </table>
         </div>`;

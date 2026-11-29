@@ -114,11 +114,11 @@ for (const profile of profiles) {
 
     check('every kind of topic comes back from its link', async (page) => {
       const topics = {
-        season: 'Seasonal context',
+        season: 'Chou month',
         roots: 'Roots',
         roles: 'Roles',
         'roles/direct_wealth': 'Direct Wealth',
-        'roles/stem/year': 'Stem roots · Year · Ding 丁',
+        'roles/stem/year': 'Stem roots · Year · 丁 Ding',
         relationships: 'Relationships',
         'relationships/stem_combination:4:year-hour': 'Hour–Year · Stem combination',
         'pillar/month': 'Month · 癸丑 Gui Chou',
@@ -150,11 +150,11 @@ for (const profile of profiles) {
       assert.deepEqual(walk, [
         'chart relationships Relationships',
         'chart roots Roots',
-        'chart season Seasonal context',
+        'chart season Chou month',
         'chart - -',
         'form  -',
         'chart - -',
-        'chart season Seasonal context',
+        'chart season Chou month',
         'chart roots Roots',
       ]);
     });

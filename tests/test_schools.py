@@ -582,6 +582,23 @@ class TestCatalog(unittest.TestCase):
                         self.assertTrue(han['chinese'] and han['pinyin'])
                         self.assertTrue(han['pinyin'].isascii())
 
+    def test_a_source_that_quotes_chinese_gives_its_english_beside_it(self) -> None:
+        # Characters never stand alone: a quotation from the classics, in a source's
+        # brackets, is followed by its translation in quotation marks.
+        quoted = 0
+        for setting in school_catalog()['settings']:
+            for preset in setting['presets']:
+                for source in preset['sources']:
+                    for inside in re.findall(r'\(([^()]*)\)', source):
+                        if not re.search(r'[\u4e00-\u9fff]', inside):
+                            continue
+                        quoted += 1
+                        with self.subTest(source=source):
+                            self.assertRegex(
+                                inside, r'^[^“”]*[\u4e00-\u9fff…]+, “[^“”]+”$'
+                            )
+        self.assertEqual(quoted, 8)
+
 
 if __name__ == '__main__':
     unittest.main()

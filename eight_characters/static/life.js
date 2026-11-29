@@ -145,7 +145,7 @@
           tabindex="-1" aria-controls="luck-detail" aria-expanded="false">
           <span class="life-tile glyph ${esc(card.element)}" lang="zh-Hant">${esc(card.char)}</span>
           <span class="life-phase-name">${esc(life.names(card.char))}<span class="life-now">${esc(t('luck_today'))}</span></span>
-          <span class="life-phase-role">${esc(t('ten_god_' + brings.ten_god))}${brings.new_to_chart ? `<span class="life-new"> · ${esc(t('life_new'))}</span>` : ''}</span>
+          <span class="life-phase-role"><span class="life-role-name">${esc(t('ten_god_' + brings.ten_god))}</span>${brings.new_to_chart ? `<span class="line-separator"> ·</span> <span class="life-new">${esc(t('life_new'))}</span>` : ''}</span>
           <span class="life-phase-years">${life.year(span.start)}<span class="life-phase-to">–${life.year(span.end)}</span><span class="life-phase-age"> · ${esc(t('life_age', { age }))}</span></span>
           <span class="life-phase-more">${esc(phase === 'stem' ? `${brings.polarity} ${t('element_' + brings.element)}` : branchMore(decade))}</span>
         </button>`;
@@ -153,7 +153,7 @@
     // What the life path lists for a branch: the Day Master's stage on it, and its roots.
     const branchMore = (decade) => [
       t('life_stage', { stage: t('luck_stage_' + decade.stage) }),
-      decade.roots.length ? t('life_roots', { roots: decade.roots.map((r) => `${r.pinyin} ${r.char}`).join(', ') }) : t('life_roots_none'),
+      decade.roots.length ? t('life_roots', { roots: decade.roots.map((r) => `${r.char} ${r.pinyin}`).join(', ') }) : t('life_roots_none'),
     ].join(' · ');
     const beforeMarkup = () => `<div class="life-row is-before" data-life-row="before" style="--row: 1; --need: 1">
         <div class="life-block" aria-hidden="true"><span class="life-half" data-life-half="before"></span></div>

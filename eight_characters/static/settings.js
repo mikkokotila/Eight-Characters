@@ -26,14 +26,13 @@
     const placeInput = view.querySelector('#settings-location');
     const suggestionList = view.querySelector('#settings-location-suggestions');
     const placeStatus = view.querySelector('#settings-location-status');
-    const placeSave = view.querySelector('#settings-place-save');
     const placeRemove = view.querySelector('#settings-place-remove');
     const schoolsBody = view.querySelector('#settings-schools-body');
     const toolbarChoice = view.querySelector('#settings-toolbar-choice');
     const closeButton = view.querySelector('#settings-close');
     const accountButton = view.querySelector('#settings-account');
     if (!statusLine || !chartsBody || !placeNow || !placeForm || !placeInput || !suggestionList || !placeStatus
-      || !placeSave || !placeRemove || !schoolsBody || !toolbarChoice || !closeButton || !accountButton) throw new Error('Settings view is incomplete.');
+      || !placeRemove || !schoolsBody || !toolbarChoice || !closeButton || !accountButton) throw new Error('Settings view is incomplete.');
     if (!window.EC_TOOLBAR) throw new Error('Settings need the toolbar.');
 
     // The settings as the API last gave them, and the schools it lists.
@@ -345,7 +344,7 @@
       ].filter((note) => note !== null);
       const tools = { translate: t, escape: esc, format, language };
       chartsBody.innerHTML = `
-        <div class="settings-actions">${action('add-mine', null, t('settings_mine_new_birth'))}</div>
+        <div class="settings-actions">${action('add-new', null, t('settings_chart_new_birth'))}${mine === null ? action('add-mine', null, t('settings_mine_new_birth')) : ''}</div>
         ${notes.map((note) => `<p class="settings-note">${esc(note)}</p>`).join('')}
         ${settings.charts.length === 0 ? `<p class="settings-note">${esc(t('settings_charts_none'))}</p>` : `<ul class="saved-list">${charts.map((chart) => `
           <li class="saved-item" data-chart="${esc(chart.id)}">
@@ -441,6 +440,10 @@
           break;
         case 'unmark':
           await once('unmark', () => change('DELETE', '/api/account/my-chart', {}, t('settings_mine_cleared')));
+          break;
+        case 'add-new':
+          if (full()) break;
+          onAddBirth({ as: 'new' });
           break;
         case 'add-mine':
           if (full()) break;
@@ -545,18 +548,35 @@
       }
     });
 
-    // ── Where you are: the place search, as the form's, here on its own ──
-    let picked = null;
+    // ── Where you are: the place search, as the form's. A place picked is the place kept,
+    // as Today keeps the one it asks for: nothing to press after it. ──
+    let placing = 0;
     const search = window.EC_PLACE_SEARCH.create({
       input: placeInput, list: suggestionList, status: placeStatus, optionId: 'settings-location-option',
       translate: t, escape: esc, format,
-      onType: () => {
-        picked = null;
-        placeSave.disabled = true;
-      },
-      onPick: (place) => {
-        picked = place;
-        placeSave.disabled = false;
+      onType: () => {},
+      onPick: async (picked) => {
+        const mine = ++placing;
+        placeInput.readOnly = true;
+        search.setStatus(t('settings_place_saving', { city: picked.city }));
+        const place = {
+          name: picked.display,
+          city: picked.city,
+          timezone: picked.timezone,
+          latitude: picked.latitude,
+          longitude: picked.longitude,
+        };
+        let kept;
+        try {
+          kept = await change('PUT', '/api/account/place', { place }, t('settings_place_saved'));
+        } finally {
+          if (mine === placing) placeInput.readOnly = false;
+        }
+        // A later pick speaks for itself. Kept, the search is cleared; not, the page's
+        // status line says why, and the place picked waits in the search to be picked again.
+        if (mine !== placing) return;
+        if (kept) placeInput.value = '';
+        search.setStatus('');
       },
     });
     const drawPlace = () => {
@@ -566,28 +586,6 @@
         : t('settings_place_now', { place: place.name, where: search.coordinates(place) });
       placeRemove.classList.toggle('hidden', place === null);
     };
-    placeForm.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      if (picked === null) return;
-      const saving = picked;
-      const place = {
-        name: saving.display,
-        city: saving.city,
-        timezone: saving.timezone,
-        latitude: saving.latitude,
-        longitude: saving.longitude,
-      };
-      // Saved, the search is cleared, unless another place was picked or typed meanwhile;
-      // Save, then unavailable, hands its focus to the search.
-      if (await change('PUT', '/api/account/place', { place }, t('settings_place_saved')) && picked === saving) {
-        const focused = document.activeElement === placeSave;
-        picked = null;
-        placeInput.value = '';
-        placeSave.disabled = true;
-        search.setStatus('');
-        if (focused) placeInput.focus();
-      }
-    });
     placeRemove.addEventListener('click', async () => {
       await change('DELETE', '/api/account/place', {}, t('settings_place_removed'));
     });
@@ -778,8 +776,8 @@
         placeRemove.classList.add('hidden');
         schoolsBody.innerHTML = '';
         search.reset();
-        picked = null;
-        placeSave.disabled = true;
+        placing += 1;
+        placeInput.readOnly = false;
         say('');
       },
       // The page's language changed: the schools are written in it.

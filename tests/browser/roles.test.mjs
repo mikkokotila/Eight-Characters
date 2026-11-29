@@ -77,7 +77,7 @@ for (const profile of profiles) {
       await count(page, '.card.is-context-reference', 1);
       await count(page, '.card.is-context-source', 0);
       const text = await page.locator('#context-detail').innerText();
-      assert.match(text, /No same-element hidden-stem roots detected for Ding 丁/);
+      assert.match(text, /No same-element hidden-stem roots detected for 丁 Ding/);
       assert.match(text, /does not establish effectiveness or overall support/);
       assert.match(text, /Exact hidden-stem matches: 0/);
       await screenshot(page, `${profile.name}-roles-unrooted`);
@@ -104,7 +104,7 @@ for (const profile of profiles) {
       assert.match(await page.locator('#context-detail').innerText(), /No exact visible match/);
       await page.locator('[data-role-back]').click();
       await page.locator('[data-root-pillar="day"]').click();
-      assert.match(await page.locator('#context-detail').innerText(), /Wu 戊/);
+      assert.match(await page.locator('#context-detail').innerText(), /戊 Wu/);
       assert.match(await page.locator('#context-detail').innerText(), /Same element, opposite polarity/);
     });
 

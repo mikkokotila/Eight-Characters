@@ -310,14 +310,15 @@ for (const profile of profiles) {
         assert.ok(places[0][0] <= places[1][0] && places[1][0] <= places[2][0], JSON.stringify(places));
         assert.ok(places[1][0] < places[2][0] || places[1][1] < places[2][1], JSON.stringify(places));
         // The comparison's own actions, as a chart's: in words one menu, Actions, with
-        // Swap sides and Copy link; then the account and Close, each an icon and words.
+        // Swap sides and Copy link; then the account, an icon and words, and Close, its
+        // icon, as on every page and window.
         assert.equal(await page.locator('#compare-actions-button').isVisible(), toolbar === 'words');
         if (toolbar === 'words') await page.locator('#compare-actions-button').click();
         assert.deepEqual(await shown(page, '#compare-swap, #compare-copy-link'),
           toolbar === 'words' ? [['Swap sides', true], ['Copy link', true]] : [['', true], ['', true]]);
         if (toolbar === 'words') await page.keyboard.press('Escape');
         assert.deepEqual(await shown(page, '#compare-account, #compare-close'),
-          toolbar === 'words' ? [[profile.name === 'mobile' ? '' : 'Account', true], ['Close comparison', true]] : [['', true], ['', true]]);
+          toolbar === 'words' ? [[profile.name === 'mobile' ? '' : 'Account', true], ['', true]] : [['', true], ['', true]]);
       }, { toolbar });
     }
 

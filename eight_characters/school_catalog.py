@@ -90,7 +90,9 @@ _FAVOURABLE: Final = [
             'all follows its strongest force.',
         },
         [
-            'Di Tian Sui, 體用 Ti Yong (要在扶之抑之得其宜)',
+            'Di Tian Sui, 體用 Ti Yong '
+            '(要在扶之抑之得其宜, '
+            '“support or restrain, each where it fits”)',
             'Ren Tieqiao, Di Tian Sui Chan Wei, 體用 Ti Yong and 閒神 Xian Shen',
             'Zhang Nan, Shen Feng Tong Kao, 病藥說 Bing Yao Shuo',
         ],
@@ -124,7 +126,9 @@ _SEASON: Final = [
             'about 18 days, so every element rules a fifth of the year.',
         },
         [
-            'Bai Hu Tong (土王四季，各十八日)',
+            'Bai Hu Tong '
+            '(土王四季，各十八日, '
+            '“Earth rules in each of the four seasons, eighteen days in each”)',
             'Su Wen, chapter 29',
             'Xie Ji Bian Fang Shu',
             'San Ming Tong Hui, juan 2',
@@ -140,7 +144,11 @@ _SEASON: Final = [
             'kokonaan maalle.',
             'en': 'The Dragon, Goat, Dog and Ox months are Earth’s, whole.',
         },
-        ['Huainanzi, Tian Wen Xun (戊己四季，土也)'],
+        [
+            'Huainanzi, Tian Wen Xun '
+            '(戊己四季，土也, '
+            '“Wu and Ji, the four seasons’ last months, are Earth”)'
+        ],
     ),
     _preset(
         'late_summer',
@@ -151,7 +159,10 @@ _SEASON: Final = [
             'fi': 'Maa hallitsee vain vuohen kuukautta.',
             'en': 'Earth rules the Goat month alone.',
         },
-        ['Huainanzi, Shi Ze Xun', 'Wu Xing Da Yi (六月則土王)'],
+        [
+            'Huainanzi, Shi Ze Xun',
+            'Wu Xing Da Yi (六月則土王, “in the sixth month Earth rules”)',
+        ],
     ),
     _preset(
         'commander',
@@ -180,8 +191,10 @@ _TRANSITS: Final = [
             'all ten. The year counts its branch at half.',
         },
         [
-            'San Ming Tong Hui, juan 2, on luck (在干兼用地支之神，在支則棄天干之物)',
-            'Di Tian Sui, original notes (太歲……故重天干)',
+            'San Ming Tong Hui, juan 2, on luck '
+            '(在干兼用地支之神，在支則棄天干之物, '
+            '“on the stem the branch is used as well; on the branch the stem is set aside”)',
+            'Di Tian Sui, original notes (太歲……故重天干, “the year… so weighs its stem”)',
         ],
     ),
     _preset(
@@ -195,7 +208,11 @@ _TRANSITS: Final = [
             'en': 'A luck pillar counts as one ten-year whole: its branch in full, its '
             'stem at half.',
         },
-        ['Di Tian Sui, original notes (大運……故重地支，未嘗無天干)'],
+        [
+            'Di Tian Sui, original notes '
+            '(大運……故重地支，未嘗無天干, '
+            '“the luck pillar… so weighs its branch, never without its stem”)'
+        ],
     ),
     _preset(
         'seasoned',
@@ -208,7 +225,11 @@ _TRANSITS: Final = [
             'en': 'The year and the luck pillar count as the day does, by this '
             'month’s season.',
         },
-        ['Xie Ji Bian Fang Shu, juan 34 (日之衰旺全看月令)'],
+        [
+            'Xie Ji Bian Fang Shu, juan 34 '
+            '(日之衰旺全看月令, '
+            '“a day’s strength rests wholly on the month’s command”)'
+        ],
     ),
 ]
 

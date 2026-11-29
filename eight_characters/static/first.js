@@ -68,7 +68,6 @@
     const named = (pillar) => `${pillar.stem.chinese}${pillar.branch.chinese} ${pillar.stem.pinyin} ${pillar.branch.pinyin}`;
     const card = (part, value) => `<span class="today-card is-${part} ${esc(value.element)}">
         <span class="today-card-glyph glyph" lang="zh-Hant">${esc(value.chinese)}</span>
-        <span class="today-card-pinyin card-pinyin">${esc(value.pinyin)}</span>
         ${part === 'stem'
           ? `<span class="element-name">${esc(elementOf(value))}</span>`
           : `<span class="animal-name">${esc(t('animal_' + value.sign.toLowerCase()))}</span><span class="animal-element">${esc(elementOf(value))}</span>`}
@@ -102,7 +101,8 @@
     let asking = 0;
     let visitorShown = false;
     // Shows the first chart of `link` (a chart link's birth: date, time or 'unknown',
-    // place) under `title`; `visitor` offers the whole chart with an account. Resolves
+    // place) under `title` (markup: the birth's line, app.js formatLine); `visitor` offers
+    // the whole chart with an account. Resolves
     // once it is drawn, or when a later showing took its place; rejects with the API's
     // reason, or the page's, when the birth cannot be charted.
     const show = async (link, { title, visitor }) => {
@@ -126,7 +126,8 @@
         if (!response.ok) throw new Error(typeof payload?.detail === 'string' ? payload.detail : t('first_error'));
         const { chart, changes: moved, dayMaster } = read(payload, timed);
         visitorShown = visitor;
-        heading.textContent = title;
+        // The birth's line, as markup that parts only after a dot (app.js formatLine).
+        heading.innerHTML = title;
         lead.textContent = t(visitor ? (timed ? 'first_lead_visitor' : 'first_lead_visitor_unknown') : 'first_lead_unknown');
         pillars.innerHTML = ORDER.map((name) => column(name, chart[name] ?? null, moved.some((change) => change.pillar === name))).join('');
         changes.innerHTML = moved.map((change) => `<li>${esc(changeLine(change, chart[change.pillar]))}</li>`).join('');
@@ -139,7 +140,7 @@
           const other = dayChange.after.stem.chinese === dayMaster.stem ? dayChange.before : dayChange.after;
           const holds = dayChange.after.stem.chinese === dayMaster.stem ? 'first_day_master_from' : 'first_day_master_before';
           masterNote.textContent = t(holds, {
-            at: clock(dayChange.at), other: `${other.stem.pinyin} ${other.stem.chinese} — ${elementOf(other.stem)}`,
+            at: clock(dayChange.at), other: `${other.stem.chinese} ${other.stem.pinyin} — ${elementOf(other.stem)}`,
           });
         } else masterNote.textContent = '';
         masterNote.classList.toggle('hidden', !dayChange);
