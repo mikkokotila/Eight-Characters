@@ -91,20 +91,20 @@ for (const profile of profiles) {
         ['壬', '申', '己', '丑', '癸', '丑', '丁', '卯']);
       assert.equal(await page.locator('#chart-date').textContent(), 'February 4, 1988 · 16:30 · Chengdu');
       assert.equal(await page.locator('#chart-solar-time').textContent(),
-        'True solar time 15:12:24 · 1\u00a0h 17\u00a0min 36\u00a0s behind clock time');
+        'True solar time 15:12:24\u00a0· 1\u00a0h\u00a017\u00a0min\u00a036\u00a0s behind clock time');
     });
 
     check('Finnish writes its times with periods', async (page) => {
       await openChart(page, { lang: 'fi' });
       assert.equal(await page.locator('#chart-date').textContent(), '4. helmikuuta 1988 · 16.30 · Chengdu');
       assert.equal(await page.locator('#chart-solar-time').textContent(),
-        'Todellinen aurinkoaika 15.12.24 · 1\u00a0t 17\u00a0min 36\u00a0s kelloaikaa jäljessä');
+        'Todellinen aurinkoaika 15.12.24\u00a0· 1\u00a0t\u00a017\u00a0min\u00a036\u00a0s kelloaikaa jäljessä');
     });
 
     check('a true solar time on another day than the clock gives its date', async (page) => {
       await openChart(page, { lang: 'en', place: HELSINKI, date: '1988-06-15', time: '00:50' });
       assert.equal(await page.locator('#chart-solar-time').textContent(),
-        'True solar time June 14, 1988, 23:29:24 · 1\u00a0h 20\u00a0min 36\u00a0s behind clock time');
+        'True solar time June 14, 1988, 23:29:24\u00a0· 1\u00a0h\u00a020\u00a0min\u00a036\u00a0s behind clock time');
     });
 
     check('only a pillar within 30 minutes of a change is marked, on either side of it', async (page) => {

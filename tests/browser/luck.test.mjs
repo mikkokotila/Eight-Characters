@@ -160,8 +160,8 @@ const JI_CHOU_STEM = {
   stage: 'Day Master on 丑 Chou: Decline, stage 6 of 12',
   roots: [{ identity: '癸 Gui · Yin Water', type: 'Mid', role: 'Same element, opposite polarity', resting: false }],
   relationships: [
-    { kind: 'stem_combination', name: 'Month–Luck · Stem combination', chars: '甲 Jia – 己 Ji', when: 'acts in the stem phase', resting: false },
-    { kind: 'stem_combination', name: 'Hour–Luck · Stem combination', chars: '甲 Jia – 己 Ji', when: 'acts in the stem phase', resting: false },
+    { kind: 'stem_combination', name: 'Stem combination', chars: '甲 Jia · Month 己 Ji · Luck', when: 'acts in the stem phase', resting: false },
+    { kind: 'stem_combination', name: 'Stem combination', chars: '甲 Jia · Hour 己 Ji · Luck', when: 'acts in the stem phase', resting: false },
   ],
   elementsHeading: 'Elements: 10 characters with the luck pillar',
   elements: [['wood', '4', 4, 0], ['fire', '0', 0, 0], ['earth', '2 +2', 2, 2], ['metal', '1', 1, 0], ['water', '1', 1, 0]],
@@ -557,9 +557,9 @@ for (const profile of profiles) {
         stage: 'Day Master on 子 Zi: Emperor’s Peak, stage 5 of 12',
         roots: [{ identity: '癸 Gui · Yin Water', type: 'Main', role: 'Same element, opposite polarity', resting: false }],
         relationships: [
-          { kind: 'harmony_frame', name: 'Day–Month–Luck · Three-harmony frame', chars: '辰 Chen – 申 Shen – 子 Zi', when: 'acts in both phases', resting: false },
-          { kind: 'harmony_frame', name: 'Hour–Month–Luck · Three-harmony frame', chars: '辰 Chen – 申 Shen – 子 Zi', when: 'acts in both phases', resting: false },
-          { kind: 'punishment', name: 'Year–Luck · Punishment', chars: '卯 Mao – 子 Zi', when: 'acts in both phases', resting: false },
+          { kind: 'harmony_frame', name: 'Three-harmony frame', chars: '辰 Chen · Day 申 Shen · Month 子 Zi · Luck', when: 'acts in both phases', resting: false },
+          { kind: 'harmony_frame', name: 'Three-harmony frame', chars: '辰 Chen · Hour 申 Shen · Month 子 Zi · Luck', when: 'acts in both phases', resting: false },
+          { kind: 'punishment', name: 'Punishment', chars: '卯 Mao · Year 子 Zi · Luck', when: 'acts in both phases', resting: false },
         ],
         elementsHeading: 'Elements: 9 characters with the luck pillar',
         elements: [['wood', '4', 4, 0], ['fire', '0', 0, 0], ['earth', '2', 2, 0], ['metal', '1', 1, 0], ['water', '1 +1', 1, 1]],
@@ -601,7 +601,7 @@ for (const profile of profiles) {
       ]));
       assert.deepEqual(rows, [
         ['branch_combination:6:year-luck', []],
-        ['harmony_frame:21:day-hour-luck', ['takes in the natal Hour–Day · Half-frame for the decade']],
+        ['harmony_frame:21:day-hour-luck', ['takes in the natal Half-frame · 巳 Si · Hour – 酉 You · Day for the decade']],
       ]);
     });
 
@@ -668,7 +668,7 @@ for (const profile of profiles) {
       assert.equal(shown.meta, '18.12.2023 – 18.12.2033 · ikä 48–58 · Pohjoinen, talvi');
       assert.deepEqual(shown.phases.map((phase) => phase.name), ['Rungon vaihe · nyt', 'Haaran vaihe']);
       assert.equal(shown.stage, 'Päivän mestari haarassa 丑 Chou: Heikkeneminen, vaihe 6/12');
-      assert.equal(shown.relationships[0].name, 'Kuukausi–Onnenpilari · Runkojen yhdistelmä');
+      assert.equal(shown.relationships[0].name, 'Runkojen yhdistelmä');
       await click(page, '[data-chart-lang="en"]');
       await page.locator('#chart-view:not([aria-busy])').waitFor();
       assert.equal(await linkPart(page, 'gender'), 'female');
@@ -1098,7 +1098,7 @@ for (const profile of profiles) {
       const plain = await topics();
       await openSample(page);
       const natal = await topics();
-      assert.deepEqual(natal.map((topic) => topic.text), ['Shen month', 'Roots in 3 branches', 'Roles', 'Relationships (3)']);
+      assert.deepEqual(natal.map((topic) => topic.text), ['Shen month', 'Roots in 3 branches', 'Roles', 'Relationships · 3']);
       assert.deepEqual(natal, plain);
       assert.deepEqual(await badges(), { season: 'Shen', roots: '3', roles: null, relationships: '3' });
       await page.locator('.card.stem[data-pillar="year"]').focus();
@@ -1107,7 +1107,7 @@ for (const profile of profiles) {
       const shown = await topics();
       // 己丑 Ji Chou's stem phase: a root on Chou, two roles new to the chart, two stem
       // combinations; the badges say so too.
-      assert.deepEqual(shown.map((topic) => topic.text), ['Shen month', 'Roots in 3 branches + luck', 'Roles + 2 new', 'Relationships (3 + 2)']);
+      assert.deepEqual(shown.map((topic) => topic.text), ['Shen month', 'Roots in 3 branches + luck', 'Roles + 2 new', 'Relationships · 3 + 2']);
       assert.deepEqual(await badges(), { season: 'Shen', roots: '3+1', roles: '+2', relationships: '3+2' });
       assert.equal(await page.locator('button[data-context="roots"]').getAttribute('aria-label'), 'Roots · Roots in 3 branches + luck');
       // Hidden again, the topics are natal again, badges too.
@@ -1176,7 +1176,7 @@ for (const profile of profiles) {
       await settled(page);
       assert.equal(await page.locator('#relationship-detail').isVisible(), false);
       assert.equal(await page.locator('.relationship-luck-heading').count(), 0);
-      assert.deepEqual((await topics()).map((topic) => topic.text), ['Shen month', 'Roots in 3 branches + luck', 'Roles + 2 new', 'Relationships (3)']);
+      assert.deepEqual((await topics()).map((topic) => topic.text), ['Shen month', 'Roots in 3 branches + luck', 'Roles + 2 new', 'Relationships · 3']);
       // A link opens a luck relationship with the luck pillar it names.
       await page.goto('about:blank');
       await page.clock.setFixedTime(TODAY);
@@ -1238,7 +1238,7 @@ for (const profile of profiles) {
       assert.equal(await settles.count(), 1);
       assert.equal(await settles.getAttribute('data-settles'), 'cradle');
       assert.equal((await settles.textContent()).replace(/\s+/g, ' ').trim(),
-        `This luck pillar brings the Peak the natal Birth and Storage wait for: Day–Month–Luck · Three-harmony frame, Hour–Month–Luck · Three-harmony frame. The canon reads ${read[3].settles[0].sentence}`);
+        `This luck pillar brings the Peak the natal Birth and Storage wait for: Three-harmony frame · 辰 Chen · Day – 申 Shen · Month – 子 Zi · Luck, Three-harmony frame · 辰 Chen · Hour – 申 Shen · Month – 子 Zi · Luck. The canon reads ${read[3].settles[0].sentence}`);
       // A luck relationship opened from the list reads as its entry reads, with no pairing.
       await click(page, '#relationships-topic');
       await page.locator('.relationship-chip[data-relationship="punishment:34:year-luck"]').click();

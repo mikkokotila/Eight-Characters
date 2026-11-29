@@ -167,7 +167,9 @@ for (const profile of profiles) {
       };
       await empty('fi chart');
       assert.equal(await page.locator('#relationship-about').innerHTML(), '');
-      assert.equal(await page.locator('#day-master-heading').innerHTML(), 'Päivän mestari · Ren — Yang Vesi');
+      // Without readings the line is a heading's words, never a button.
+      assert.equal(await page.locator('#day-master-heading button').count(), 0);
+      assert.equal(await page.locator('#day-master-heading').textContent(), 'Päivän mestari · 壬 Ren — Yang Vesi');
       await page.locator('.pillar-identity[data-pillar="hour"]').click();
       await empty('fi hour pillar');
       await openRelationships(page);
@@ -243,7 +245,7 @@ for (const profile of profiles) {
       await page.addInitScript(RING);
       const { reading } = await openChart(page, EXAMPLE);
       const line = page.locator('.canon-day-master-line');
-      assert.equal(await line.textContent(), 'Day Master · Ren — Yang Water');
+      assert.equal(await line.textContent(), 'Day Master · 壬 Ren — Yang Water');
       await line.click();
       assert.equal(await line.getAttribute('aria-expanded'), 'true');
       assert.equal(await topicOf(page), 'day-master');
@@ -382,7 +384,7 @@ for (const profile of profiles) {
       // A pillar's relationships, with the canon's first sentence for each.
       await page.locator('.pillar-identity[data-pillar="month"]').click();
       const here = page.locator('#pillar-detail .canon-here .canon-link');
-      assert.deepEqual(await here.allTextContents(), ['Day–Month · Branch clashThe career collides with the self.']);
+      assert.deepEqual(await here.allTextContents(), ['Branch clash · 子 Zi · Day – 午 Wu · MonthThe career collides with the self.']);
       await here.click();
       assert.equal(await topicOf(page), 'relationships/branch_clash:12:month-day');
 
@@ -523,7 +525,7 @@ for (const profile of profiles) {
       await page.keyboard.press('ControlOrMeta+k');
       await page.keyboard.type('clash');
       assert.deepEqual(await page.locator('.palette-option').evaluateAll((nodes) => nodes
-        .map((node) => node.textContent.replace(/\s+/g, ' ').trim())), ['Day–Month · Branch clash Relationships']);
+        .map((node) => node.textContent.replace(/\s+/g, ' ').trim())), ['Branch clash · 子 Zi · Day – 午 Wu · Month Relationships']);
       await page.keyboard.press('Escape');
       await chip.click();
       assert.deepEqual((await lines(page, '#relationship-detail')).map((line) => [line.part, line.key]), [

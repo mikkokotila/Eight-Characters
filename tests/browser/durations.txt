@@ -31,7 +31,7 @@ reading 98 72
 relationships 62 58
 roles 116 139
 settings 237 179
-standard 21 19
+standard 40 36
 theme 6 6
 today 209 211
 tokens 14 14

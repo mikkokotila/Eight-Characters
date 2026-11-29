@@ -9,7 +9,7 @@ for (const profile of profiles) {
 
     check('Day Master and exact roots are visible without changing chart geometry', async (page) => {
       await openChart(page);
-      assert.equal(await page.locator('#day-master-heading').innerText(), 'Day Master · Ji — Yin Earth');
+      assert.equal(await page.locator('#day-master-heading').innerText(), 'Day Master · 己 Ji — Yin Earth');
       // Three topics beside the Day Master line (in English the line itself opens the Day
       // Master's own page: reading.test.mjs).
       assert.equal(await page.locator('#context-controls [data-context]').count(), 3);

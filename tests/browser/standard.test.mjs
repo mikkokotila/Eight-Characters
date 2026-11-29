@@ -5,7 +5,9 @@
 // every field takes one focus; a character comes before its pinyin; a line of parts
 // never begins with a dot; Today's dates, names and columns hold together; a couple's
 // people wear marks of their own; Settings keeps a place as it is picked; Close is an
-// icon on every bar.
+// icon on every bar. The polish pass after it: the Zi-hour switch, rooms that fit, the
+// day's relationships by layer, the partner's day, failures in the page's words, the
+// form's way back, the comparison's names and cards as tall turned as not.
 import {
   assert, describe, it, engineName, profiles, openLink, settled, withPage, resize, HELSINKI,
 } from './chart-helpers.mjs';
@@ -166,16 +168,20 @@ for (const profile of profiles) {
       const marks = await page.locator('.today-couple-key, .today-couple .today-scale-marker').evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).clipPath));
       assert.equal(marks.length, 4);
       for (const mark of marks) assert.match(mark, /^polygon/);
-      // The relationships' pillars stand in the same columns, their cards one width.
-      const figures = await page.locator('#today-in-chart .today-relationship-figure').evaluateAll((nodes) => nodes.map((node) => [
-        ...node.querySelectorAll('.today-member-pillar')].map((pillar) => Math.round(pillar.getBoundingClientRect().left))));
+      // The relationships' pillars stand in the same columns, their cards one width (those
+      // shown: the slower layers' groups are folded).
+      const figures = await page.locator('#today-in-chart .today-relationship-figure').evaluateAll((nodes) => nodes
+        .filter((node) => node.checkVisibility()).map((node) => [
+          ...node.querySelectorAll('.today-member-pillar')].map((pillar) => Math.round(pillar.getBoundingClientRect().left))));
       assert.ok(figures.length >= 2, 'two relationships or more');
       for (const at of [0, 1]) assert.equal(new Set(figures.map((figure) => figure[at])).size, 1, `column ${at + 1}: ${figures.map((figure) => figure[at])}`);
-      const widths = await page.locator('#today-in-chart .today-cards.is-tiny').evaluateAll((nodes) => nodes.map((node) => Math.round(node.getBoundingClientRect().width)));
+      const widths = await page.locator('#today-in-chart .today-cards.is-tiny').evaluateAll((nodes) => nodes
+        .filter((node) => node.checkVisibility()).map((node) => Math.round(node.getBoundingClientRect().width)));
       assert.equal(new Set(widths).size, 1, `card widths ${[...new Set(widths)]}`);
-      // A canon line shared by relationships in a row is said once.
-      const lines = await page.locator('#today-in-chart .today-relationship').evaluateAll((items) => items.map((item) => item.querySelector('.today-relationship-line')?.textContent ?? null));
-      lines.forEach((line, at) => { if (line !== null) assert.notEqual(line, lines[at + 1], `said twice: ${line}`); });
+      // A canon line shared by relationships in a row is said once, in each group.
+      const groups = await page.locator('#today-in-chart .today-relationships').evaluateAll((lists) => lists.map((list) => [
+        ...list.querySelectorAll('.today-relationship')].map((item) => item.querySelector('.today-relationship-line')?.textContent ?? null)));
+      for (const lines of groups) lines.forEach((line, at) => { if (line !== null) assert.notEqual(line, lines[at + 1], `said twice: ${line}`); });
       // An hour with nothing to say shows no dash: the dash is Mixed's mark.
       const dashes = await page.locator('.today-hours tbody td').evaluateAll((cells) => cells.filter((cell) => cell.innerText.trim() === '—').length);
       assert.equal(dashes, 0);
@@ -259,6 +265,115 @@ for (const profile of profiles) {
       }));
       assert.deepEqual(await words('#compare-close'), { icon: true, clipped: true });
       assert.deepEqual(await words('#settings-close'), { icon: true, clipped: true });
+    });
+
+    // ── The polish pass (2026-11-29): cohesion, coherence and completeness ──
+
+    check('the Zi-hour choice is a switch as every other, its convention pressed', async (page) => {
+      const zi = new URLSearchParams({ ...Object.fromEntries(BIRTH), time: '23:45' });
+      await openLink(page, `/#chart?${zi}`, { place: HELSINKI });
+      await page.locator('#zi-switch:not(.hidden) [data-zi-convention]').first().waitFor();
+      assert.equal(await page.locator('#zi-switch .zi-switch-options.segmented').count(), 1);
+      const buttons = await page.locator('#zi-switch [data-zi-convention]').evaluateAll((nodes) => nodes.map((node) => {
+        const s = getComputedStyle(node);
+        return { pressed: node.getAttribute('aria-pressed'), background: s.backgroundColor, radius: s.borderTopLeftRadius, words: node.innerText.trim() };
+      }));
+      assert.deepEqual(buttons.map((b) => b.pressed), ['true', 'false']);
+      // The pressed one is filled, the other not; both pills, saying what they choose.
+      assert.notEqual(buttons[0].background, buttons[1].background);
+      for (const button of buttons) assert.ok(Number.parseFloat(button.radius) >= 18, button.radius);
+      assert.deepEqual(buttons.map((b) => b.words), ['Day changes at midnight', 'Day changes at 23:00']);
+    });
+
+    check('the day\'s page and its hours fit their room', async (page) => {
+      await page.goto(new URL('/', process.env.EC_BASE_URL).href);
+      await keepCouple(page);
+      await page.goto(new URL(`/#today?${BIRTH}&day=${DAY}&topic=day`, process.env.EC_BASE_URL).href);
+      await page.locator('#today-panel:not(.hidden) .today-parts').first().waitFor();
+      await settled(page);
+      // The parts' table never makes its panel scroll sideways.
+      const panel = await page.locator('#today-panel').evaluate((node) => [node.scrollWidth, node.clientWidth]);
+      assert.ok(panel[0] <= panel[1], `panel ${panel}`);
+      // A call's mark stays by its word, and a time is one line.
+      const parted = await page.locator('.today-hours :is(.today-call, .today-hour-span)').evaluateAll((nodes) => nodes
+        .filter((node) => new Set([...node.getClientRects()].map((rect) => Math.round(rect.top))).size > 1)
+        .map((node) => node.textContent));
+      assert.deepEqual(parted, []);
+    });
+
+    check('In your chart stands by the pillar of the day, the slow ones folded', async (page) => {
+      await page.goto(new URL('/', process.env.EC_BASE_URL).href);
+      await keepCouple(page);
+      await openToday(page);
+      const groups = await page.locator('#today-in-chart .today-group-toggle').evaluateAll((nodes) => nodes.map((node) => [
+        node.dataset.todayGroup, node.getAttribute('aria-expanded'),
+        document.getElementById(node.getAttribute('aria-controls')).hidden,
+      ]));
+      assert.ok(groups.length >= 2, JSON.stringify(groups));
+      for (const [name, expanded, hidden] of groups) {
+        assert.equal(expanded, String(name === 'day'), name);
+        assert.equal(hidden, name !== 'day', name);
+      }
+      // A folded group opens, and stays open while the page is.
+      const folded = groups.find(([name]) => name !== 'day')[0];
+      await page.locator(`.today-group-toggle[data-today-group="${folded}"]`).click();
+      await page.waitForFunction((name) => !document.getElementById(`today-group-${name}`).hidden, folded);
+      await page.locator('.today-step[data-today-step="1"]').click();
+      await page.waitForFunction(() => !document.getElementById('today-view').hasAttribute('aria-busy'));
+      assert.equal(await page.locator(`.today-group-toggle[data-today-group="${folded}"]`).getAttribute('aria-expanded'), 'true');
+    });
+
+    check('the partner\'s day is the partner\'s: its line, its name and its chart', async (page) => {
+      await page.goto(new URL('/', process.env.EC_BASE_URL).href);
+      await keepCouple(page);
+      await openToday(page);
+      await page.locator('#today-who [data-who="partner"]').click();
+      await page.waitForFunction(() => document.querySelector('#today-library-btn .library-label').textContent === 'Partner');
+      await page.waitForFunction(() => !document.getElementById('today-view').hasAttribute('aria-busy'));
+      assert.match(await page.locator('#today-chart').innerText(), /^February 4, 1988 · 16:30 · Helsinki/);
+      assert.equal(await page.locator('#today-notice').isHidden(), true);
+      await page.locator('#today-page-switch [data-page="chart"]').click();
+      await page.locator('#chart-view:not(.hidden) #pillars .card').first().waitFor();
+      assert.equal(new URLSearchParams(await page.evaluate(() => location.hash.split('?')[1])).get('date'), '1988-02-04');
+    });
+
+    check('a failed chart speaks in the page\'s words', async (page) => {
+      for (const [fail, said] of [
+        [(route) => route.fulfill({ status: 500, json: { detail: 'Internal Server Error' } }), 'The server could not answer just now. Try again in a moment.'],
+        [(route) => route.abort('internetdisconnected'), 'The server could not be reached. Try again.'],
+      ]) {
+        await page.route('**/api/four_pillars', fail);
+        await page.goto('about:blank');
+        await page.goto(new URL(`/#chart?${BIRTH}`, process.env.EC_BASE_URL).href);
+        await page.locator('#form-error:not(.hidden)').waitFor();
+        assert.equal(await page.locator('#form-error').textContent(), said);
+        await page.unrouteAll({ behavior: 'ignoreErrors' });
+      }
+    });
+
+    check('the form opened from a chart goes back to it, and a comparison names its charts', async (page) => {
+      await page.goto(new URL('/', process.env.EC_BASE_URL).href);
+      await keepCouple(page);
+      await openLink(page, `/#chart?${BIRTH}`, { place: HELSINKI });
+      assert.equal(await page.locator('#form-close').isHidden(), true);
+      await page.locator('#new-chart-btn').evaluate((node) => node.click());
+      await page.locator('#input-view:not(.hidden)').waitFor();
+      await page.locator('#form-close').click();
+      await page.locator('#chart-view:not(.hidden) #pillars .card').first().waitFor();
+      // Each side of a comparison is named by its saved chart, or by its place in the pair.
+      const partner = new URLSearchParams({ ...Object.fromEntries(BIRTH), date: '1988-02-04', time: '16:30', gender: 'male' });
+      await page.goto(new URL(`/#compare?a=${encodeURIComponent(BIRTH.toString())}&b=${encodeURIComponent(partner.toString())}`, process.env.EC_BASE_URL).href);
+      await page.waitForFunction(() => document.querySelector('#compare-sides [data-compare-side="b"]').textContent.includes('Partner'));
+      assert.match(await page.locator('#compare-sides [data-compare-side="a"]').textContent(), /Chart 1/);
+    });
+
+    check('a card stands as tall turned as not', async (page) => {
+      await openLink(page, `/#chart?${BIRTH}`, { place: HELSINKI });
+      const heights = () => page.locator('#pillars .card').evaluateAll((nodes) => nodes.map((node) => Math.round(node.getBoundingClientRect().height)));
+      const before = await heights();
+      await page.locator('#display-switch [data-display="ten-gods"]').click();
+      await page.waitForFunction(() => [...document.querySelectorAll('#pillars .card')].every((card) => card.classList.contains('is-flipped') && !card.classList.contains('is-turning')));
+      assert.deepEqual(await heights(), before);
     });
   });
 }

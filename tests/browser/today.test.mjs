@@ -591,7 +591,7 @@ for (const profile of profiles) {
       await page.route('**/api/today', refuse);
       await page.locator('.today-step[data-today-step="1"]').click();
       await shown(page);
-      assert.equal(await page.locator('#today-notice').textContent(), 'Stopped by the test.Try again');
+      assert.equal(await page.locator('#today-notice').textContent(), 'The server could not answer just now. Try again in a moment.Try again');
       assert.equal(await page.locator('#today-body').isHidden(), true);
       assert.equal(await page.locator('#today-panel').isHidden(), true);
       assert.equal(await page.locator('#today-detail').innerHTML(), '');
@@ -924,7 +924,8 @@ for (const profile of profiles) {
       ])), [[PARTNER.name, pull(turned.layers.day.pull)], ['This chart', pull(turned.marriage.partner.pull)]]);
       assert.deepEqual([turned.layers.day.pull, turned.marriage.partner.pull], [marriage.partner.pull, before.layers.day.pull]);
       assert.equal(turned.marriage.pull_apart, before.marriage.pull_apart);
-      assert.match(await page.locator('#today-notice').textContent(), /the partner’s day/);
+      // The partner's day says whose it is by its switch, its line and its name: no notice.
+      assert.equal(await page.locator('#today-notice').isHidden(), true);
       // Removed elsewhere: the page says so, and offers the chart's own day.
       await setSettings(page);
       await page.reload();
@@ -2213,7 +2214,7 @@ describeOnce(`${engineName} / today and the session`, { concurrency: false }, ()
       dispatchEvent(new PopStateEvent('popstate'));
     }, todayLink().slice(1));
     await page.locator('#today-notice').waitFor({ state: 'visible' });
-    assert.match(await page.locator('#today-notice').textContent(), /Stopped by the test\./);
+    assert.match(await page.locator('#today-notice').textContent(), /The server could not answer just now\./);
     // The chart's own heading names its birth city; where you are is not said.
     assert.doesNotMatch(await page.locator('#today-chart').textContent(), /where you are/);
     assert.equal(await page.locator('#today-who').isHidden(), true);

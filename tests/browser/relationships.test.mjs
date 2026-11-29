@@ -10,7 +10,7 @@ for (const profile of profiles) {
     check('canonical selection preserves geometry and natal colors', async (page) => {
       await openChart(page);
       assert.equal(await page.locator('.relationship-chip').count(), 1);
-      assert.equal(await page.locator('#relationships-topic').textContent(), 'Relationships (1)');
+      assert.equal(await page.locator('#relationships-topic').textContent(), 'Relationships · 1');
       const before = await geometry(page);
       const colors = await natalColors(page);
       await screenshot(page, `${profile.name}-overview`);
@@ -165,7 +165,7 @@ for (const profile of profiles) {
       // 己巳 丁丑 庚辰 辛巳: no relationship of any family.
       await openChart(page, { date: '1990-01-15', time: '12:00' });
       assert.equal(await page.locator('.relationship-chip').count(), 0);
-      assert.equal(await page.locator('#relationships-topic').textContent(), 'Relationships (0)');
+      assert.equal(await page.locator('#relationships-topic').textContent(), 'Relationships · 0');
       await openRelationships(page);
       assert.equal(await page.locator('#relationship-empty').isVisible(), true);
       assert.match(await page.locator('#relationship-empty').innerText(), /No relationships between these pillars/);

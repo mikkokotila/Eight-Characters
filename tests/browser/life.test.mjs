@@ -35,6 +35,8 @@ function row(page, path) {
       tile: text(button.querySelector('.life-tile')),
       name: text(button.querySelector('.life-phase-name').firstChild),
       role: text(button.querySelector('.life-phase-role')),
+      // A role new to the chart: a tag at the end of the phase's name line.
+      isNew: button.querySelector('.life-phase-name .life-new') !== null,
       // As shown: the age at its start shows only with Pillars only.
       years: button.querySelector('.life-phase-years').innerText.replace(/\s+/g, ' ').trim(),
       label: button.getAttribute('aria-label'),
@@ -130,17 +132,17 @@ for (const profile of profiles) {
       // the year it starts.
       const years = (from, to) => (profile.name === 'mobile' ? String(from) : `${from}–${to}`);
       assert.deepEqual(await row(page, 'before'), {
-        tile: '', name: 'Before', role: 'No luck pillar', years: years(1975, 1983), label: 'Before the first luck pillar, age 0 to 8',
+        tile: '', name: 'Before', role: 'No luck pillar', isNew: false, years: years(1975, 1983), label: 'Before the first luck pillar, age 0 to 8',
       });
       assert.deepEqual(await row(page, '5/stem'), {
-        tile: '己', name: 'Ji', role: 'Direct Officer · new', years: years(2023, 2028), label: 'Ji Chou, Stem phase, 2023 to 2028, now',
+        tile: '己', name: 'Ji', role: 'Direct Officer', isNew: true, years: years(2023, 2028), label: 'Ji Chou, Stem phase, 2023 to 2028, now',
       });
       // A branch brings the role of its main qi.
       assert.deepEqual(await row(page, '5/branch'), {
-        tile: '丑', name: 'Chou', role: 'Direct Officer · new', years: years(2028, 2033), label: 'Ji Chou, Branch phase, 2028 to 2033',
+        tile: '丑', name: 'Chou', role: 'Direct Officer', isNew: true, years: years(2028, 2033), label: 'Ji Chou, Branch phase, 2028 to 2033',
       });
       assert.deepEqual(await row(page, '4/stem'), {
-        tile: '戊', name: 'Wu', role: 'Seven Killings', years: years(2013, 2018), label: 'Wu Zi, Stem phase, 2013 to 2018',
+        tile: '戊', name: 'Wu', role: 'Seven Killings', isNew: false, years: years(2013, 2018), label: 'Wu Zi, Stem phase, 2013 to 2018',
       });
       await screenshot(page, `${profile.name}-life`);
     });
@@ -187,11 +189,11 @@ for (const profile of profiles) {
       // first natal member's mark names the characters, and a line joins the members.
       assert.deepEqual(await decadeMarks(page, 4), {
         marks: [
-          ['hour', 'branch', 'harmony_frame:18:month-hour-luck', 'Chen-Shen-Zi', '0.5'],
-          ['day', 'branch', 'harmony_frame:18:month-day-luck', 'Chen-Shen-Zi', '0.25'],
+          ['hour', 'branch', 'harmony_frame:18:month-hour-luck', '辰申子 Chen-Shen-Zi', '0.5'],
+          ['day', 'branch', 'harmony_frame:18:month-day-luck', '辰申子 Chen-Shen-Zi', '0.25'],
           ['month', 'branch', 'harmony_frame:18:month-day-luck', '', '0.25'],
           ['month', 'branch', 'harmony_frame:18:month-hour-luck', '', '0.5'],
-          ['year', 'branch', 'punishment:34:year-luck', 'Mao-Zi', '0.75'],
+          ['year', 'branch', 'punishment:34:year-luck', '卯子 Mao-Zi', '0.75'],
         ],
         bars: [
           ['hour', 'branch', 'harmony_frame', '1', '0'], ['day', 'branch', 'harmony_frame', '1', '0'],
@@ -204,8 +206,8 @@ for (const profile of profiles) {
       // stems, for the stem phase only.
       assert.deepEqual(await decadeMarks(page, 5), {
         marks: [
-          ['hour', 'stem', 'stem_combination:1:hour-luck', 'Jia-Ji', '0.3333333333333333'],
-          ['month', 'stem', 'stem_combination:1:month-luck', 'Jia-Ji', '0.16666666666666666'],
+          ['hour', 'stem', 'stem_combination:1:hour-luck', '甲己 Jia-Ji', '0.3333333333333333'],
+          ['month', 'stem', 'stem_combination:1:month-luck', '甲己 Jia-Ji', '0.16666666666666666'],
         ],
         bars: [['hour', 'stem', 'stem_combination', '0.5', '0'], ['month', 'stem', 'stem_combination', '0.5', '0']],
         links: [],
@@ -420,8 +422,8 @@ for (const profile of profiles) {
       });
       if (profile.name === 'desktop') {
         assert.deepEqual(await list('before'), ['Before', 'No luck pillar', '1975–1983 · age 0–8', 'The chart reads as natal']);
-        assert.deepEqual(await list('5/stem'), ['Ji', 'Direct Officer · new', '2023–2028 · age 48', 'Yin Earth']);
-        assert.deepEqual(await list('5/branch'), ['Chou', 'Direct Officer · new', '2028–2033 · age 53', 'Day Master: Decline · Roots: 癸 Gui']);
+        assert.deepEqual(await list('5/stem'), ['Ji', 'Direct Officer', '2023–2028 · age 48', 'Yin Earth']);
+        assert.deepEqual(await list('5/branch'), ['Chou', 'Direct Officer', '2028–2033 · age 53', 'Day Master: Decline · Roots: 癸 Gui']);
         // Each line runs across the page.
         const widths = await page.evaluate(() => {
           const row = document.querySelector('#life [data-life="5/stem"]').getBoundingClientRect();
@@ -430,7 +432,7 @@ for (const profile of profiles) {
         });
         assert.equal(widths, true);
       } else {
-        assert.deepEqual(await list('5/branch'), ['Chou', 'Direct Officer · new', null, null]);
+        assert.deepEqual(await list('5/branch'), ['Chou', 'Direct Officer', null, null]);
       }
       // A line chooses its phase as a row does.
       await choose(page, '5/branch');

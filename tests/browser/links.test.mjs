@@ -120,7 +120,7 @@ for (const profile of profiles) {
         'roles/direct_wealth': 'Direct Wealth',
         'roles/stem/year': 'Stem roots · Year · 丁 Ding',
         relationships: 'Relationships',
-        'relationships/stem_combination:4:year-hour': 'Hour–Year · Stem combination',
+        'relationships/stem_combination:4:year-hour': 'Stem combination',
         'pillar/month': 'Month · 癸丑 Gui Chou',
       };
       for (const [topic, heading] of Object.entries(topics)) {
