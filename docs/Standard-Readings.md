@@ -121,6 +121,14 @@ Chinese is one of its languages. A Finnish chart asks the API for no reading, an
 every page is as it was before readings. The language switch asks for the chart
 again, with or without its reading.
 
+The canon's two books are in Chinese as well: `canon/zh/Background.md` and
+`canon/zh/Companionship.md`, each translated block for block from its English
+book. They quote the companion reference in the Chinese taxonomy's own words,
+and the classics in their original words with a modern rendering beneath; they
+write no pinyin. The app reads neither book. `tests/test_chinese_books.py`
+checks each against its English: the same blocks, the same years in each, the
+same stems and branches in every table row, and Simplified Chinese throughout.
+
 The app writes pinyin without diacritics, and so does the canon: a test refuses
 any. A reading names a stem or branch by its pinyin and its character, as in
 "Ren 壬 on Chou 丑", never by the character alone. The canon's arrow, in the stem

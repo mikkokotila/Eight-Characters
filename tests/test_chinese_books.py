@@ -14,6 +14,7 @@ REPO = Path(__file__).resolve().parents[1]
 # Each book, and the Latin it may keep: the byline's name, which has no characters.
 BOOKS = {
     'Background.md': {'Xi', 'Sui'},
+    'Companionship.md': set(),
 }
 STEMS_AND_BRANCHES = '甲乙丙丁戊己庚辛壬癸子丑寅卯辰巳午未申酉戌亥'
 YEAR = re.compile(r'(?<!\d)\d{4}(?!\d)')
@@ -24,6 +25,20 @@ PUNCTUATION = set('·×–—→“”‘’、。《》（），／：；？！
 TRADITIONAL = set(
     '東這們來說時個為與學國長門問題現開關書經實體點動發會對應樣種紀錄運氣歲變傳統'
 )
+
+
+def stems_and_branches_kept(source_row, translated_row):
+    """Whether a translated table row writes its English row's stems and branches,
+    in their order. Chinese may add one of them in its everyday sense, 子 for a child
+    (子女, 子星), and no other."""
+    wanted = [char for char in source_row if char in STEMS_AND_BRANCHES]
+    found = [char for char in translated_row if char in STEMS_AND_BRANCHES]
+    for char in found:
+        if wanted and char == wanted[0]:
+            wanted.pop(0)
+        elif char != '子':
+            return False
+    return not wanted
 
 
 def blocks(markdown):
@@ -82,13 +97,9 @@ class TestTheChineseBooks(unittest.TestCase):
                     zip(source.split('\n'), translation.split('\n'), strict=True)
                 ):
                     with self.subTest(book=name, block=index, row=row):
-                        self.assertEqual(
-                            [
-                                char
-                                for char in translated_row
-                                if char in STEMS_AND_BRANCHES
-                            ],
-                            [char for char in source_row if char in STEMS_AND_BRANCHES],
+                        self.assertTrue(
+                            stems_and_branches_kept(source_row, translated_row),
+                            f'{source_row}\n{translated_row}',
                         )
 
     def test_each_is_written_in_simplified_chinese(self):
