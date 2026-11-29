@@ -8,7 +8,7 @@
     '#display-switch button', '#luck-switch button',
     '#chart-language button', '#compare-language button', '.lang-btn',
     '#copy-link-btn', '#copy-text-btn', '#print-btn', '#back-btn', '#new-chart-btn', '#compare-btn',
-    '#chart-account', '#today-account', '#settings-account',
+    '#chart-account', '#today-account', '#settings-account', '#account-btn', '#form-close',
     '#relationships-topic', '#context-controls button', '.canon-day-master-line',
     '.panel-close', '.pillar-identity', '#pillars .card.branch',
     '.role-choice', '[data-root-pillar]', '[data-role-back]', '.relationship-chip',
@@ -37,12 +37,13 @@
   // panel; the day's Today step, a jump rather than a step, says its word too.
   const ACTIONS = ['copy-link-btn', 'copy-text-btn', 'print-btn', 'back-btn', 'new-chart-btn', 'compare-btn',
     'chart-account', 'today-copy-link', 'today-copy-text', 'today-print',
-    'today-account', 'settings-account', 'compare-swap', 'compare-copy-link', 'compare-account'];
+    'today-account', 'settings-account', 'account-btn', 'compare-swap', 'compare-copy-link', 'compare-account'];
   const fixed = {
     'copy-link-btn': ['link-2', 'link'], 'copy-text-btn': ['clipboard-list', 'copy'], 'print-btn': ['printer', 'print'],
     'back-btn': ['pencil', 'edit'], 'new-chart-btn': ['square-plus', 'new'],
     'chart-account': ['user-round', 'account'],
     'today-account': ['user-round', 'account'], 'settings-account': ['user-round', 'account'],
+    'account-btn': ['user-round', 'account'], 'form-close': ['x', 'form_close'],
     'compare-account': ['user-round', 'account'],
     'compare-btn': ['columns-2', 'compare'], 'compare-swap': ['arrow-left-right', 'swap'],
     'compare-copy-link': ['link-2', 'link'], 'compare-close': ['x', 'comparison_close'],

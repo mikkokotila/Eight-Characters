@@ -108,7 +108,6 @@
     const show = async (link, { title, visitor }) => {
       const mine = ++asking;
       const timed = link.time !== 'unknown';
-      view.classList.remove('hidden');
       view.setAttribute('aria-busy', 'true');
       try {
         const where = { timezone: link.place.timezone, latitude: link.place.latitude, longitude: link.place.longitude };
@@ -125,6 +124,9 @@
         if (mine !== asking) return;
         if (!response.ok) throw new Error(window.EC_REQUEST.said(response, payload, t('first_error')));
         const { chart, changes: moved, dayMaster } = read(payload, timed);
+        // Shown once its answer is in, and drawn at once: while it is asked for, the form
+        // says so, as for the whole chart (app.js), and no empty page shows meanwhile.
+        view.classList.remove('hidden');
         visitorShown = visitor;
         // The birth's line, as markup that parts only after a dot (app.js formatLine).
         heading.innerHTML = title;

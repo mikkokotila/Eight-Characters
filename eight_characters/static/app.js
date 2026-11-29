@@ -147,10 +147,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const offset = Math.round((reading - birth) / 1000);
     const difference = offset === 0
       ? requiredTranslation('clock_offset_none')
+      // The offset is one length of time, never parted ("1 h / 17 min"); the dot is
+      // held to the word before it.
       : requiredTranslation(offset < 0 ? 'clock_offset_behind' : 'clock_offset_ahead',
-        { duration: formatDuration(Math.abs(offset)) });
+        { duration: formatDuration(Math.abs(offset)).replaceAll(' ', '\u00a0') });
     const solar = requiredTranslation('true_solar_time', { time: shown });
-    return { reading, solar, text: `${solar} · ${difference}` };
+    return { reading, solar, text: `${solar}\u00a0· ${difference}` };
   };
 
   // ── The chart's flags: the Zi-hour alternative, and notices ──
@@ -934,12 +936,12 @@ document.addEventListener('DOMContentLoaded', () => {
       followAddress();
       return;
     }
-    addressForm('pushState');
+    addressForm('pushState', { from: 'chart' });
   });
 
   newChartBtn.addEventListener('click', () => {
     leaveChart();
-    addressForm('pushState');
+    addressForm('pushState', { from: 'chart' });
     form.reset();
     clearResolvedLocation();
     setFieldError(dateInput, dateStatus, '');
@@ -1670,9 +1672,16 @@ document.addEventListener('DOMContentLoaded', () => {
     addressed = { topic: currentTopic(), display: displayMode, luck: luck.standing(), life: luck.lifeView() };
     if (embedded) window.parent.postMessage({ type: 'ec-chart', hash: location.hash, title: document.title }, location.origin);
   };
-  const addressForm = (method) => {
-    history[method](null, '', formAddress());
+  // The form opened from a chart (New chart, Edit) is a history entry of its own that
+  // says so: while it shows, its Close goes back to that chart.
+  const formClose = document.getElementById('form-close');
+  if (!formClose) throw new Error('The form has no way back.');
+  const syncFormClose = () => formClose.classList.toggle('hidden', history.state?.from !== 'chart');
+  formClose.addEventListener('click', () => history.back());
+  const addressForm = (method, state = null) => {
+    history[method](state, '', formAddress());
     addressed = null;
+    syncFormClose();
   };
 
   // After a reader's click or key on the chart, the address follows what is open.
@@ -2681,6 +2690,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const followAddress = async () => {
     const arrival = ++arrivals;
     dropErrorToast();
+    syncFormClose();
     // Until the address is followed, opening its topic is not a reader's step.
     addressed = null;
     // An earlier arrival or a creation still under way is superseded, and so is its wait.
@@ -2915,21 +2925,24 @@ document.addEventListener('DOMContentLoaded', () => {
     // it settles (first.js). Its Edit finds the birth in the form.
     if (link.time === 'unknown' || (!embedded && !account.signedIn())) {
       leaveChart();
-      inputView.classList.add('hidden');
       const titleParts = link.time === 'unknown'
         ? [formatDate(parseWallClock(`${link.date}T12:00`)), t('first_time_unknown'), link.place.city]
         : birthParts(link);
       document.title = t('chart_page_title', { chart: titleParts.join(' · ') });
+      // Meanwhile the form says it is creating the chart, as for the whole chart.
+      setPending(true);
       try {
         await first.show(link, { title: formatLine(titleParts), visitor: !embedded && !account.signedIn() });
+        if (arrival === arrivals) inputView.classList.add('hidden');
       } catch (err) {
         if (arrival !== arrivals) return;
         console.error(err);
         first.hide();
-        inputView.classList.remove('hidden');
         document.title = t('page_title');
         setFormError(err.message || t('first_error'));
         addressForm('replaceState');
+      } finally {
+        if (arrival === arrivals) setPending(false);
       }
       return;
     }
