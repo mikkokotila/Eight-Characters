@@ -11,7 +11,7 @@
 <meta property="og:site_name" content="Eightchord">
 <meta property="og:title" content="Eightchord">
 <meta property="og:url" content="{{ app_url }}">
-<title data-i18n="page_title">Eightchord — Neljä pilaria</title>
+<title data-i18n="page_title">Eightchord — Four pillars</title>
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" href="/static/favicon.svg?v={{ app_version }}" type="image/svg+xml">
 <link rel="preload" href="/explorer/vendor/fonts/Manrope-normal-400.woff2" as="font" type="font/woff2" crossorigin>
@@ -33,11 +33,11 @@
         <button type="button" class="lang-btn" data-lang="zh" lang="zh-Hans">中文</button>
       </div>
       <!-- Sign in, or the signed-in account: account.js sets which it says. -->
-      <button type="button" id="account-btn" class="bar-action account-btn" aria-haspopup="dialog" data-i18n="account_sign_in">Kirjaudu</button>
+      <button type="button" id="account-btn" class="bar-action account-btn" aria-haspopup="dialog" data-i18n="account_sign_in">Sign in</button>
       <!-- Opened from a chart (New chart, Edit): back to it, as Settings' Close goes back. -->
-      <button type="button" id="form-close" class="bar-action hidden" data-i18n="form_close">Takaisin karttaan</button>
+      <button type="button" id="form-close" class="bar-action hidden" data-i18n="form_close">Back to the chart</button>
     </div>
-    <p class="eyebrow" data-i18n="heading">Neljä pilaria</p>
+    <p class="eyebrow" data-i18n="heading">Four pillars</p>
     <h1 class="title" data-i18n="title">Eightchord</h1>
   </div>
 
@@ -45,12 +45,12 @@
   <!-- While a comparison's second chart is chosen: which chart it is compared with. -->
   <p id="compare-note" class="compare-note hidden">
     <span id="compare-note-text"></span>
-    <button type="button" id="compare-cancel" class="bar-action" data-i18n="compare_cancel">Peruuta</button>
+    <button type="button" id="compare-cancel" class="bar-action" data-i18n="compare_cancel">Cancel</button>
   </p>
   <!-- A birth added or corrected from Settings: what it saves, and back to Settings. -->
   <p id="save-note" class="compare-note save-note hidden">
     <span id="save-note-text"></span>
-    <button type="button" id="save-cancel" class="bar-action" data-i18n="cancel">Peruuta</button>
+    <button type="button" id="save-cancel" class="bar-action" data-i18n="cancel">Cancel</button>
   </p>
 
   <!-- Signed in, the form begins with the account's saved charts, as the library lists
@@ -58,10 +58,10 @@
        is yours each can be marked as yours; asking for a comparison's second chart, each
        but the first opens the pair. The form under them is a new birth's. -->
   <section id="start-charts" class="start-charts hidden" aria-labelledby="start-charts-title">
-    <h2 id="start-charts-title" class="settings-heading" data-i18n="library_title">Tallennetut kartat</h2>
-    <p id="start-charts-note" class="settings-note hidden" data-i18n="start_mine_choose"></p>
+    <h2 id="start-charts-title" class="settings-heading" data-i18n="library_title">Saved charts</h2>
+    <p id="start-charts-note" class="settings-note hidden" data-i18n="start_mine_choose">Which one is yours? Mark it as yours, and each visit opens its day.</p>
     <ul id="start-charts-list" class="library-list start-list"></ul>
-    <h2 id="start-new-title" class="settings-heading" data-i18n="new_chart">Uusi kartta</h2>
+    <h2 id="start-new-title" class="settings-heading" data-i18n="new_chart">New chart</h2>
   </section>
 
   <!-- Validated by app.js, so messages follow the page language. -->
@@ -69,7 +69,7 @@
 
     <!-- A saved birth's name, asked only when the form saves one. -->
     <div class="field-group save-name-group hidden" id="save-name-group">
-      <label for="save-name" data-i18n="save_chart_name">Nimi (valinnainen)</label>
+      <label for="save-name" data-i18n="save_chart_name">Name (optional)</label>
       <input type="text" id="save-name" maxlength="80" autocomplete="off" spellcheck="false" aria-describedby="save-name-status">
       <div id="save-name-status" class="field-status" aria-live="polite"></div>
     </div>
@@ -77,22 +77,22 @@
     <!-- Date, Time, Location -->
     <div class="datetime-row">
       <div class="field-group">
-        <label for="date" data-i18n="label_date">Syntymäpäivä</label>
+        <label for="date" data-i18n="label_date">Birth date</label>
         <input type="date" id="date" name="date" min="{{ birth_date_min }}" max="{{ birth_date_max }}" aria-describedby="date-status" required>
         <div id="date-status" class="field-status" aria-live="polite"></div>
       </div>
       <div class="field-group">
-        <label for="time" data-i18n="label_time">Kellonaika</label>
+        <label for="time" data-i18n="label_time">Time</label>
         <input type="time" id="time" name="time" aria-describedby="time-status" required>
         <!-- Without the time, the chart is what the date and place settle (first.js): a
              choice that stays pressed, as the page's other choices do. -->
-        <button type="button" id="time-unknown" class="time-unknown" aria-pressed="false" aria-controls="time" data-i18n="time_unknown">Aika ei tiedossa</button>
+        <button type="button" id="time-unknown" class="time-unknown" aria-pressed="false" aria-controls="time" data-i18n="time_unknown">Time unknown</button>
         <div id="time-status" class="field-status" aria-live="polite"></div>
       </div>
       <div class="field-group location-group">
-        <label for="location" id="location-label" data-i18n="label_location">Syntymäpaikka</label>
+        <label for="location" id="location-label" data-i18n="label_location">Birth place</label>
         <div class="location-search-wrap">
-          <input type="text" id="location" name="location" placeholder="Kaupunki" data-i18n-placeholder="placeholder_city" autocomplete="off"
+          <input type="text" id="location" name="location" placeholder="City" data-i18n-placeholder="placeholder_city" autocomplete="off"
             role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="location-suggestions" aria-describedby="location-status" required>
           <div id="location-suggestions" class="location-suggestions hidden" role="listbox" aria-labelledby="location-label"></div>
         </div>
@@ -102,19 +102,19 @@
 
     <!-- Optional: only the luck pillars need it, for their direction. -->
     <fieldset class="gender-group" aria-describedby="gender-hint">
-      <legend data-i18n="label_gender">Sukupuoli (valinnainen)</legend>
+      <legend data-i18n="label_gender">Gender (optional)</legend>
       <div class="gender-options">
-        <label class="gender-option"><input type="radio" name="gender" value="" checked><span data-i18n="gender_none">Ei annettu</span></label>
-        <label class="gender-option"><input type="radio" name="gender" value="female"><span data-i18n="gender_female">Nainen</span></label>
-        <label class="gender-option"><input type="radio" name="gender" value="male"><span data-i18n="gender_male">Mies</span></label>
+        <label class="gender-option"><input type="radio" name="gender" value="" checked><span data-i18n="gender_none">Not given</span></label>
+        <label class="gender-option"><input type="radio" name="gender" value="female"><span data-i18n="gender_female">Female</span></label>
+        <label class="gender-option"><input type="radio" name="gender" value="male"><span data-i18n="gender_male">Male</span></label>
       </div>
-      <p id="gender-hint" class="field-hint" data-i18n="gender_hint">Onnenpilareita varten: niiden suunta riippuu siitä.</p>
+      <p id="gender-hint" class="field-hint" data-i18n="gender_hint">For the luck pillars and the day, whose direction depends on it.</p>
     </fieldset>
 
     <p id="form-error" class="form-error hidden" role="alert"></p>
 
     <div class="submit-row">
-      <button type="submit" class="submit-btn" id="create-chart-btn" data-i18n="create_chart" disabled>Luo kartta</button>
+      <button type="submit" class="submit-btn" id="create-chart-btn" data-i18n="create_chart" disabled>Create chart</button>
     </div>
 
   </form>
@@ -124,9 +124,9 @@
        into this page: Cloudflare's email obfuscation would rewrite the page and add a
        script of its own, which the release check (s0-control-plane) refuses. -->
   <footer class="site-links" aria-label="Eightchord">
-    <a href="https://eightchord.com/method/" target="_blank" rel="noopener" data-i18n="site_method">Menetelmä</a>
-    <a href="https://eightchord.com/terms/" target="_blank" rel="noopener" data-i18n="site_terms">Käyttöehdot</a>
-    <a href="https://eightchord.com/privacy/" target="_blank" rel="noopener" data-i18n="site_privacy">Tietosuojaseloste</a>
+    <a href="https://eightchord.com/method/" target="_blank" rel="noopener" data-i18n="site_method">Method</a>
+    <a href="https://eightchord.com/terms/" target="_blank" rel="noopener" data-i18n="site_terms">Terms</a>
+    <a href="https://eightchord.com/privacy/" target="_blank" rel="noopener" data-i18n="site_privacy">Privacy Policy</a>
   </footer>
 </div>
 
@@ -153,24 +153,24 @@
       <div class="chart-tools">
         <!-- The chart, or its day (today.js). -->
         <div class="segmented page-switch" id="page-switch" role="group" aria-labelledby="page-switch-label">
-          <span id="page-switch-label" class="sr-only" data-i18n="page_label">Sivu</span>
-          <button type="button" data-page="chart" aria-pressed="true" data-i18n="page_chart">Kartta</button>
-          <button type="button" data-page="today" aria-pressed="false" data-i18n="page_today">Päivä</button>
+          <span id="page-switch-label" class="sr-only" data-i18n="page_label">Page</span>
+          <button type="button" data-page="chart" aria-pressed="true" data-i18n="page_chart">Chart</button>
+          <button type="button" data-page="today" aria-pressed="false" data-i18n="page_today">Day</button>
         </div>
         <div class="segmented display-switch" id="display-switch" role="group" aria-labelledby="display-switch-label">
-          <span id="display-switch-label" class="sr-only" data-i18n="display_label">Näytä</span>
-          <button type="button" data-display="characters" aria-pressed="true" data-i18n="display_characters">Merkit</button>
-          <button type="button" data-display="ten-gods" aria-pressed="false" data-i18n="display_ten_gods">Kymmenen jumalaa</button>
-          <button type="button" data-display="hidden-stems" aria-pressed="false" data-i18n="display_hidden_stems">Piilorungot</button>
+          <span id="display-switch-label" class="sr-only" data-i18n="display_label">Show</span>
+          <button type="button" data-display="characters" aria-pressed="true" data-i18n="display_characters">Characters</button>
+          <button type="button" data-display="ten-gods" aria-pressed="false" data-i18n="display_ten_gods">Ten Gods</button>
+          <button type="button" data-display="hidden-stems" aria-pressed="false" data-i18n="display_hidden_stems">Hidden stems</button>
         </div>
         <!-- A chart with luck pillars: the natal chart, or the chart with its luck pillar (luck.js). -->
         <div class="segmented hidden" id="luck-switch" role="group" aria-labelledby="luck-switch-label">
-          <span id="luck-switch-label" class="sr-only" data-i18n="luck_switch_label">Onnenpilari</span>
-          <button type="button" data-luck-show="off" aria-pressed="true" data-i18n="luck_switch_off">Syntymäkartta</button>
-          <button type="button" data-luck-show="on" aria-pressed="false" data-i18n="luck_switch_on">Onnen kanssa</button>
+          <span id="luck-switch-label" class="sr-only" data-i18n="luck_switch_label">Luck pillar</span>
+          <button type="button" data-luck-show="off" aria-pressed="true" data-i18n="luck_switch_off">Natal</button>
+          <button type="button" data-luck-show="on" aria-pressed="false" data-i18n="luck_switch_on">With luck</button>
         </div>
         <div class="segmented" id="chart-language" role="group" aria-labelledby="chart-language-label">
-          <span id="chart-language-label" class="sr-only" data-i18n="language_label">Kieli</span>
+          <span id="chart-language-label" class="sr-only" data-i18n="language_label">Language</span>
           <button type="button" data-chart-lang="en" aria-pressed="false">EN</button>
           <button type="button" data-chart-lang="zh" lang="zh-Hans" aria-pressed="false">中文</button>
         </div>
@@ -178,20 +178,20 @@
              The day's menu begins as this one does, with what leaves the page. -->
         <div class="bar-menu" data-bar-menu>
           <button type="button" class="bar-action bar-menu-button" id="chart-actions-button" aria-haspopup="menu"
-            aria-expanded="false" aria-controls="chart-actions"><span data-i18n="actions">Toiminnot</span></button>
+            aria-expanded="false" aria-controls="chart-actions"><span data-i18n="actions">Actions</span></button>
           <div class="bar-menu-items" id="chart-actions">
-            <button type="button" id="copy-link-btn" class="bar-action" data-i18n="copy_link">Kopioi linkki</button>
-            <button type="button" id="copy-text-btn" class="bar-action" data-i18n="copy_text">Kopioi tekstinä</button>
-            <button type="button" id="print-btn" class="bar-action" data-i18n="print">Tulosta</button>
+            <button type="button" id="copy-link-btn" class="bar-action" data-i18n="copy_link">Copy link</button>
+            <button type="button" id="copy-text-btn" class="bar-action" data-i18n="copy_text">Copy as text</button>
+            <button type="button" id="print-btn" class="bar-action" data-i18n="print">Print</button>
             <span class="bar-menu-rule"></span>
-            <button type="button" id="back-btn" class="bar-action" data-i18n="edit_chart">Muokkaa</button>
-            <button type="button" id="new-chart-btn" class="bar-action" data-i18n="new_chart">Uusi kartta</button>
-            <button type="button" id="compare-btn" class="bar-action" data-i18n="compare">Vertaa</button>
+            <button type="button" id="back-btn" class="bar-action" data-i18n="edit_chart">Edit</button>
+            <button type="button" id="new-chart-btn" class="bar-action" data-i18n="new_chart">New chart</button>
+            <button type="button" id="compare-btn" class="bar-action" data-i18n="compare">Compare</button>
           </div>
         </div>
         <!-- The account, at the end of every page's bar: its window holds the saved charts,
              Settings and the rest (account.js). -->
-        <button type="button" id="chart-account" class="bar-action bar-account" aria-haspopup="dialog" data-i18n="account_title">Tili</button>
+        <button type="button" id="chart-account" class="bar-action bar-account" aria-haspopup="dialog" data-i18n="account_title">Account</button>
       </div>
       <div id="zi-switch" class="zi-switch hidden" role="group" aria-labelledby="zi-switch-note"></div>
       <ul id="chart-notices" class="chart-notices hidden"></ul>
@@ -211,8 +211,8 @@
     <div id="luck-ribbon" class="luck-ribbon hidden" role="group" aria-labelledby="luck-ribbon-label"></div>
 
     <p id="pillar-status" class="sr-only" aria-live="polite" aria-atomic="true"></p>
-    <span id="pillars-label" class="sr-only" data-i18n="pillars_label">Pilarit</span>
-    <p id="pillars-keys" class="sr-only" data-i18n="pillars_keys"></p>
+    <span id="pillars-label" class="sr-only" data-i18n="pillars_label">Pillars</span>
+    <p id="pillars-keys" class="sr-only" data-i18n="pillars_keys">Arrow keys move between the cards. Enter or Space opens a branch’s hidden stems. R opens what the card means. T turns a card to its Ten Gods. The question mark lists all keys.</p>
     <div class="pillars" id="pillars" role="group" aria-labelledby="pillars-label" aria-describedby="pillars-keys"></div>
     <!-- On paper the arcs have no words: the relationships they draw, by name (relationships.js). -->
     <p id="print-relationships" class="print-relationships"></p>
@@ -222,16 +222,16 @@
     <section id="life" class="life hidden" aria-labelledby="life-title">
       <div class="life-bar">
         <div class="life-heading">
-          <h2 id="life-title" class="life-title" data-i18n="life_title">Elämä</h2>
+          <h2 id="life-title" class="life-title" data-i18n="life_title">Life</h2>
           <p id="life-meta" class="life-meta"></p>
           <!-- What each kind's line is, for the kinds the grid draws (life.js). -->
           <ul id="life-kinds" class="life-kinds" aria-hidden="true"></ul>
         </div>
         <!-- The grid with the chart's columns, or the pillars alone as a list. -->
         <div class="segmented" id="life-view" role="group" aria-labelledby="life-view-label">
-          <span id="life-view-label" class="sr-only" data-i18n="life_view_label">Elämän näkymä</span>
-          <button type="button" data-life-view="grid" aria-pressed="true" data-i18n="life_view_grid">Kartan kanssa</button>
-          <button type="button" data-life-view="pillars" aria-pressed="false" data-i18n="life_view_pillars">Vain pilarit</button>
+          <span id="life-view-label" class="sr-only" data-i18n="life_view_label">Life view</span>
+          <button type="button" data-life-view="grid" aria-pressed="true" data-i18n="life_view_grid">With the chart</button>
+          <button type="button" data-life-view="pillars" aria-pressed="false" data-i18n="life_view_pillars">Pillars only</button>
         </div>
       </div>
       <div id="life-head" class="life-head" aria-hidden="true"></div>
@@ -242,13 +242,13 @@
   <aside id="chart-panel" class="chart-panel hidden" aria-labelledby="chart-panel-title">
     <div class="chart-panel-body">
     <div class="chart-panel-bar">
-      <h2 id="chart-panel-title" class="sr-only" data-i18n="panel_title">Tarkempi tieto</h2>
-      <button type="button" class="panel-close" data-close-panel data-i18n="panel_close">Sulje</button>
+      <h2 id="chart-panel-title" class="sr-only" data-i18n="panel_title">Details</h2>
+      <button type="button" class="panel-close" data-close-panel data-i18n="panel_close">Close</button>
     </div>
     <section id="relationships-panel" class="relationships hidden" aria-labelledby="relationships-heading">
-      <h3 id="relationships-heading" class="panel-heading" data-i18n="relationships">Yhteydet</h3>
+      <h3 id="relationships-heading" class="panel-heading" data-i18n="relationships">Relationships</h3>
       <div id="relationship-list" class="relationship-list"></div>
-      <p id="relationship-empty" class="relationship-empty hidden" data-i18n="relationship_empty"></p>
+      <p id="relationship-empty" class="relationship-empty hidden" data-i18n="relationship_empty">No relationships between these pillars.</p>
       <!-- What each kind of relationship in the list is, from the canon (English and Chinese). -->
       <div id="relationship-about"></div>
     </section>
@@ -279,8 +279,8 @@
         <p class="solar-time" id="first-lead"></p>
       </div>
       <div class="chart-tools first-tools">
-        <button type="button" id="first-edit" class="bar-action" data-i18n="edit_chart">Muokkaa</button>
-        <button type="button" id="first-new" class="bar-action" data-i18n="new_chart">Uusi kartta</button>
+        <button type="button" id="first-edit" class="bar-action" data-i18n="edit_chart">Edit</button>
+        <button type="button" id="first-new" class="bar-action" data-i18n="new_chart">New chart</button>
       </div>
     </header>
     <div class="first-pillars" id="first-pillars" role="group" aria-labelledby="first-birth"></div>
@@ -293,23 +293,23 @@
     <!-- To a visitor: the whole chart, with a free account (and, without it, the time). -->
     <div id="first-offer" class="first-offer hidden">
       <p id="first-offer-text"></p>
-      <button type="button" id="first-account" class="submit-btn" data-i18n="first_account">Luo maksuton tilini</button>
+      <button type="button" id="first-account" class="submit-btn" data-i18n="first_account">Create my free account</button>
     </div>
   </div>
 </div>
 
 <div id="compare-view" class="compare-container hidden">
   <header class="compare-bar">
-    <h1 class="compare-title" data-i18n="compare_title">Vertailu</h1>
+    <h1 class="compare-title" data-i18n="compare_title">Comparison</h1>
     <div class="compare-tools">
       <!-- On a narrow screen one chart is shown at a time. -->
       <div class="segmented compare-sides" id="compare-sides" role="group" aria-labelledby="compare-sides-label">
-        <span id="compare-sides-label" class="sr-only" data-i18n="compare_shown">Näytetään</span>
-        <button type="button" data-compare-side="a" aria-pressed="true"><span class="compare-side-name">Kartta 1</span></button>
-        <button type="button" data-compare-side="b" aria-pressed="false"><span class="compare-side-name">Kartta 2</span></button>
+        <span id="compare-sides-label" class="sr-only" data-i18n="compare_shown">Showing</span>
+        <button type="button" data-compare-side="a" aria-pressed="true"><span class="compare-side-name">Chart 1</span></button>
+        <button type="button" data-compare-side="b" aria-pressed="false"><span class="compare-side-name">Chart 2</span></button>
       </div>
       <div class="segmented" id="compare-language" role="group" aria-labelledby="compare-language-label">
-        <span id="compare-language-label" class="sr-only" data-i18n="language_label">Kieli</span>
+        <span id="compare-language-label" class="sr-only" data-i18n="language_label">Language</span>
         <button type="button" data-compare-lang="en" aria-pressed="false">EN</button>
         <button type="button" data-compare-lang="zh" lang="zh-Hans" aria-pressed="false">中文</button>
       </div>
@@ -317,14 +317,14 @@
            (toolbar.js); then the account, and Close, as Settings' bar has them. -->
       <div class="bar-menu" data-bar-menu>
         <button type="button" class="bar-action bar-menu-button" id="compare-actions-button" aria-haspopup="menu"
-          aria-expanded="false" aria-controls="compare-actions"><span data-i18n="actions">Toiminnot</span></button>
+          aria-expanded="false" aria-controls="compare-actions"><span data-i18n="actions">Actions</span></button>
         <div class="bar-menu-items" id="compare-actions">
-          <button type="button" id="compare-swap" class="bar-action" data-i18n="compare_swap">Vaihda puolet</button>
-          <button type="button" id="compare-copy-link" class="bar-action" data-i18n="copy_link">Kopioi linkki</button>
+          <button type="button" id="compare-swap" class="bar-action" data-i18n="compare_swap">Swap sides</button>
+          <button type="button" id="compare-copy-link" class="bar-action" data-i18n="copy_link">Copy link</button>
         </div>
       </div>
-      <button type="button" id="compare-account" class="bar-action bar-account" aria-haspopup="dialog" data-i18n="account_title">Tili</button>
-      <button type="button" id="compare-close" class="bar-action" data-i18n="compare_close">Sulje vertailu</button>
+      <button type="button" id="compare-account" class="bar-action bar-account" aria-haspopup="dialog" data-i18n="account_title">Account</button>
+      <button type="button" id="compare-close" class="bar-action" data-i18n="compare_close">Close comparison</button>
     </div>
   </header>
   <!-- Whose each chart is: its saved name, or its place in the pair (compare.js). -->
@@ -351,44 +351,44 @@
       </div>
       <div class="chart-tools">
         <div class="segmented page-switch" id="today-page-switch" role="group" aria-labelledby="today-page-label">
-          <span id="today-page-label" class="sr-only" data-i18n="page_label">Sivu</span>
-          <button type="button" data-page="chart" aria-pressed="false" data-i18n="page_chart">Kartta</button>
-          <button type="button" data-page="today" aria-pressed="true" data-i18n="page_today">Päivä</button>
+          <span id="today-page-label" class="sr-only" data-i18n="page_label">Page</span>
+          <button type="button" data-page="chart" aria-pressed="false" data-i18n="page_chart">Chart</button>
+          <button type="button" data-page="today" aria-pressed="true" data-i18n="page_today">Day</button>
         </div>
         <div class="segmented today-steps" id="today-steps" role="group" aria-labelledby="today-steps-label">
-          <span id="today-steps-label" class="sr-only" data-i18n="today_steps_label">Päivä</span>
-          <button type="button" class="today-step" data-today-step="-1" data-i18n="today_previous">Edellinen päivä</button>
-          <button type="button" class="today-now" data-today-now data-i18n="today_now">Tänään</button>
-          <button type="button" class="today-step" data-today-step="1" data-i18n="today_next">Seuraava päivä</button>
+          <span id="today-steps-label" class="sr-only" data-i18n="today_steps_label">Day</span>
+          <button type="button" class="today-step" data-today-step="-1" data-i18n="today_previous">The day before</button>
+          <button type="button" class="today-now" data-today-now data-i18n="today_now">Today</button>
+          <button type="button" class="today-step" data-today-step="1" data-i18n="today_next">The day after</button>
         </div>
         <!-- With a partner's chart saved: whose day the page shows. -->
         <div class="segmented today-who hidden" id="today-who" role="group" aria-labelledby="today-who-label">
-          <span id="today-who-label" class="sr-only" data-i18n="today_who_label">Kenen päivä</span>
+          <span id="today-who-label" class="sr-only" data-i18n="today_who_label">Whose day</span>
           <button type="button" data-who="self" aria-pressed="true"><span class="today-self-name"></span></button>
           <button type="button" data-who="partner" aria-pressed="false"><span class="today-who-name"></span></button>
         </div>
         <!-- With the chart in several couples: the partner in view. -->
         <label class="today-partner hidden" id="today-partner-choice">
-          <span class="today-partner-label" data-i18n="today_partner_with">Kenen kanssa</span>
+          <span class="today-partner-label" data-i18n="today_partner_with">With</span>
           <select id="today-partner"></select>
         </label>
         <div class="segmented" id="today-language" role="group" aria-labelledby="today-language-label">
-          <span id="today-language-label" class="sr-only" data-i18n="language_label">Kieli</span>
+          <span id="today-language-label" class="sr-only" data-i18n="language_label">Language</span>
           <button type="button" data-today-lang="en" aria-pressed="false">EN</button>
           <button type="button" data-today-lang="zh" lang="zh-Hans" aria-pressed="false">中文</button>
         </div>
         <!-- The day's actions: in words, one menu; in icons, a button each (toolbar.js). -->
         <div class="bar-menu" data-bar-menu>
           <button type="button" class="bar-action bar-menu-button" id="today-actions-button" aria-haspopup="menu"
-            aria-expanded="false" aria-controls="today-actions"><span data-i18n="actions">Toiminnot</span></button>
+            aria-expanded="false" aria-controls="today-actions"><span data-i18n="actions">Actions</span></button>
           <div class="bar-menu-items" id="today-actions">
-            <button type="button" id="today-copy-link" class="bar-action" data-i18n="copy_link">Kopioi linkki</button>
-            <button type="button" id="today-copy-text" class="bar-action" data-i18n="copy_text">Kopioi tekstinä</button>
-            <button type="button" id="today-print" class="bar-action" data-i18n="print">Tulosta</button>
+            <button type="button" id="today-copy-link" class="bar-action" data-i18n="copy_link">Copy link</button>
+            <button type="button" id="today-copy-text" class="bar-action" data-i18n="copy_text">Copy as text</button>
+            <button type="button" id="today-print" class="bar-action" data-i18n="print">Print</button>
           </div>
         </div>
         <!-- The account, as at the end of the chart's bar. -->
-        <button type="button" id="today-account" class="bar-action bar-account" aria-haspopup="dialog" data-i18n="account_title">Tili</button>
+        <button type="button" id="today-account" class="bar-action bar-account" aria-haspopup="dialog" data-i18n="account_title">Account</button>
       </div>
     </header>
     <!-- What the page cannot show yet, or says about what it shows. -->
@@ -397,12 +397,12 @@
          once a place is chosen. -->
     <section id="today-place" class="today-place hidden" aria-labelledby="today-place-title">
       <span class="today-place-mark" aria-hidden="true"></span>
-      <h2 id="today-place-title" class="today-place-title" data-i18n="today_place_title">Missä olet tänään?</h2>
-      <p class="today-place-lead" data-i18n="today_place_lead"></p>
+      <h2 id="today-place-title" class="today-place-title" data-i18n="today_place_title">Where are you today?</h2>
+      <p class="today-place-lead" data-i18n="today_place_lead">The day is read where you are: on your calendar’s date, its twelve double hours following the sun in your sky. Name your place, and the day opens.</p>
       <!-- Not a form: a place is chosen from the list, and nothing is submitted. -->
       <div id="today-place-form" class="today-place-form">
         <div class="field-group location-group">
-          <label for="today-location" id="today-location-label" data-i18n="settings_place_search">Etsi paikka</label>
+          <label for="today-location" id="today-location-label" data-i18n="settings_place_search">Find a place</label>
           <div class="location-search-wrap">
             <input type="text" id="today-location" autocomplete="off" spellcheck="false" role="combobox"
               aria-autocomplete="list" aria-expanded="false" aria-controls="today-location-suggestions"
@@ -413,26 +413,26 @@
           <div id="today-location-status" class="field-status" aria-live="polite"></div>
         </div>
       </div>
-      <p id="today-place-note" class="today-place-note" data-i18n="today_place_note"></p>
+      <p id="today-place-note" class="today-place-note" data-i18n="today_place_note">Your account keeps it for every day you open, and Settings can change it.</p>
     </section>
     <!-- A chart without a gender: the day asks for one, here, as it asks where you are,
          and opens once one is chosen (the luck pillars run by it). -->
     <section id="today-gender" class="today-place today-gender hidden" aria-labelledby="today-gender-title">
       <span class="today-place-mark" aria-hidden="true"></span>
-      <h2 id="today-gender-title" class="today-place-title" data-i18n="today_gender_title">Nainen vai mies?</h2>
-      <p class="today-place-lead" data-i18n="today_gender_lead"></p>
+      <h2 id="today-gender-title" class="today-place-title" data-i18n="today_gender_title">Female or male?</h2>
+      <p class="today-place-lead" data-i18n="today_gender_lead">The day reads the luck pillar in force, and the luck pillars run forward or backward by the birth’s gender. Choose it, and the day opens.</p>
       <div class="segmented today-gender-choices" role="group" aria-labelledby="today-gender-title" aria-describedby="today-gender-note">
-        <button type="button" data-gender="female" data-i18n="gender_female">Nainen</button>
-        <button type="button" data-gender="male" data-i18n="gender_male">Mies</button>
+        <button type="button" data-gender="female" data-i18n="gender_female">Female</button>
+        <button type="button" data-gender="male" data-i18n="gender_male">Male</button>
       </div>
-      <p id="today-gender-note" class="today-place-note" data-i18n="today_gender_note"></p>
+      <p id="today-gender-note" class="today-place-note" data-i18n="today_gender_note">The chart keeps it in its link, and Edit changes it.</p>
     </section>
     <!-- Printed while a day is on its way, instead of the day before. -->
-    <p class="today-pending-print" data-i18n="today_pending_print">Päivää luetaan vielä.</p>
+    <p class="today-pending-print" data-i18n="today_pending_print">The day is still being read.</p>
     <div id="today-body" class="today-body hidden">
       <!-- The days: the chosen one in the middle as the chart's cards, its neighbours in
            the run on either side, smaller. One tab stop; its arrows move the day. -->
-      <span id="today-days-label" class="sr-only" data-i18n="today_days_label">Päivät: nuolinäppäimet siirtävät</span>
+      <span id="today-days-label" class="sr-only" data-i18n="today_days_label">The days: the arrow keys move</span>
       <div id="today-days" class="today-days" tabindex="0" role="group" aria-labelledby="today-days-label">
         <div class="today-days-track"></div>
       </div>
@@ -452,8 +452,8 @@
   <aside id="today-panel" class="chart-panel hidden" aria-labelledby="today-panel-title">
     <div class="chart-panel-body">
     <div class="chart-panel-bar">
-      <h2 id="today-panel-title" class="sr-only" data-i18n="panel_title">Tarkempi tieto</h2>
-      <button type="button" class="panel-close" data-close-today-panel data-i18n="panel_close">Sulje</button>
+      <h2 id="today-panel-title" class="sr-only" data-i18n="panel_title">Details</h2>
+      <button type="button" class="panel-close" data-close-today-panel data-i18n="panel_close">Close</button>
     </div>
     <section id="today-detail" class="relationship-detail today-detail" aria-labelledby="today-detail-title"></section>
     </div>
@@ -469,12 +469,12 @@
      Settings (#settings: where you are, the schools, the toolbar). -->
 <div id="settings-view" class="settings-container hidden" data-part="settings">
   <header class="compare-bar settings-bar">
-    <h1 class="compare-title"><span data-part="settings" data-i18n="settings_title">Asetukset</span><span
-      data-part="charts" data-i18n="library_title">Tallennetut kartat</span></h1>
+    <h1 class="compare-title"><span data-part="settings" data-i18n="settings_title">Settings</span><span
+      data-part="charts" data-i18n="library_title">Saved charts</span></h1>
     <div class="compare-tools">
       <!-- The account's own window, as from the chart's and the day's menus. -->
-      <button type="button" id="settings-account" class="bar-action" data-i18n="account_title">Tili</button>
-      <button type="button" id="settings-close" class="bar-action" data-i18n="settings_close">Sulje</button>
+      <button type="button" id="settings-account" class="bar-action" data-i18n="account_title">Account</button>
+      <button type="button" id="settings-close" class="bar-action" data-i18n="settings_close">Close</button>
     </div>
   </header>
   <div class="settings-body">
@@ -487,16 +487,16 @@
          done with a chart (mark it as yours, pair it, rename, correct or remove it) under
          it. The page's title names it, for the eye. -->
     <section id="settings-charts" class="settings-section" data-part="charts" aria-labelledby="settings-charts-title">
-      <h2 id="settings-charts-title" class="sr-only" data-i18n="settings_charts">Tallennetut kartat</h2>
+      <h2 id="settings-charts-title" class="sr-only" data-i18n="settings_charts">Saved charts</h2>
       <div id="settings-charts-body" class="settings-library"></div>
     </section>
     <section id="settings-place" class="settings-section" data-part="settings" aria-labelledby="settings-place-title">
-      <h2 id="settings-place-title" class="settings-heading" data-i18n="settings_place">Missä olet</h2>
+      <h2 id="settings-place-title" class="settings-heading" data-i18n="settings_place">Where you are</h2>
       <p id="settings-place-now" class="settings-note"></p>
       <!-- Not a form: a place picked from the list is kept, as Today keeps it. -->
       <div id="settings-place-form" class="settings-place-form">
         <div class="field-group location-group">
-          <label for="settings-location" id="settings-location-label" data-i18n="settings_place_search">Etsi paikka</label>
+          <label for="settings-location" id="settings-location-label" data-i18n="settings_place_search">Find a place</label>
           <div class="location-search-wrap">
             <input type="text" id="settings-location" autocomplete="off" spellcheck="false" role="combobox"
               aria-autocomplete="list" aria-expanded="false" aria-controls="settings-location-suggestions"
@@ -507,38 +507,38 @@
           <div id="settings-location-status" class="field-status" aria-live="polite"></div>
         </div>
         <div class="settings-actions">
-          <button type="button" id="settings-place-remove" class="bar-action hidden" data-i18n="settings_place_remove">Poista paikka</button>
+          <button type="button" id="settings-place-remove" class="bar-action hidden" data-i18n="settings_place_remove">Remove the place</button>
         </div>
       </div>
     </section>
     <section id="settings-schools" class="settings-section" data-part="settings" aria-labelledby="settings-schools-title">
-      <h2 id="settings-schools-title" class="settings-heading" data-i18n="settings_schools">Koulukunnat</h2>
-      <p class="settings-note" data-i18n="settings_schools_note"></p>
+      <h2 id="settings-schools-title" class="settings-heading" data-i18n="settings_schools">Schools</h2>
+      <p class="settings-note" data-i18n="settings_schools_note">Choose whose rules the day follows. The default is marked.</p>
       <div id="settings-schools-body" class="settings-schools"></div>
     </section>
     <!-- How the bar shows its switches and actions: this browser's own (toolbar.js). -->
     <section id="settings-toolbar" class="settings-section" data-part="settings" aria-labelledby="settings-toolbar-title">
-      <h2 id="settings-toolbar-title" class="settings-heading" data-i18n="settings_toolbar">Työkalurivi</h2>
-      <p class="settings-note" data-i18n="settings_toolbar_note"></p>
+      <h2 id="settings-toolbar-title" class="settings-heading" data-i18n="settings_toolbar">The toolbar</h2>
+      <p class="settings-note" data-i18n="settings_toolbar_note">How the bar above a chart and a day shows its switches and actions. This browser keeps the choice; another keeps its own.</p>
       <div class="settings-school-box"><fieldset class="settings-school" id="settings-toolbar-choice">
-        <legend class="sr-only" data-i18n="settings_toolbar">Työkalurivi</legend>
+        <legend class="sr-only" data-i18n="settings_toolbar">The toolbar</legend>
         <div class="settings-preset">
           <input type="radio" id="settings-toolbar-words" name="settings-toolbar" value="words" aria-describedby="settings-toolbar-words-summary">
-          <label for="settings-toolbar-words"><span class="settings-preset-name" data-i18n="settings_toolbar_words">Sanat</span>
-            <span class="settings-default" data-i18n="settings_school_default">(oletus)</span></label>
-          <p class="settings-summary" id="settings-toolbar-words-summary" data-i18n="settings_toolbar_words_summary"></p>
+          <label for="settings-toolbar-words"><span class="settings-preset-name" data-i18n="settings_toolbar_words">Words</span>
+            <span class="settings-default" data-i18n="settings_school_default">(default)</span></label>
+          <p class="settings-summary" id="settings-toolbar-words-summary" data-i18n="settings_toolbar_words_summary">Every switch says what it does, and the actions gather in one menu, Actions. Clear from the first day.</p>
         </div>
         <div class="settings-preset">
           <input type="radio" id="settings-toolbar-icons" name="settings-toolbar" value="icons" aria-describedby="settings-toolbar-icons-summary">
-          <label for="settings-toolbar-icons"><span class="settings-preset-name" data-i18n="settings_toolbar_icons">Kuvakkeet</span></label>
-          <p class="settings-summary" id="settings-toolbar-icons-summary" data-i18n="settings_toolbar_icons_summary"></p>
+          <label for="settings-toolbar-icons"><span class="settings-preset-name" data-i18n="settings_toolbar_icons">Icons</span></label>
+          <p class="settings-summary" id="settings-toolbar-icons-summary" data-i18n="settings_toolbar_icons_summary">Every switch and action is an icon, one press away; rest the pointer on one, or hold it, to read what it does. Compact, for when you know them by heart.</p>
         </div>
       </fieldset></div>
     </section>
     <footer class="site-links" aria-label="Eightchord">
-      <a href="https://eightchord.com/method/" target="_blank" rel="noopener" data-i18n="site_method">Menetelmä</a>
-      <a href="https://eightchord.com/terms/" target="_blank" rel="noopener" data-i18n="site_terms">Käyttöehdot</a>
-      <a href="https://eightchord.com/privacy/" target="_blank" rel="noopener" data-i18n="site_privacy">Tietosuojaseloste</a>
+      <a href="https://eightchord.com/method/" target="_blank" rel="noopener" data-i18n="site_method">Method</a>
+      <a href="https://eightchord.com/terms/" target="_blank" rel="noopener" data-i18n="site_terms">Terms</a>
+      <a href="https://eightchord.com/privacy/" target="_blank" rel="noopener" data-i18n="site_privacy">Privacy Policy</a>
     </footer>
   </div>
 </div>
@@ -551,37 +551,37 @@
      opens the account's window, as every page's does. -->
 <div id="admin-view" class="settings-container admin-view hidden">
   <header class="compare-bar admin-bar">
-    <h1 class="compare-title" data-i18n="admin_title">Ylläpito</h1>
+    <h1 class="compare-title" data-i18n="admin_title">Admin</h1>
     <div class="compare-tools">
-      <button type="button" id="admin-account" class="bar-action" data-i18n="account_title">Tili</button>
-      <button type="button" id="admin-close" class="bar-action" data-i18n="settings_close">Sulje</button>
+      <button type="button" id="admin-account" class="bar-action" data-i18n="account_title">Account</button>
+      <button type="button" id="admin-close" class="bar-action" data-i18n="settings_close">Close</button>
     </div>
   </header>
   <div class="settings-body">
     <p id="admin-status" class="settings-status hidden" role="status"></p>
     <section id="admin-add" class="settings-section" aria-labelledby="admin-add-title">
-      <h2 id="admin-add-title" class="settings-heading" data-i18n="admin_add">Lisää tili</h2>
-      <p class="settings-note" data-i18n="admin_add_note"></p>
+      <h2 id="admin-add-title" class="settings-heading" data-i18n="admin_add">Add an account</h2>
+      <p class="settings-note" data-i18n="admin_add_note">The account is free. Its welcome email goes to the address at once, in the language chosen, and says how to sign in.</p>
       <form id="admin-add-form" class="dialog-form admin-add-form hidden" novalidate>
         <div class="account-field">
-          <label for="admin-email" data-i18n="account_email">Sähköposti</label>
+          <label for="admin-email" data-i18n="account_email">Email</label>
           <input type="email" id="admin-email" name="email" autocomplete="off" spellcheck="false" aria-describedby="admin-email-status" required>
           <p id="admin-email-status" class="field-status" aria-live="polite"></p>
         </div>
         <!-- The account's language, for the app and its emails: chosen, never preset. -->
         <fieldset id="admin-language" class="account-field account-languages" aria-describedby="admin-language-status">
-          <legend data-i18n="account_language">Tilin kieli</legend>
+          <legend data-i18n="account_language">Account language</legend>
           <div class="account-language-options">
             <label lang="en"><input type="radio" name="admin-language" value="en"> English</label>
             <label lang="zh-Hans"><input type="radio" name="admin-language" value="zh"> 中文</label>
           </div>
           <p id="admin-language-status" class="field-status" aria-live="polite"></p>
         </fieldset>
-        <button type="submit" id="admin-add-send" class="submit-btn" data-i18n="admin_add_send">Lisää ja lähetä tervetuloviesti</button>
+        <button type="submit" id="admin-add-send" class="submit-btn" data-i18n="admin_add_send">Add and welcome</button>
       </form>
     </section>
     <section id="admin-accounts" class="settings-section" aria-labelledby="admin-accounts-title">
-      <h2 id="admin-accounts-title" class="settings-heading" data-i18n="admin_accounts">Tilit</h2>
+      <h2 id="admin-accounts-title" class="settings-heading" data-i18n="admin_accounts">Accounts</h2>
       <p id="admin-count" class="settings-note" tabindex="-1"></p>
       <ul id="admin-list" class="saved-list admin-list"></ul>
     </section>
@@ -592,24 +592,24 @@
      the page's level, so that they show over whichever view is shown. -->
 <dialog id="keys-dialog" class="chart-dialog" aria-labelledby="keys-dialog-title">
   <div class="chart-dialog-bar">
-    <h2 id="keys-dialog-title" class="chart-dialog-title" data-i18n="keys_title">Näppäimet</h2>
-    <button type="button" class="panel-close" data-close-dialog data-i18n="panel_close">Sulje</button>
+    <h2 id="keys-dialog-title" class="chart-dialog-title" data-i18n="keys_title">Keys</h2>
+    <button type="button" class="panel-close" data-close-dialog data-i18n="panel_close">Close</button>
   </div>
   <dl class="key-list">
     <!-- A chart's own keys. -->
     <div class="key-row key-row-chart">
-      <dt><kbd class="key-arrow is-left"><span class="sr-only" data-i18n="key_left">Vasen nuoli</span></kbd>
-        <kbd class="key-arrow is-right"><span class="sr-only" data-i18n="key_right">Oikea nuoli</span></kbd></dt>
-      <dd data-i18n="key_move_pillars">Pilarista toiseen</dd>
+      <dt><kbd class="key-arrow is-left"><span class="sr-only" data-i18n="key_left">Left arrow</span></kbd>
+        <kbd class="key-arrow is-right"><span class="sr-only" data-i18n="key_right">Right arrow</span></kbd></dt>
+      <dd data-i18n="key_move_pillars">Between pillars</dd>
     </div>
     <div class="key-row key-row-chart">
-      <dt><kbd class="key-arrow is-up"><span class="sr-only" data-i18n="key_up">Ylänuoli</span></kbd>
-        <kbd class="key-arrow is-down"><span class="sr-only" data-i18n="key_down">Alanuoli</span></kbd></dt>
-      <dd data-i18n="key_move_rows">Rungon ja haaran välillä</dd>
+      <dt><kbd class="key-arrow is-up"><span class="sr-only" data-i18n="key_up">Up arrow</span></kbd>
+        <kbd class="key-arrow is-down"><span class="sr-only" data-i18n="key_down">Down arrow</span></kbd></dt>
+      <dd data-i18n="key_move_rows">Between stem and branch</dd>
     </div>
     <div class="key-row key-row-chart">
-      <dt><kbd>Enter</kbd> <kbd data-i18n="key_space">Välilyönti</kbd></dt>
-      <dd data-i18n="key_hidden_stems">Haaran piilorungot</dd>
+      <dt><kbd>Enter</kbd> <kbd data-i18n="key_space">Space</kbd></dt>
+      <dd data-i18n="key_hidden_stems">A branch’s hidden stems</dd>
     </div>
     <!-- Readings are in the canon's languages, English and Chinese, and so is their key. -->
     <div class="key-row hidden" id="key-read">
@@ -618,81 +618,81 @@
     </div>
     <div class="key-row key-row-chart">
       <dt><kbd>T</kbd></dt>
-      <dd data-i18n="key_turn">Kortti kymmeneen jumalaan ja takaisin</dd>
+      <dd data-i18n="key_turn">A card to its Ten Gods and back</dd>
     </div>
     <!-- A chart with luck pillars only. -->
     <div class="key-row key-row-luck hidden">
       <dt><kbd>L</kbd></dt>
-      <dd data-i18n="key_luck_toggle">Näyttää ja piilottaa onnenpilarin</dd>
+      <dd data-i18n="key_luck_toggle">Shows and hides the luck pillar</dd>
     </div>
     <div class="key-row key-row-luck hidden">
       <dt><kbd>[</kbd> <kbd>]</kbd></dt>
-      <dd data-i18n="key_luck_phase">Vaihe taakse tai eteen</dd>
+      <dd data-i18n="key_luck_phase">A phase back or forward</dd>
     </div>
     <div class="key-row key-row-luck hidden">
       <dt><kbd>{</kbd> <kbd>}</kbd></dt>
-      <dd data-i18n="key_luck_decade">Vuosikymmen taakse tai eteen</dd>
+      <dd data-i18n="key_luck_decade">A decade back or forward</dd>
     </div>
     <div class="key-row key-row-luck hidden">
       <dt><kbd>N</kbd></dt>
-      <dd data-i18n="key_luck_now">Onnenpilari nyt</dd>
+      <dd data-i18n="key_luck_now">The luck pillar now</dd>
     </div>
     <div class="key-row key-row-luck hidden">
-      <dt><kbd class="key-arrow is-up"><span class="sr-only" data-i18n="key_up">Ylänuoli</span></kbd>
-        <kbd class="key-arrow is-down"><span class="sr-only" data-i18n="key_down">Alanuoli</span></kbd></dt>
-      <dd data-i18n="key_life_rows">Elämän vaiheesta toiseen</dd>
+      <dt><kbd class="key-arrow is-up"><span class="sr-only" data-i18n="key_up">Up arrow</span></kbd>
+        <kbd class="key-arrow is-down"><span class="sr-only" data-i18n="key_down">Down arrow</span></kbd></dt>
+      <dd data-i18n="key_life_rows">Between the life grid’s phases</dd>
     </div>
     <!-- Today's own keys. -->
     <div class="key-row key-row-today hidden">
       <dt><kbd>[</kbd> <kbd>]</kbd></dt>
-      <dd data-i18n="key_day_step">Päivä taakse tai eteen</dd>
+      <dd data-i18n="key_day_step">The day before or after</dd>
     </div>
     <div class="key-row key-row-today hidden">
       <dt><kbd>N</kbd></dt>
-      <dd data-i18n="key_day_now">Tämä päivä siellä, missä olet</dd>
+      <dd data-i18n="key_day_now">Today, where you are</dd>
     </div>
     <div class="key-row key-row-today hidden">
-      <dt><kbd class="key-arrow is-left"><span class="sr-only" data-i18n="key_left">Vasen nuoli</span></kbd>
-        <kbd class="key-arrow is-right"><span class="sr-only" data-i18n="key_right">Oikea nuoli</span></kbd>
+      <dt><kbd class="key-arrow is-left"><span class="sr-only" data-i18n="key_left">Left arrow</span></kbd>
+        <kbd class="key-arrow is-right"><span class="sr-only" data-i18n="key_right">Right arrow</span></kbd>
         · <kbd>Home</kbd> <kbd>End</kbd></dt>
-      <dd data-i18n="key_days">Päivistä: päivä taakse tai eteen, ajon ensimmäinen tai viimeinen</dd>
+      <dd data-i18n="key_days">On the days: a day back or ahead, the run’s first or last</dd>
     </div>
     <div class="key-row">
       <dt><kbd>Esc</kbd></dt>
-      <dd data-i18n="key_close">Sulkee avoimen</dd>
+      <dd data-i18n="key_close">Closes what is open</dd>
     </div>
     <div class="key-row">
       <dt><kbd>Ctrl</kbd> <kbd>K</kbd> · <kbd>Cmd</kbd> <kbd>K</kbd></dt>
-      <dd data-i18n="key_palette">Komennot</dd>
+      <dd data-i18n="key_palette">Commands</dd>
     </div>
     <div class="key-row">
       <dt><kbd>?</kbd></dt>
-      <dd data-i18n="key_help">Nämä näppäimet</dd>
+      <dd data-i18n="key_help">These keys</dd>
     </div>
   </dl>
-  <p class="key-note" data-i18n="key_note"></p>
+  <p class="key-note" data-i18n="key_note">Letter keys work while the chart has focus.</p>
 </dialog>
 
 <dialog id="command-palette" class="chart-dialog palette" aria-labelledby="palette-title">
-  <h2 id="palette-title" class="sr-only" data-i18n="palette_title">Komennot</h2>
+  <h2 id="palette-title" class="sr-only" data-i18n="palette_title">Commands</h2>
   <input type="text" id="palette-input" class="palette-input" role="combobox" aria-expanded="true"
     aria-controls="palette-list" aria-autocomplete="list" aria-labelledby="palette-title"
     autocomplete="off" spellcheck="false" data-i18n-placeholder="palette_placeholder">
   <ul id="palette-list" class="palette-list" role="listbox" aria-labelledby="palette-title"></ul>
-  <p id="palette-empty" class="palette-empty hidden" data-i18n="palette_empty">Ei komentoa</p>
+  <p id="palette-empty" class="palette-empty hidden" data-i18n="palette_empty">No command matches</p>
 </dialog>
 
 <!-- The saved charts, from the chart's heading and the day's (library.js): Manage opens their page. -->
 <dialog id="library-dialog" class="chart-dialog library-dialog" aria-labelledby="library-title">
   <div class="chart-dialog-bar">
-    <h2 id="library-title" class="chart-dialog-title" data-i18n="library_title">Tallennetut kartat</h2>
-    <button type="button" id="library-close" class="panel-close" data-i18n="panel_close">Sulje</button>
+    <h2 id="library-title" class="chart-dialog-title" data-i18n="library_title">Saved charts</h2>
+    <button type="button" id="library-close" class="panel-close" data-i18n="panel_close">Close</button>
   </div>
   <p id="library-status" class="settings-status hidden" role="status"></p>
   <ul id="library-list" class="library-list"></ul>
   <div class="account-actions">
-    <button type="button" id="library-save" class="bar-action hidden" data-i18n="library_save">Tallenna tämä kartta</button>
-    <button type="button" id="library-manage" class="bar-action" data-i18n="library_manage">Hallitse tallennettuja karttoja</button>
+    <button type="button" id="library-save" class="bar-action hidden" data-i18n="library_save">Save the chart on screen</button>
+    <button type="button" id="library-manage" class="bar-action" data-i18n="library_manage">Manage saved charts</button>
   </div>
 </dialog>
 
@@ -701,32 +701,32 @@
      chart; and the consent it needs. Its bar is every window's: its title, and Close. -->
 <dialog id="save-chart-dialog" class="chart-dialog" aria-labelledby="save-chart-title">
   <div class="chart-dialog-bar">
-    <h2 id="save-chart-title" class="chart-dialog-title" data-i18n="save_chart_title">Tallenna kartta</h2>
-    <button type="button" id="save-chart-close" class="panel-close" data-i18n="panel_close">Sulje</button>
+    <h2 id="save-chart-title" class="chart-dialog-title" data-i18n="save_chart_title">Save the chart</h2>
+    <button type="button" id="save-chart-close" class="panel-close" data-i18n="panel_close">Close</button>
   </div>
   <form id="save-chart-form" class="dialog-form" method="dialog" novalidate>
     <p id="save-chart-chart" class="account-lead"></p>
     <div class="account-field">
-      <label for="save-chart-name" data-i18n="save_chart_name">Nimi (valinnainen)</label>
+      <label for="save-chart-name" data-i18n="save_chart_name">Name (optional)</label>
       <input type="text" id="save-chart-name" maxlength="80" autocomplete="off" spellcheck="false" aria-describedby="save-chart-status">
       <p id="save-chart-status" class="field-status" aria-live="polite"></p>
     </div>
     <fieldset id="save-chart-gender" class="account-field save-chart-gender hidden" aria-describedby="save-chart-gender-note save-chart-gender-status">
-      <legend data-i18n="save_gender">Sukupuoli (tarvitaan)</legend>
+      <legend data-i18n="save_gender">Gender (needed)</legend>
       <div class="gender-options">
-        <label class="gender-option"><input type="radio" name="save-chart-gender" value="female"><span data-i18n="gender_female">Nainen</span></label>
-        <label class="gender-option"><input type="radio" name="save-chart-gender" value="male"><span data-i18n="gender_male">Mies</span></label>
+        <label class="gender-option"><input type="radio" name="save-chart-gender" value="female"><span data-i18n="gender_female">Female</span></label>
+        <label class="gender-option"><input type="radio" name="save-chart-gender" value="male"><span data-i18n="gender_male">Male</span></label>
       </div>
-      <p id="save-chart-gender-note" class="account-note" data-i18n="save_chart_gender_note"></p>
+      <p id="save-chart-gender-note" class="account-note" data-i18n="save_chart_gender_note">A saved chart needs one: the day reads the chart’s luck pillars, which run by it. The chart’s link takes it.</p>
       <p id="save-chart-gender-status" class="field-status" aria-live="polite"></p>
     </fieldset>
     <div class="save-chart-mine">
       <label><input type="checkbox" id="save-chart-mine" aria-describedby="save-chart-mine-note">
-        <span data-i18n="save_chart_mine">Oma karttani</span></label>
+        <span data-i18n="save_chart_mine">My own chart</span></label>
       <p id="save-chart-mine-note" class="account-note hidden"></p>
     </div>
-    <p class="account-note" data-i18n="save_chart_consent"></p>
-    <button type="submit" id="save-chart-save" class="submit-btn" value="save" data-i18n="save_chart_confirm">Tallenna</button>
+    <p class="account-note" data-i18n="save_chart_consent">Someone else’s chart is their data: save it only with their consent.</p>
+    <button type="submit" id="save-chart-save" class="submit-btn" value="save" data-i18n="save_chart_confirm">Save</button>
   </form>
 </dialog>
 
@@ -738,82 +738,82 @@
 <dialog id="account-dialog" class="chart-dialog account-dialog" aria-labelledby="account-title" data-site-key="{{ turnstile_site_key }}" data-billing-enabled="{{ 'true' if billing_enabled else 'false' }}">
   <div class="chart-dialog-bar">
     <h2 id="account-title" class="chart-dialog-title"></h2>
-    <button type="button" class="panel-close" data-close-dialog data-i18n="panel_close">Sulje</button>
+    <button type="button" class="panel-close" data-close-dialog data-i18n="panel_close">Close</button>
   </div>
 
   <form id="account-start" class="account-step" novalidate>
     <p id="account-notice" class="account-notice hidden" role="status"></p>
     <p id="account-lead" class="account-lead"></p>
     <div class="account-field">
-      <label for="account-email" data-i18n="account_email">Sähköposti</label>
+      <label for="account-email" data-i18n="account_email">Email</label>
       <input type="email" id="account-email" name="email" autocomplete="email" spellcheck="false" aria-describedby="account-email-status" required>
       <p id="account-email-status" class="field-status" aria-live="polite"></p>
     </div>
     <!-- A new account's language: chosen, never preset. -->
     <fieldset id="account-language" class="account-field account-languages" aria-describedby="account-language-note account-language-status">
-      <legend data-i18n="account_language">Tilin kieli</legend>
+      <legend data-i18n="account_language">Account language</legend>
       <div class="account-language-options">
         <label lang="en"><input type="radio" name="account-language" value="en"> English</label>
         <label lang="zh-Hans"><input type="radio" name="account-language" value="zh"> 中文</label>
       </div>
-      <p id="account-language-note" class="account-note" data-i18n="account_language_note"></p>
+      <p id="account-language-note" class="account-note" data-i18n="account_language_note">The app switches to this language when you sign in, and your emails come in it. You can change the app’s language at any time.</p>
       <p id="account-language-status" class="field-status" aria-live="polite"></p>
     </fieldset>
     <div id="account-check" class="account-check"></div>
     <p id="account-start-error" class="form-error hidden" role="alert"></p>
-    <button type="submit" id="account-send" class="submit-btn" data-i18n="account_send">Lähetä koodi</button>
+    <button type="submit" id="account-send" class="submit-btn" data-i18n="account_send">Send code</button>
     <button type="button" id="account-mode" class="account-switch"></button>
-    <p class="account-note" data-i18n="account_privacy"></p>
+    <p class="account-note" data-i18n="account_privacy">We keep your email address and your account’s language. The IP address a code is asked from is kept with the request, for the hourly limits on codes. Charts are calculated; we keep only those you save, your own included, and in Settings where you are and the schools you choose. Save someone else’s chart only with their consent. From your account you can download everything kept, or delete the account.</p>
     <p class="account-note account-policies">
-      <a href="https://eightchord.com/terms/" target="_blank" rel="noopener" data-i18n="site_terms">Käyttöehdot</a>
-      <a href="https://eightchord.com/privacy/" target="_blank" rel="noopener" data-i18n="site_privacy">Tietosuojaseloste</a>
+      <a href="https://eightchord.com/terms/" target="_blank" rel="noopener" data-i18n="site_terms">Terms</a>
+      <a href="https://eightchord.com/privacy/" target="_blank" rel="noopener" data-i18n="site_privacy">Privacy Policy</a>
     </p>
   </form>
 
   <form id="account-code-step" class="account-step hidden" novalidate>
     <p id="account-sent" class="account-lead" aria-live="polite"></p>
     <div class="account-field">
-      <label for="account-code" data-i18n="account_code">Koodi</label>
+      <label for="account-code" data-i18n="account_code">Code</label>
       <input type="text" id="account-code" name="code" inputmode="numeric" autocomplete="one-time-code" spellcheck="false" aria-describedby="account-code-status" required>
       <p id="account-code-status" class="field-status" aria-live="polite"></p>
     </div>
-    <button type="submit" id="account-verify" class="submit-btn" data-i18n="account_continue">Jatka</button>
-    <button type="button" id="account-restart" class="account-switch" data-i18n="account_new_code">Pyydä uusi koodi</button>
+    <button type="submit" id="account-verify" class="submit-btn" data-i18n="account_continue">Continue</button>
+    <button type="button" id="account-restart" class="account-switch" data-i18n="account_new_code">Ask for a new code</button>
   </form>
 
   <section id="account-menu" class="account-step hidden" aria-labelledby="account-title">
     <p id="account-who" class="account-lead"></p>
     <p id="account-plan" class="account-note"></p>
     <div class="account-field">
-      <span id="account-language-label" class="account-label" data-i18n="account_language">Tilin kieli</span>
+      <span id="account-language-label" class="account-label" data-i18n="account_language">Account language</span>
       <div class="segmented" id="account-language-switch" role="group" aria-labelledby="account-language-label" aria-describedby="account-language-menu-note">
         <button type="button" lang="en" data-account-lang="en" aria-pressed="false">English</button>
         <button type="button" lang="zh-Hans" data-account-lang="zh" aria-pressed="false">中文</button>
       </div>
-      <p id="account-language-menu-note" class="account-note" data-i18n="account_language_note"></p>
+      <p id="account-language-menu-note" class="account-note" data-i18n="account_language_note">The app switches to this language when you sign in, and your emails come in it. You can change the app’s language at any time.</p>
     </div>
     <div class="account-actions">
       <button type="button" id="account-billing-open" class="bar-action" hidden aria-expanded="false" aria-controls="account-billing" data-i18n="billing_open">Plan</button>
-      <button type="button" id="account-charts" class="bar-action" data-i18n="library_title">Tallennetut kartat</button>
-      <button type="button" id="account-settings" class="bar-action" data-i18n="settings_open">Asetukset</button>
+      <button type="button" id="account-charts" class="bar-action" data-i18n="library_title">Saved charts</button>
+      <button type="button" id="account-settings" class="bar-action" data-i18n="settings_open">Settings</button>
       <!-- For the site's admins alone (account.js shows it). -->
-      <button type="button" id="account-admin" class="bar-action" hidden data-i18n="admin_open">Ylläpito</button>
-      <button type="button" id="account-export" class="bar-action" data-i18n="account_export">Lataa tietoni</button>
-      <button type="button" id="account-sign-out" class="bar-action" data-i18n="account_sign_out">Kirjaudu ulos</button>
-      <button type="button" id="account-sign-out-everywhere" class="bar-action" data-i18n="account_sign_out_everywhere">Kirjaudu ulos kaikilta laitteilta</button>
+      <button type="button" id="account-admin" class="bar-action" hidden data-i18n="admin_open">Admin</button>
+      <button type="button" id="account-export" class="bar-action" data-i18n="account_export">Download my data</button>
+      <button type="button" id="account-sign-out" class="bar-action" data-i18n="account_sign_out">Sign out</button>
+      <button type="button" id="account-sign-out-everywhere" class="bar-action" data-i18n="account_sign_out_everywhere">Sign out on every device</button>
     </div>
     <section id="account-billing" hidden>
-      <p class="account-note" data-i18n="billing_sandbox_note"></p>
+      <p class="account-note" data-i18n="billing_sandbox_note">Private sandbox: no real charges. Only saved-chart allowances are tested here; the complete paid plans are not available.</p>
       <p id="account-billing-summary" class="account-note" role="status"></p>
       <p id="account-billing-renewal" class="account-note" role="status"></p>
       <p id="account-billing-pending" class="account-note"></p>
-      <button type="button" id="account-billing-resume" class="bar-action" hidden data-i18n="billing_resume"></button>
+      <button type="button" id="account-billing-resume" class="bar-action" hidden data-i18n="billing_resume">Continue checkout</button>
       <div id="account-billing-offers" hidden>
         <div class="field-group">
-          <label for="account-billing-period" data-i18n="billing_period"></label>
+          <label for="account-billing-period" data-i18n="billing_period">Billing interval</label>
           <select id="account-billing-period">
-            <option value="yearly" data-i18n="billing_yearly"></option>
-            <option value="monthly" data-i18n="billing_monthly"></option>
+            <option value="yearly" data-i18n="billing_yearly">Yearly</option>
+            <option value="monthly" data-i18n="billing_monthly">Monthly</option>
           </select>
         </div>
         <div class="account-actions">
@@ -821,23 +821,23 @@
           <button type="button" class="bar-action" data-billing-plan="plus"></button>
           <button type="button" class="bar-action" data-billing-plan="pro"></button>
         </div>
-        <p class="account-note" data-i18n="billing_renewal"></p>
+        <p class="account-note" data-i18n="billing_renewal">Test subscriptions renew at this price until you cancel. No trial. This test does not calculate tax.</p>
       </div>
-      <button type="button" id="account-billing-cancel" class="bar-action" hidden data-i18n="billing_cancel"></button>
+      <button type="button" id="account-billing-cancel" class="bar-action" hidden data-i18n="billing_cancel">Stop renewal</button>
       <p id="account-billing-result" class="account-note" role="status"></p>
     </section>
     <!-- Deleting the account, apart from the rest. -->
     <div class="account-actions account-danger">
-      <button type="button" id="account-delete-open" class="bar-action is-danger" aria-expanded="false" aria-controls="account-delete" data-i18n="account_delete">Poista tili</button>
+      <button type="button" id="account-delete-open" class="bar-action is-danger" aria-expanded="false" aria-controls="account-delete" data-i18n="account_delete">Delete account</button>
     </div>
     <form id="account-delete" class="account-delete hidden" novalidate>
-      <p class="account-note" data-i18n="account_delete_note"></p>
+      <p class="account-note" data-i18n="account_delete_note">Deleting the account cannot be undone. Type its email address to confirm.</p>
       <div class="account-field">
-        <label for="account-delete-email" data-i18n="account_delete_email">Tilin sähköpostiosoite</label>
+        <label for="account-delete-email" data-i18n="account_delete_email">The account’s email address</label>
         <input type="email" id="account-delete-email" name="email" autocomplete="off" spellcheck="false" aria-describedby="account-delete-status">
         <p id="account-delete-status" class="field-status" aria-live="polite"></p>
       </div>
-      <button type="submit" id="account-delete-confirm" class="bar-action is-danger" data-i18n="account_delete_confirm">Poista tili pysyvästi</button>
+      <button type="submit" id="account-delete-confirm" class="bar-action is-danger" data-i18n="account_delete_confirm">Delete the account for good</button>
     </form>
     <p id="account-status" class="account-status" role="status"></p>
   </section>
