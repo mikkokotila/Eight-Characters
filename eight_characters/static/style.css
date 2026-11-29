@@ -179,6 +179,8 @@
   --pillar-gap: var(--space-5);
   /* The life grid (life.js): a phase's least height, and the room a mark takes in it. */
   --life-phase: 66px;
+  /* A phase's least height when its name line takes two lines (the phase now, with a new role). */
+  --life-phase-tall: 84px;
   --life-slot: 24px;
 
   /* Gua line dimensions */
@@ -1538,6 +1540,19 @@ body {
 .life-heading { display: grid; gap: var(--space-1); }
 .life-title { margin: 0; font-family: var(--font-serif); font-size: var(--text-4); font-weight: 400; letter-spacing: var(--tracking-1); }
 .life-meta { max-width: 64ch; margin: 0; font-size: var(--text-1); color: var(--ink-2); }
+/* The key to the lines: each kind the grid draws, by its line. */
+.life-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-1);
+  color: var(--ink-2);
+}
+.life-kind { display: inline-flex; align-items: center; gap: var(--space-2); }
+.life.is-only .life-kinds { display: none; }
 .life-head,
 .life-body {
   display: grid;
@@ -1605,6 +1620,9 @@ body {
   display: contents;
 }
 .life-row.is-before { --height: var(--life-phase); }
+/* The phase now with a role new to the chart has its tags on two lines: its decade
+   grows to hold them, rather than its words running over the decade's line. */
+.life-row:has(.life-phase.is-now .life-new) { --phase: max(var(--life-phase-tall), calc(var(--need) * var(--life-slot))); }
 .life-row > *,
 .life-group { grid-row: var(--row); }
 /* The Luck column's lane, as behind the fifth pillar. */
@@ -1742,6 +1760,7 @@ body {
   grid-column: 5;
   grid-template-rows: repeat(2, var(--phase));
   min-width: 0;
+  container-type: inline-size;
 }
 .life-row.is-before .life-rail { grid-template-rows: var(--life-phase); }
 .life-phase {
@@ -1756,6 +1775,10 @@ body {
   cursor: pointer;
 }
 .life-phase:hover { background: color-mix(in srgb, var(--ink-1) 4%, transparent); }
+/* A phase's words stand beside its tile: a stem's down by the line between the phases,
+   where its tile stands, a branch's up by it. */
+.life:not(.is-only) .life-row:not(.is-before) .life-phase[data-part='stem'] { align-content: end; padding-bottom: var(--space-1); }
+.life:not(.is-only) .life-row:not(.is-before) .life-phase[data-part='branch'] { align-content: start; padding-top: var(--space-1); }
 .life-phase:focus-visible { outline: 2px solid var(--ink-2); outline-offset: -3px; }
 /* Each phase's character is a tile (the card), the stem's over the branch's at the line
    between the phases. */
@@ -1780,8 +1803,9 @@ body {
 .life-phase.is-chosen .life-tile { box-shadow: 0 0 0 2px var(--surface-2), 0 0 0 3.5px var(--ink-1); }
 .life-phase-name {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--space-2);
+  gap: 0 var(--space-2);
   min-width: 0;
   font-family: var(--font-serif);
   font-size: var(--text-3);
@@ -1818,11 +1842,30 @@ body {
 /* A role's name is one name, never parted, its dot held to it; what is new in it
    follows, on the next line where there is no room. */
 .life-role-name { white-space: nowrap; }
-.life-new { font-weight: 600; color: var(--ink-1); }
+/* A role new to the chart: a tag at the end of its phase's name line, as a saved chart's
+   marks are, so that the role keeps its one line. */
+.life-new {
+  align-self: center;
+  margin-left: auto;
+  padding: 0 var(--space-2);
+  font-family: var(--font-sans);
+  font-size: var(--text-1);
+  line-height: var(--leading-2);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-pill);
+  font-weight: 600;
+  color: var(--ink-1);
+}
 .life-phase-years { font-variant-numeric: tabular-nums; }
 /* What only the life path lists: a phase's age, and its stem's element or its branch's
    Day Master stage and roots. */
 :is(.life-phase-age, .life-phase-more) { display: none; }
+/* A Luck column too narrow for a phase's role (a tablet's, a phone's) gives each phase its
+   name and the year it starts, as a phone does: nothing runs out of the column. */
+@container (max-width: 159px) {
+  :is(.life-now, .life-new, .life-phase-role, .life-phase-to) { display: none; }
+  .life-phase.is-now .life-now { display: none; }
+}
 
 /* Pillars only: the natal columns fold away, and the Luck column becomes the life path,
    a list across the page, each phase a line. */
@@ -2398,14 +2441,14 @@ body {
   border-top: 1px solid currentColor;
   opacity: 0.7;
 }
-:is(.relationship-chip, .luck-relationship, .life-mark)[data-kind="branch_clash"] .relationship-mark { border-top-style: dashed; }
-:is(.relationship-chip, .luck-relationship, .life-mark)[data-kind="harmony_frame"] .relationship-mark,
-:is(.relationship-chip, .luck-relationship, .life-mark)[data-kind="half_frame"] .relationship-mark { border-top: 3px double currentColor; }
-:is(.relationship-chip, .luck-relationship, .life-mark)[data-kind="directional_combination"] .relationship-mark { border-top-width: 2px; }
-:is(.relationship-chip, .luck-relationship, .life-mark)[data-kind="punishment"] .relationship-mark,
-:is(.relationship-chip, .luck-relationship, .life-mark)[data-kind="half_punishment"] .relationship-mark,
-:is(.relationship-chip, .luck-relationship, .life-mark)[data-kind="self_punishment"] .relationship-mark { border-top: 2px dashed currentColor; }
-:is(.relationship-chip, .luck-relationship, .life-mark)[data-kind="harm"] .relationship-mark { border-top: 2px dotted currentColor; }
+:is(.relationship-chip, .luck-relationship, .life-mark, .life-kind)[data-kind="branch_clash"] .relationship-mark { border-top-style: dashed; }
+:is(.relationship-chip, .luck-relationship, .life-mark, .life-kind)[data-kind="harmony_frame"] .relationship-mark,
+:is(.relationship-chip, .luck-relationship, .life-mark, .life-kind)[data-kind="half_frame"] .relationship-mark { border-top: 3px double currentColor; }
+:is(.relationship-chip, .luck-relationship, .life-mark, .life-kind)[data-kind="directional_combination"] .relationship-mark { border-top-width: 2px; }
+:is(.relationship-chip, .luck-relationship, .life-mark, .life-kind)[data-kind="punishment"] .relationship-mark,
+:is(.relationship-chip, .luck-relationship, .life-mark, .life-kind)[data-kind="half_punishment"] .relationship-mark,
+:is(.relationship-chip, .luck-relationship, .life-mark, .life-kind)[data-kind="self_punishment"] .relationship-mark { border-top: 2px dashed currentColor; }
+:is(.relationship-chip, .luck-relationship, .life-mark, .life-kind)[data-kind="harm"] .relationship-mark { border-top: 2px dotted currentColor; }
 
 .card.is-related {
   outline: 1px solid var(--ink-2);
