@@ -35,11 +35,11 @@ async function bothDrawn(page) {
   await page.locator('#compare-view').waitFor({ state: 'visible' });
   return [await side(page, 'a'), await side(page, 'b')];
 }
-// A side's chart drawn again in Finnish: its true solar time, written as the chart is
+// A side's chart drawn again in Chinese: its true solar time, written as the chart is
 // drawn, reads so. The frame's own words, and the pair's address, take a language at once.
-async function drawnInFinnish(page, key) {
+async function drawnInChinese(page, key) {
   await page.frameLocator(`#compare-charts .compare-frame[data-side="${key}"]`)
-    .locator('#chart-solar-time').filter({ hasText: /^Todellinen aurinkoaika/ }).waitFor({ state: 'attached' });
+    .locator('#chart-solar-time').filter({ hasText: /^真太阳时/ }).waitFor({ state: 'attached' });
 }
 const pairIn = (url) => {
   const params = new URLSearchParams(new URL(url).hash.slice('#compare?'.length));
@@ -259,19 +259,19 @@ for (const profile of profiles) {
     check('the comparison\'s language asks both charts again in it', async (page) => {
       await compareWithSecond(page);
       await bothDrawn(page);
-      await page.locator('#compare-language button[data-compare-lang="fi"]').click();
+      await page.locator('#compare-language button[data-compare-lang="zh"]').click();
       await page.waitForFunction(() => {
         const pair = new URLSearchParams(location.hash.slice('#compare?'.length));
-        return ['a', 'b'].every((key) => new URLSearchParams(pair.get(key)).get('lang') === 'fi');
+        return ['a', 'b'].every((key) => new URLSearchParams(pair.get(key)).get('lang') === 'zh');
       });
-      for (const key of ['a', 'b']) await drawnInFinnish(page, key);
-      assert.equal(await page.locator('#compare-close').textContent(), 'Sulje vertailu');
-      assert.equal(await page.locator('#compare-language button[data-compare-lang="fi"]').getAttribute('aria-pressed'), 'true');
+      for (const key of ['a', 'b']) await drawnInChinese(page, key);
+      assert.equal(await page.locator('#compare-close').textContent(), '关闭对照');
+      assert.equal(await page.locator('#compare-language button[data-compare-lang="zh"]').getAttribute('aria-pressed'), 'true');
       for (const key of ['a', 'b']) {
         if (profile.name === 'mobile') await page.locator(`#compare-sides button[data-compare-side="${key}"]`).click();
         const { frame } = await side(page, key);
-        assert.equal(await frame.locator('html').getAttribute('lang'), 'fi');
-        assert.match(await frame.locator('#chart-solar-time').textContent(), /^Todellinen aurinkoaika/);
+        assert.equal(await frame.locator('html').getAttribute('lang'), 'zh-Hans');
+        assert.match(await frame.locator('#chart-solar-time').textContent(), /^真太阳时/);
       }
     });
 
@@ -298,18 +298,18 @@ for (const profile of profiles) {
       await page.locator('#compare-view').waitFor({ state: 'visible' });
       await side(page, 'a');
       await holding;
-      await page.locator('#compare-language button[data-compare-lang="fi"]').click();
-      await drawnInFinnish(page, 'a');
-      // The second chart's answer, in English, comes after: it is asked for again in Finnish.
+      await page.locator('#compare-language button[data-compare-lang="zh"]').click();
+      await drawnInChinese(page, 'a');
+      // The second chart's answer, in English, comes after: it is asked for again in Chinese.
       release();
-      await drawnInFinnish(page, 'b');
-      assert.deepEqual(asked, ['en', 'fi']);
+      await drawnInChinese(page, 'b');
+      assert.deepEqual(asked, ['en', 'zh']);
       const pair = pairIn(page.url());
-      assert.deepEqual([pair.a.get('lang'), pair.b.get('lang')], ['fi', 'fi']);
+      assert.deepEqual([pair.a.get('lang'), pair.b.get('lang')], ['zh', 'zh']);
       if (profile.name === 'mobile') await page.locator('#compare-sides button[data-compare-side="b"]').click();
       const { frame } = await side(page, 'b');
-      assert.equal(await frame.locator('html').getAttribute('lang'), 'fi');
-      assert.match(await frame.locator('#chart-solar-time').textContent(), /^Todellinen aurinkoaika/);
+      assert.equal(await frame.locator('html').getAttribute('lang'), 'zh-Hans');
+      assert.match(await frame.locator('#chart-solar-time').textContent(), /^真太阳时/);
     });
 
     check('while the session is made sure of, the comparison takes no other change: one is made at a time', async (page) => {
@@ -334,7 +334,7 @@ for (const profile of profiles) {
       assert.equal(await page.locator('#compare-view').getAttribute('aria-busy'), 'true');
       // Meanwhile neither the sides nor the language take a click.
       await press(page, '#compare-swap');
-      await page.locator('#compare-language button[data-compare-lang="fi"]').click();
+      await page.locator('#compare-language button[data-compare-lang="zh"]').click();
       release();
       await page.waitForFunction(() => !document.getElementById('compare-view').hasAttribute('aria-busy'));
       await bothDrawn(page);
@@ -345,8 +345,8 @@ for (const profile of profiles) {
       assert.equal(await page.locator('#compare-language button[data-compare-lang="en"]').getAttribute('aria-pressed'), 'true');
       assert.equal(checks, 1);
       // Then it takes a change again.
-      await page.locator('#compare-language button[data-compare-lang="fi"]').click();
-      for (const key of ['a', 'b']) await drawnInFinnish(page, key);
+      await page.locator('#compare-language button[data-compare-lang="zh"]').click();
+      for (const key of ['a', 'b']) await drawnInChinese(page, key);
     });
 
     check('a check of the session that fails says so, and the comparison stays as it was', async (page) => {
@@ -380,24 +380,24 @@ for (const profile of profiles) {
     check('a swap made before a chart has taken the comparison\'s new language draws it in that language', async (page) => {
       await compareWithSecond(page);
       await bothDrawn(page);
-      // The first chart's answer in Finnish never comes: its frame goes with the swap.
+      // The first chart's answer in Chinese never comes: its frame goes with the swap.
       let withhold;
       const withheld = new Promise((resolve) => { withhold = resolve; });
       let held = false;
       await page.route('**/api/four_pillars', async (route) => {
         const body = route.request().postDataJSON();
-        if (!held && body.date === '1988-02-04' && body.lang === 'fi') {
+        if (!held && body.date === '1988-02-04' && body.lang === 'zh') {
           held = true;
           withhold();
           return;
         }
         return route.fallback();
       });
-      await page.locator('#compare-language button[data-compare-lang="fi"]').click();
+      await page.locator('#compare-language button[data-compare-lang="zh"]').click();
       // The address names the language at once, before the charts are drawn again in it.
       await page.waitForFunction(() => {
         const pair = new URLSearchParams(location.hash.slice('#compare?'.length));
-        return ['a', 'b'].every((key) => new URLSearchParams(pair.get(key)).get('lang') === 'fi');
+        return ['a', 'b'].every((key) => new URLSearchParams(pair.get(key)).get('lang') === 'zh');
       });
       await withheld;
       await press(page, '#compare-swap');
@@ -409,11 +409,11 @@ for (const profile of profiles) {
       for (const key of ['a', 'b']) {
         if (profile.name === 'mobile') await page.locator(`#compare-sides button[data-compare-side="${key}"]`).click();
         const { frame } = await side(page, key);
-        assert.equal(await frame.locator('html').getAttribute('lang'), 'fi');
-        assert.match(await frame.locator('#chart-solar-time').textContent(), /^Todellinen aurinkoaika/);
+        assert.equal(await frame.locator('html').getAttribute('lang'), 'zh-Hans');
+        assert.match(await frame.locator('#chart-solar-time').textContent(), /^真太阳时/);
       }
       const pair = pairIn(page.url());
-      assert.deepEqual([pair.a.get('lang'), pair.b.get('lang')], ['fi', 'fi']);
+      assert.deepEqual([pair.a.get('lang'), pair.b.get('lang')], ['zh', 'zh']);
     });
 
     check('a comparison link that names no pair says why, and Copy link copies the pair', async (page) => {
@@ -447,7 +447,7 @@ for (const profile of profiles) {
       await frame.locator('#pillars .card.stem').first().click();
       await page.keyboard.press('Control+k');
       const inFrame = await frame.locator('#palette-list .palette-label').allTextContents();
-      for (const left of ['Compare', 'Edit', 'New chart', 'Copy link', 'Evolution', 'FI']) assert.ok(!inFrame.includes(left), `${left} in ${inFrame}`);
+      for (const left of ['Compare', 'Edit', 'New chart', 'Copy link', 'Evolution', '中文']) assert.ok(!inFrame.includes(left), `${left} in ${inFrame}`);
       assert.ok(inFrame.includes('Copy as text') && inFrame.includes('Print'), inFrame.join(', '));
       await page.keyboard.press('Escape');
       await page.locator('#compare-close').click();

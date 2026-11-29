@@ -153,7 +153,7 @@ for (const profile of profiles) {
     });
 
     check('nothing is said twice: a role\'s page names it once, and no label stands over another', async (page) => {
-      for (const lang of ['en', 'fi']) {
+      for (const lang of ['en', 'zh']) {
         const payload = await openChart(page, { lang });
         await page.locator('button[data-context="roles"]').click();
         // An absent role's page says, in a sentence, that it is not present.
@@ -203,7 +203,7 @@ for (const profile of profiles) {
     });
 
     check('every page reads from the left and ends with one note, in one style', async (page) => {
-      for (const lang of ['en', 'fi']) {
+      for (const lang of ['en', 'zh']) {
         await openChart(page, { lang });
         const styles = new Set();
         const failures = [];
@@ -240,10 +240,13 @@ for (const profile of profiles) {
     });
 
     if (profile.name === 'desktop') {
-      it('a note holds 60–75 characters to the line where there is room, and never more than 75', {
+      it('a note holds 60–75 characters to the line where there is room, never more than 75, and in Chinese 30–35', {
         timeout: 90000,
       }, () => withPage(profile, async (page) => {
-        const perLine = (page) => page.locator('#chart-panel').evaluate((panel) => {
+        // A line of Chinese is counted in its full-width characters, which take an em each: the
+        // same 35em holds about half as many as a line of English, and no space ends a line.
+        const MEASURE = { en: [60, 75], zh: [30, 35] };
+        const perLine = (page, lang) => page.locator('#chart-panel').evaluate((panel, spaced) => {
           const note = [...panel.querySelectorAll('.relationship-note')].find((node) => node.checkVisibility());
           const range = document.createRange();
           const lines = new Map();
@@ -254,25 +257,26 @@ for (const profile of profiles) {
             const rect = range.getClientRects()[0];
             if (rect) lines.set(Math.round(rect.top), (lines.get(Math.round(rect.top)) ?? 0) + 1);
           }
-          // The count includes the space that ends each line but the last.
-          return [...lines.values()].map((count, i, all) => (i < all.length - 1 ? count - 1 : count));
-        });
+          // In English the count includes the space that ends each line but the last.
+          return [...lines.values()].map((count, i, all) => (spaced && i < all.length - 1 ? count - 1 : count));
+        }, lang === 'en');
         const failures = [];
-        for (const lang of ['en', 'fi']) {
+        for (const lang of ['en', 'zh']) {
           // A sheet the width of a tablet, and the panel beside the chart.
           for (const width of [1024, 1440]) {
             await page.setViewportSize({ width, height: 900 });
             await openChart(page, { lang });
+            const [least, most] = MEASURE[lang];
             const full = [];
             await visit(page, async (name) => {
-              const lines = await perLine(page);
+              const lines = await perLine(page, lang);
               full.push(...lines.slice(0, -1));
-              if (lines.some((count) => count > 75)) failures.push(`${lang} ${width} ${name}: ${lines}`);
+              if (lines.some((count) => count > most)) failures.push(`${lang} ${width} ${name}: ${lines}`);
             });
-            // Where the page is wider than the note, its lines hold 60–75 characters: a long
-            // word left for the next line makes one shorter now and then.
+            // Where the page is wider than the note, its lines hold 60–75 characters (30–35 in
+            // Chinese): a long word left for the next line makes one shorter now and then.
             const average = full.reduce((sum, count) => sum + count, 0) / full.length;
-            if (width === 1024 && (average < 60 || average > 75)) failures.push(`${lang} ${width}: ${average.toFixed(1)} on average`);
+            if (width === 1024 && (average < least || average > most)) failures.push(`${lang} ${width}: ${average.toFixed(1)} on average`);
           }
         }
         assert.deepEqual(failures, []);
@@ -280,7 +284,7 @@ for (const profile of profiles) {
     }
 
     check('the panel writes a pillar\'s name as its column header does', async (page) => {
-      for (const lang of ['en', 'fi']) {
+      for (const lang of ['en', 'zh']) {
         await openChart(page, { lang });
         const header = await page.locator('.pillar-plain').first().evaluate((node) => {
           const style = getComputedStyle(node);

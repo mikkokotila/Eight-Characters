@@ -124,10 +124,10 @@ for (const profile of profiles) {
         assert.match(await page.locator('[data-billing-status]').textContent(), words);
       }
       await page.goto(new URL('/', process.env.EC_BASE_URL).href);
-      await page.locator('[data-lang="fi"]').click();
+      await page.locator('[data-lang="zh"]').click();
       await goTo(page, '#charts');
       await page.locator('[data-billing-status]').waitFor();
-      assert.match(await page.locator('[data-billing-status]').textContent(), /Testikäyttö: Maksuton · käyttöaika päättynyt/);
+      assert.match(await page.locator('[data-billing-status]').textContent(), /沙盒权限：免费版 · 付费时间已到期/);
     });
 
     check('Settings opens from the account menu with the schools the API lists, the default marked in words', async (page) => {
@@ -1411,8 +1411,8 @@ describeOnce(`${engineName} / settings signed out`, { concurrency: false }, () =
     assert.deepEqual(await page.locator('[data-start-mine]').allTextContents(), ['Mark as yours', 'Mark as yours']);
     assert.equal(await page.locator('#input-view').isVisible(), true);
     // In the page's language, as it changes.
-    await page.locator('.lang-btn[data-lang="fi"]').click();
-    await page.waitForFunction(() => document.querySelector('[data-start-mine]')?.textContent === 'Merkitse omaksi');
+    await page.locator('.lang-btn[data-lang="zh"]').click();
+    await page.waitForFunction(() => document.querySelector('[data-start-mine]')?.textContent === '标为我的');
     await page.locator('.lang-btn[data-lang="en"]').click();
     await page.waitForFunction(() => document.querySelector('[data-start-mine]')?.textContent === 'Mark as yours');
     // Each opens its chart, and Back comes to the start page again.

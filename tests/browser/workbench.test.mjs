@@ -211,19 +211,19 @@ for (const profile of profiles) {
       await openChart(page, { lang: 'en' });
       await showDisplay(page, 'ten-gods');
       const request = page.waitForRequest('**/api/four_pillars');
-      await page.locator('#chart-language button[data-chart-lang="fi"]').click();
-      assert.equal((await request).postDataJSON().lang, 'fi');
-      await page.waitForFunction(() => document.getElementById('chart-date').textContent === '4. helmikuuta 1988 · 16.30 · Chengdu');
+      await page.locator('#chart-language button[data-chart-lang="zh"]').click();
+      assert.equal((await request).postDataJSON().lang, 'zh');
+      await page.waitForFunction(() => document.getElementById('chart-date').textContent === '1988年2月4日 · 16:30 · Chengdu');
       await settled(page);
-      const finnish = page.locator('#chart-language button[data-chart-lang="fi"]');
-      assert.equal(await finnish.getAttribute('aria-pressed'), 'true');
-      assert.equal(await finnish.evaluate((button) => button === document.activeElement), true);
+      const chinese = page.locator('#chart-language button[data-chart-lang="zh"]');
+      assert.equal(await chinese.getAttribute('aria-pressed'), 'true');
+      assert.equal(await chinese.evaluate((button) => button === document.activeElement), true);
       assert.equal(await page.locator('#display-switch button[data-display="ten-gods"]').getAttribute('aria-pressed'), 'true');
       await count(page, '.card.is-flipped', 8);
-      assert.equal(await page.locator('.card.stem[data-pillar="year"] .ten-god-name').textContent(), 'Epäsuora voimavara');
-      // Back at the form, the page speaks Finnish too.
+      assert.equal(await page.locator('.card.stem[data-pillar="year"] .ten-god-name').textContent(), '偏印');
+      // Back at the form, the page speaks Chinese too.
       await press(page, '#back-btn');
-      assert.equal(await page.locator('#create-chart-btn').textContent(), 'Luo kartta');
+      assert.equal(await page.locator('#create-chart-btn').textContent(), '排盘');
     });
 
     // In the toolbar's words, Edit and New chart are items of the Actions menu, which takes
@@ -244,18 +244,18 @@ for (const profile of profiles) {
           await held;
           await route.fallback();
         });
-        await page.locator('#chart-language button[data-chart-lang="fi"]').click();
+        await page.locator('#chart-language button[data-chart-lang="zh"]').click();
         await page.waitForFunction(() => document.getElementById('chart-view').getAttribute('aria-busy') === 'true');
         for (const control of controls) await page.locator(control).click();
         assert.equal(await page.locator('#chart-actions').evaluate((menu) => menu.classList.contains('is-open')), false);
         release();
         await page.waitForFunction(() => !document.getElementById('chart-view').hasAttribute('aria-busy'));
-        assert.deepEqual(langs, ['fi']);
+        assert.deepEqual(langs, ['zh']);
         assert.equal(await page.locator('#chart-view').isVisible(), true);
         assert.equal(await page.locator('#input-view').isVisible(), false);
-        assert.equal(await page.locator('#chart-date').textContent(), '4. helmikuuta 1988 · 16.30 · Chengdu');
-        assert.equal(await page.locator('#chart-language button[data-chart-lang="fi"]').getAttribute('aria-pressed'), 'true');
-        assert.equal(await page.locator('[data-context="roots"]').textContent(), 'Juuria 3 haarassa');
+        assert.equal(await page.locator('#chart-date').textContent(), '1988年2月4日 · 16:30 · Chengdu');
+        assert.equal(await page.locator('#chart-language button[data-chart-lang="zh"]').getAttribute('aria-pressed'), 'true');
+        assert.equal(await page.locator('[data-context="roots"]').textContent(), '根在 3 个地支');
       }, { toolbar });
     }
 
@@ -279,7 +279,7 @@ for (const profile of profiles) {
     check('column headers pair the plain pillar name with its poetic one; the panel uses the plain names in chart order', async (page) => {
       const names = {
         en: { plain: ['Hour', 'Day', 'Month', 'Year'], poetic: ['Action gate', 'Inner light', 'Inner season', 'Life field'] },
-        fi: { plain: ['Tunti', 'Päivä', 'Kuukausi', 'Vuosi'], poetic: ['Teon portti', 'Sisäinen valo', 'Sisäinen vuodenaika', 'Elämän kenttä'] },
+        zh: { plain: ['时', '日', '月', '年'], poetic: ['行动之门', '内在之光', '内在季节', '生命场域'] },
       };
       for (const [lang, { plain, poetic }] of Object.entries(names)) {
         await openChart(page, { lang });
@@ -291,14 +291,15 @@ for (const profile of profiles) {
         const members = await page.locator('.relationship-chip .relationship-chip-member').allTextContents();
         assert.deepEqual(members.map((member) => member.split(' · ')[1]), [plain[0], plain[3]]);
         await page.locator('.relationship-chip').click();
-        assert.equal(await page.locator('#relationship-detail h3').textContent(), lang === 'en' ? 'Stem combination' : 'Runkojen yhdistelmä');
+        assert.equal(await page.locator('#relationship-detail h3').textContent(), lang === 'en' ? 'Stem combination' : '天干合');
         assert.deepEqual(await page.locator('#relationship-detail .relationship-member > .relationship-position').allTextContents(),
           [plain[0], plain[3]]);
         await page.locator('[data-context="roots"]').click();
         assert.deepEqual(await page.locator('#context-detail .relationship-member > .relationship-position').allTextContents(),
           plain.slice(0, 3));
         await page.locator('.pillar-identity[data-pillar="year"]').click();
-        assert.equal(await page.locator('#pillar-detail h3').textContent(), `${plain[3]} · 丁卯 Ding Mao`);
+        // Chinese writes no pinyin.
+        assert.equal(await page.locator('#pillar-detail h3').textContent(), lang === 'en' ? `${plain[3]} · 丁卯 Ding Mao` : `${plain[3]} · 丁卯`);
       }
     });
   });

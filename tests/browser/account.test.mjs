@@ -76,11 +76,11 @@ for (const profile of profiles) {
       await page.locator('#account-send').click();
       assert.equal(await text(page, '#account-language-status'), 'Choose the account’s language.');
       assert.deepEqual(codes, []);
-      await page.locator('#account-language input[value="fi"]').check();
+      await page.locator('#account-language input[value="zh"]').check();
       await page.locator('#account-send').click();
       await page.locator('#account-code-step').waitFor({ state: 'visible' });
       assert.deepEqual(codes, [{
-        email, purpose: 'create', language: 'fi', page_language: 'en', turnstile: 'XXXX.DUMMY.TOKEN.XXXX',
+        email, purpose: 'create', language: 'zh', page_language: 'en', turnstile: 'XXXX.DUMMY.TOKEN.XXXX',
       }]);
       assert.equal(await text(page, '#account-title'), 'Check your email');
       assert.equal(await text(page, '#account-sent'), `We sent a code to ${email}. It works once, for 10 minutes.`);
@@ -88,7 +88,7 @@ for (const profile of profiles) {
       assert.equal(await page.evaluate(() => window.__turnstile.resets), 1);
       // The email speaks the account's language.
       const mail = await readMail(email);
-      assert.match(mail.subject, /^Koodi tilisi luomiseen: \d{3} \d{3}$/);
+      assert.match(mail.subject, /^创建账户的验证码：\d{3} \d{3}$/);
       // A wrong code is said, and the dialog stays at the code.
       await page.locator('#account-code').fill(String((Number(mail.code) + 1) % 1000000).padStart(6, '0'));
       await page.locator('#account-verify').click();
@@ -101,30 +101,30 @@ for (const profile of profiles) {
       await settled(page);
       assert.equal(await dialogIsOpen(page), false);
       // The account's language is the page's now, and the chart was asked for in it, once.
-      assert.equal(await page.evaluate(() => document.documentElement.lang), 'fi');
-      assert.deepEqual(asked.map((body) => body.lang), ['fi']);
-      assert.equal(new URLSearchParams(new URL(page.url()).hash.split('?')[1]).get('lang'), 'fi');
-      assert.equal(await text(page, '#account-btn'), 'Tili');
+      assert.equal(await page.evaluate(() => document.documentElement.lang), 'zh-Hans');
+      assert.deepEqual(asked.map((body) => body.lang), ['zh']);
+      assert.equal(new URLSearchParams(new URL(page.url()).hash.split('?')[1]).get('lang'), 'zh');
+      assert.equal(await text(page, '#account-btn'), '账户');
       // The code that made the account welcomed it too, in its language.
-      assert.equal((await readMail(email)).subject, 'Tervetuloa Eightchordiin');
+      assert.equal((await readMail(email)).subject, '欢迎来到 Eightchord');
     });
 
     check('an account signs in in its own language, without choosing one', async (page) => {
       const account = await newAccount(playwright, { language: 'en', label: 'returning' });
-      await visit(page, { lang: 'fi' });
-      assert.equal(await text(page, '#account-btn'), 'Kirjaudu');
+      await visit(page, { lang: 'zh' });
+      assert.equal(await text(page, '#account-btn'), '登录');
       // The button that says Sign in opens signing in, with making an account a press away.
       await page.locator('#account-btn').click();
       await dialogOpens(page);
-      assert.equal(await text(page, '#account-title'), 'Kirjaudu sisään');
-      assert.equal(await text(page, '#account-lead'), 'Lähetämme kirjautumiskoodin sähköpostiisi.');
+      assert.equal(await text(page, '#account-title'), '登录');
+      assert.equal(await text(page, '#account-lead'), '我们会把登录验证码发到你的邮箱。');
       assert.equal(await page.locator('#account-language').isVisible(), false);
-      assert.equal(await text(page, '#account-mode'), 'Ei vielä tiliä? Luo maksuton tili');
+      assert.equal(await text(page, '#account-mode'), '还没有账户？免费创建一个');
       // The address in another case is the same account's.
       const typed = account.email.toUpperCase();
       await sendCode(page, typed);
       assert.equal(await text(page, '#account-sent'),
-        `Jos osoitteella ${typed} on tili, lähetimme sille koodin. Se toimii kerran, 10 minuutin ajan.`);
+        `如果 ${typed} 有账户，我们已把验证码发给它。它只能使用一次，10 分钟内有效。`);
       assert.match((await readMail(account.email)).subject, /^Your sign-in code: \d{3} \d{3}$/);
       await enterCode(page, account.email);
       await dialogCloses(page);
@@ -195,23 +195,23 @@ for (const profile of profiles) {
       assert.equal(await text(page, '#account-plan'), 'Plan: Free');
       assert.equal(await page.locator('[data-account-lang="en"]').getAttribute('aria-pressed'), 'true');
       // The account's language: the page takes it, and so do the account's emails.
-      await page.locator('[data-account-lang="fi"]').click();
-      await page.locator('#account-status').filter({ hasText: 'Tallennettu.' }).waitFor();
-      assert.equal(await page.evaluate(() => document.documentElement.lang), 'fi');
-      assert.equal(await page.locator('[data-account-lang="fi"]').getAttribute('aria-pressed'), 'true');
+      await page.locator('[data-account-lang="zh"]').click();
+      await page.locator('#account-status').filter({ hasText: '已保存。' }).waitFor();
+      assert.equal(await page.evaluate(() => document.documentElement.lang), 'zh-Hans');
+      assert.equal(await page.locator('[data-account-lang="zh"]').getAttribute('aria-pressed'), 'true');
       const stored = await asAccount(playwright, account, async (request) => (await request.get('/api/account')).json());
-      assert.equal(stored.language, 'fi');
+      assert.equal(stored.language, 'zh');
       // Everything kept for the account, as a file.
       const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#account-export').click()]);
       assert.equal(download.suggestedFilename(), 'eightchord-account.json');
       const exported = JSON.parse(await readFile(await download.path(), 'utf8'));
-      assert.deepEqual([exported.account.email, exported.account.language], [account.email, 'fi']);
+      assert.deepEqual([exported.account.email, exported.account.language], [account.email, 'zh']);
       await page.locator('#account-status').filter({ hasText: 'eightchord-account.json' }).waitFor();
       // Signing out: the dialog says so and offers signing in again; the session is gone.
       await page.locator('#account-sign-out').click();
-      await page.locator('#account-notice').filter({ hasText: 'Olet kirjautunut ulos.' }).waitFor();
-      assert.equal(await text(page, '#account-title'), 'Kirjaudu sisään');
-      assert.equal(await text(page, '#account-btn'), 'Kirjaudu');
+      await page.locator('#account-notice').filter({ hasText: '你已退出登录。' }).waitFor();
+      assert.equal(await text(page, '#account-title'), '登录');
+      assert.equal(await text(page, '#account-btn'), '登录');
       assert.equal(await statusOf(account), 401);
       await page.locator('#account-dialog [data-close-dialog]').click();
       await dialogCloses(page);
@@ -275,15 +275,15 @@ for (const profile of profiles) {
       await page.locator('#palette-input').fill('account');
       await page.keyboard.press('Enter');
       await dialogOpens(page);
-      await page.locator('[data-account-lang="fi"]:not([disabled])').click();
-      await page.locator('#account-status').filter({ hasText: 'Tallennettu.' }).waitFor();
+      await page.locator('[data-account-lang="zh"]:not([disabled])').click();
+      await page.locator('#account-status').filter({ hasText: '已保存。' }).waitFor();
       await page.locator('#account-dialog [data-close-dialog]').click();
       await dialogCloses(page);
       await page.waitForFunction(() => !document.getElementById('chart-view').hasAttribute('aria-busy'));
       await settled(page);
-      assert.deepEqual(asked.map((body) => body.lang), ['en', 'fi']);
-      assert.equal(await page.locator('#chart-language button[data-chart-lang="fi"]').getAttribute('aria-pressed'), 'true');
-      assert.equal(new URLSearchParams(new URL(page.url()).hash.slice('#chart?'.length)).get('lang'), 'fi');
+      assert.deepEqual(asked.map((body) => body.lang), ['en', 'zh']);
+      assert.equal(await page.locator('#chart-language button[data-chart-lang="zh"]').getAttribute('aria-pressed'), 'true');
+      assert.equal(new URLSearchParams(new URL(page.url()).hash.slice('#chart?'.length)).get('lang'), 'zh');
     });
 
     check("a chart on its way while the account's language is set in its menu is drawn in the language set last", async (page) => {
@@ -311,9 +311,9 @@ for (const profile of profiles) {
       await holding[0];
       await page.locator('#account-btn').click();
       await dialogOpens(page);
-      await page.locator('[data-account-lang="fi"]:not([disabled])').click();
-      await page.locator('#account-status').filter({ hasText: 'Tallennettu.' }).waitFor();
-      // The answer in English comes: the chart is asked for again in Finnish, which is held
+      await page.locator('[data-account-lang="zh"]:not([disabled])').click();
+      await page.locator('#account-status').filter({ hasText: '已保存。' }).waitFor();
+      // The answer in English comes: the chart is asked for again in Chinese, which is held
       // while English is set again.
       releases[0]();
       await holding[1];
@@ -321,19 +321,19 @@ for (const profile of profiles) {
       await page.locator('#account-status').filter({ hasText: 'Saved.' }).waitFor();
       await page.locator('#account-dialog [data-close-dialog]').click();
       await dialogCloses(page);
-      // The answer in Finnish comes after: the chart is asked for again in English.
+      // The answer in Chinese comes after: the chart is asked for again in English.
       releases[1]();
       await page.locator('#chart-view').waitFor({ state: 'visible' });
       await settled(page);
-      assert.deepEqual(asked.map((body) => body.lang), ['en', 'fi', 'en']);
+      assert.deepEqual(asked.map((body) => body.lang), ['en', 'zh', 'en']);
       assert.equal(new URLSearchParams(new URL(page.url()).hash.slice('#chart?'.length)).get('lang'), 'en');
       assert.equal(await page.locator('#chart-language button[data-chart-lang="en"]').getAttribute('aria-pressed'), 'true');
       assert.match(await page.locator('#chart-solar-time').textContent(), /^True solar time/);
     });
 
     check('swapping a comparison after the session ended asks for a sign-in first', async (page) => {
-      // A Finnish account, on a page in English.
-      const account = await newAccount(playwright, { language: 'fi', label: 'swap-ended' });
+      // A Chinese account, on a page in English.
+      const account = await newAccount(playwright, { language: 'zh', label: 'swap-ended' });
       await signInPage(page, account);
       await visit(page, { lang: 'en' });
       await askForChart(page);
@@ -361,13 +361,13 @@ for (const profile of profiles) {
       for (const side of ['a', 'b']) {
         const frame = page.frameLocator(`#compare-charts .compare-frame[data-side="${side}"]`);
         await frame.locator('#chart-view:not(.hidden) #pillars .card').first().waitFor({ state: 'attached' });
-        assert.equal(await frame.locator('html').getAttribute('lang'), 'fi');
+        assert.equal(await frame.locator('html').getAttribute('lang'), 'zh-Hans');
       }
       const address = new URLSearchParams(new URL(page.url()).hash.slice('#compare?'.length));
       assert.equal(new URLSearchParams(address.get('a')).get('date'), '1990-05-09');
       assert.equal(new URLSearchParams(address.get('b')).get('date'), BIRTH.date);
-      assert.deepEqual(['a', 'b'].map((key) => new URLSearchParams(address.get(key)).get('lang')), ['fi', 'fi']);
-      assert.equal(await page.locator('#compare-language button[data-compare-lang="fi"]').getAttribute('aria-pressed'), 'true');
+      assert.deepEqual(['a', 'b'].map((key) => new URLSearchParams(address.get(key)).get('lang')), ['zh', 'zh']);
+      assert.equal(await page.locator('#compare-language button[data-compare-lang="zh"]').getAttribute('aria-pressed'), 'true');
     });
 
     check('deleting the account needs its address typed again', async (page) => {
@@ -407,7 +407,7 @@ for (const profile of profiles) {
     });
 
     check('a comparison opened without an account asks once, before its frames do', async (page) => {
-      const account = await newAccount(playwright, { language: 'fi', label: 'compare' });
+      const account = await newAccount(playwright, { language: 'zh', label: 'compare' });
       const pair = new URLSearchParams({
         a: link(BIRTH.date, BIRTH.time, 'en').toString(), b: link('1990-05-09', '12:00', 'en').toString(),
       });
@@ -420,10 +420,10 @@ for (const profile of profiles) {
       for (const side of ['a', 'b']) {
         const frame = page.frameLocator(`#compare-charts .compare-frame[data-side="${side}"]`);
         await frame.locator('#chart-view:not(.hidden) #pillars .card').first().waitFor({ state: 'attached' });
-        assert.equal(await frame.locator('html').getAttribute('lang'), 'fi');
+        assert.equal(await frame.locator('html').getAttribute('lang'), 'zh-Hans');
       }
       const address = new URLSearchParams(new URL(page.url()).hash.slice('#compare?'.length));
-      assert.deepEqual(['a', 'b'].map((side) => new URLSearchParams(address.get(side)).get('lang')), ['fi', 'fi']);
+      assert.deepEqual(['a', 'b'].map((side) => new URLSearchParams(address.get(side)).get('lang')), ['zh', 'zh']);
     });
 
     check('a code asked for is said as asked, even if the dialog changes side meanwhile', async (page) => {
@@ -459,7 +459,7 @@ for (const profile of profiles) {
     });
 
     check('the dialog fits the screen, and scrolls inside itself', async (page) => {
-      await visit(page, { lang: 'fi' });
+      await visit(page, { lang: 'zh' });
       await page.locator('#account-btn').click();
       await dialogOpens(page);
       // Making an account, the dialog's tallest side.

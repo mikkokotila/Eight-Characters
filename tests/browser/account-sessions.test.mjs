@@ -111,7 +111,7 @@ const refusedWhileSigningIn = async (page, first) => {
     assert.equal((await request.delete('/api/account/session')).status(), 204);
   });
   const chart = await holdAnswer(page, '**/api/four_pillars', 'POST');
-  await page.locator('#chart-language button[data-chart-lang="fi"]').click();
+  await page.locator('#chart-language button[data-chart-lang="zh"]').click();
   await chart.answered;
   await page.keyboard.press('ControlOrMeta+k');
   await page.locator('#palette-input').fill('tili');
@@ -138,15 +138,15 @@ for (const profile of profiles) {
       await asAccount(playwright, account, async (request) => {
         assert.equal((await request.delete('/api/account/sessions', { data: { key: account.key } })).status(), 204);
       });
-      await page.locator('#chart-language button[data-chart-lang="fi"]').click();
+      await page.locator('#chart-language button[data-chart-lang="zh"]').click();
       await dialogOpens(page);
-      assert.equal(await text(page, '#account-notice'), 'Istuntosi päättyi. Kirjaudu uudelleen.');
-      assert.equal(await text(page, '#account-title'), 'Kirjaudu sisään');
+      assert.equal(await text(page, '#account-notice'), '你的会话已结束。请重新登录。');
+      assert.equal(await text(page, '#account-title'), '登录');
       await signInThroughDialog(page, account.email);
       await page.waitForFunction(() => !document.getElementById('chart-view').hasAttribute('aria-busy'));
       await settled(page);
       // Asked again once, in the account's language, which the page took when signing in.
-      assert.deepEqual(asked.map((body) => body.lang), ['en', 'fi', 'en']);
+      assert.deepEqual(asked.map((body) => body.lang), ['en', 'zh', 'en']);
       assert.equal(await page.evaluate(() => document.documentElement.lang), 'en');
       assert.equal(await page.locator('#chart-view').isVisible(), true);
     });
@@ -181,7 +181,7 @@ for (const profile of profiles) {
         await held;
         return route.fulfill({ status: 401, json: { detail: 'Sign in to continue.' } });
       });
-      await page.locator('#chart-language button[data-chart-lang="fi"]').click();
+      await page.locator('#chart-language button[data-chart-lang="zh"]').click();
       await asked;
       // Signed out on every device, from another one; then back past the form to the
       // first chart, which is refused, asks for a sign-in, and is drawn.
@@ -370,22 +370,22 @@ for (const profile of profiles) {
       await page.locator('.location-suggestion').click();
       await page.locator('#create-chart-btn').click();
       await answered;
-      // The account's language is set to Finnish meanwhile, in the dialog.
+      // The account's language is set to Chinese meanwhile, in the dialog.
       await page.locator('#account-btn').click();
       await dialogOpens(page);
-      await page.locator('[data-account-lang="fi"]').click();
+      await page.locator('[data-account-lang="zh"]').click();
       await page.waitForFunction(() =>
-        document.querySelector('[data-account-lang="fi"]').getAttribute('aria-pressed') === 'true');
+        document.querySelector('[data-account-lang="zh"]').getAttribute('aria-pressed') === 'true');
       await page.locator('#account-dialog [data-close-dialog]').click();
       await dialogCloses(page);
       release();
       await page.locator('#compare-view').waitFor({ state: 'visible' });
       // Time for the page to act on the answer, as it would have, by naming English.
       await page.waitForTimeout(500);
-      assert.equal(await page.locator('[data-account-lang="fi"]').getAttribute('aria-pressed'), 'true');
+      assert.equal(await page.locator('[data-account-lang="zh"]').getAttribute('aria-pressed'), 'true');
       assert.equal(await page.locator('[data-account-lang="en"]').getAttribute('aria-pressed'), 'false');
       const stored = await asAccount(playwright, account, async (request) => (await request.get('/api/account')).json());
-      assert.equal(stored.language, 'fi');
+      assert.equal(stored.language, 'zh');
     });
 
     check('the menu names the account another tab signed in to, and exports its data', async (page) => {
@@ -405,7 +405,7 @@ for (const profile of profiles) {
 
     check("a comparison's check takes the account another tab signed in to", async (page) => {
       const earlier = await newAccount(playwright, { language: 'en', label: 'pair-a' });
-      const later = await newAccount(playwright, { language: 'fi', label: 'pair-b' });
+      const later = await newAccount(playwright, { language: 'zh', label: 'pair-b' });
       await signInPage(page, earlier);
       await visit(page, { lang: 'en' });
       await askForChart(page);
@@ -421,11 +421,11 @@ for (const profile of profiles) {
       await page.locator('#create-chart-btn').click();
       // Taken as a sign-in here: the page speaks the account's language, and so do both
       // charts, and the address that names them.
-      await page.waitForFunction(() => document.documentElement.lang === 'fi');
+      await page.waitForFunction(() => document.documentElement.lang === 'zh-Hans');
       await page.locator('#compare-view').waitFor({ state: 'visible' });
       const address = new URLSearchParams(new URL(page.url()).hash.slice('#compare?'.length));
-      assert.equal(new URLSearchParams(address.get('a')).get('lang'), 'fi');
-      assert.equal(new URLSearchParams(address.get('b')).get('lang'), 'fi');
+      assert.equal(new URLSearchParams(address.get('a')).get('lang'), 'zh');
+      assert.equal(new URLSearchParams(address.get('b')).get('lang'), 'zh');
       for (const side of ['a', 'b']) {
         const frame = page.frameLocator(`#compare-charts .compare-frame[data-side="${side}"]`);
         await frame.locator('#chart-view:not(.hidden) #pillars .card').first().waitFor({ state: 'attached' });
@@ -520,14 +520,14 @@ for (const profile of profiles) {
       await page.locator('#account-who').filter({ hasText: `Signed in as ${account.email}` }).waitFor();
       await page.locator('#account-dialog [data-close-dialog]').click();
       await dialogCloses(page);
-      // Another tab sets the account's language to Finnish.
+      // Another tab sets the account's language to Chinese.
       await asAccount(playwright, account, async (request) => {
-        assert.equal((await request.patch('/api/account', { data: { language: 'fi', key: account.key } })).status(), 200);
+        assert.equal((await request.patch('/api/account', { data: { language: 'zh', key: account.key } })).status(), 200);
       });
       await page.locator('#account-btn').click();
       await dialogOpens(page);
       await page.waitForFunction(() =>
-        document.querySelector('[data-account-lang="fi"]').getAttribute('aria-pressed') === 'true');
+        document.querySelector('[data-account-lang="zh"]').getAttribute('aria-pressed') === 'true');
       // And English can be set again from here.
       await page.locator('[data-account-lang="en"]').click();
       await page.waitForFunction(() =>
@@ -646,19 +646,19 @@ for (const profile of profiles) {
         await held;
         return route.fulfill({ status: 401, json: { detail: 'Sign in to continue.' } });
       });
-      await page.locator('#chart-language button[data-chart-lang="fi"]').click();
+      await page.locator('#chart-language button[data-chart-lang="zh"]').click();
       await asked;
       // Another tab signs out, and in again to the same account.
       const renewed = await newSession(playwright, account);
       await switchInAnotherTab(page, account, renewed);
       release();
       // The refusal is checked: the browser holds a session, and the chart is drawn
-      // in Finnish without asking for a sign-in.
-      await page.waitForFunction(() => document.documentElement.lang === 'fi'
+      // in Chinese without asking for a sign-in.
+      await page.waitForFunction(() => document.documentElement.lang === 'zh-Hans'
         && !document.getElementById('chart-view').hasAttribute('aria-busy'));
       await settled(page);
       assert.equal(await dialogIsOpen(page), false);
-      assert.equal(await text(page, '#account-btn'), 'Tili');
+      assert.equal(await text(page, '#account-btn'), '账户');
       assert.equal(await page.locator('#chart-view').isVisible(), true);
     });
 
@@ -675,7 +675,7 @@ for (const profile of profiles) {
         assert.equal((await request.delete('/api/account/sessions', { data: { key: account.key } })).status(), 204);
       });
       const check = await holdAnswer(page, '**/api/account');
-      await page.locator('#chart-language button[data-chart-lang="fi"]').click();
+      await page.locator('#chart-language button[data-chart-lang="zh"]').click();
       await check.answered;
       // Back to the form meanwhile: that chart is no longer wanted.
       await page.goBack();
@@ -737,25 +737,25 @@ for (const profile of profiles) {
       const check = await holdAnswer(page, '**/api/account');
       await askForChart(page);
       await check.answered;
-      // The account's language is set to Finnish meanwhile, in its menu.
+      // The account's language is set to Chinese meanwhile, in its menu.
       await page.locator('#account-btn').click();
       await dialogOpens(page);
-      await page.locator('[data-account-lang="fi"]:not([disabled])').click();
+      await page.locator('[data-account-lang="zh"]:not([disabled])').click();
       await page.waitForFunction(() =>
-        document.querySelector('[data-account-lang="fi"]').getAttribute('aria-pressed') === 'true');
+        document.querySelector('[data-account-lang="zh"]').getAttribute('aria-pressed') === 'true');
       check.release();
       // The chart, asked for again once the check found the session, is drawn.
       await page.locator('#account-dialog [data-close-dialog]').click();
       await dialogCloses(page);
       await page.locator('#chart-view').waitFor({ state: 'visible' });
       await settled(page);
-      assert.equal(await page.locator('[data-account-lang="fi"]').getAttribute('aria-pressed'), 'true');
+      assert.equal(await page.locator('[data-account-lang="zh"]').getAttribute('aria-pressed'), 'true');
       const stored = await asAccount(playwright, account, async (request) => (await request.get('/api/account')).json());
-      assert.equal(stored.language, 'fi');
+      assert.equal(stored.language, 'zh');
     });
 
     check("a sign-in answered after the page took another tab's session leaves that one", async (page) => {
-      const earlier = await newAccount(playwright, { language: 'fi', label: 'late-in-a' });
+      const earlier = await newAccount(playwright, { language: 'zh', label: 'late-in-a' });
       const later = await newAccount(playwright, { language: 'en', label: 'late-in-b' });
       await signInPage(page, earlier);
       const chart = await refusedWhileSigningIn(page, earlier);
@@ -772,7 +772,7 @@ for (const profile of profiles) {
       chart.release();
       await page.waitForFunction(() => document.documentElement.lang === 'en');
       // The sign-in's answer comes last. The page keeps the account the browser holds,
-      // and its language (taking the sign-in's would turn the page Finnish).
+      // and its language (taking the sign-in's would turn the page Chinese).
       await signIn.release();
       await dialogCloses(page);
       await page.waitForTimeout(300);
@@ -786,7 +786,7 @@ for (const profile of profiles) {
 
     check("a sign-in that sets its cookie after the page took another tab's session signs the page in", async (page) => {
       const first = await newAccount(playwright, { language: 'en', label: 'set-late-a' });
-      const signing = await newAccount(playwright, { language: 'fi', label: 'set-late-b' });
+      const signing = await newAccount(playwright, { language: 'zh', label: 'set-late-b' });
       const other = await newAccount(playwright, { language: 'en', label: 'set-late-c' });
       await signInPage(page, first);
       const chart = await refusedWhileSigningIn(page, first);
@@ -806,8 +806,8 @@ for (const profile of profiles) {
       // in to its account, and speaks its language.
       signIn.release();
       await dialogCloses(page);
-      await page.waitForFunction(() => document.documentElement.lang === 'fi');
-      assert.equal(await text(page, '#account-btn'), 'Tili');
+      await page.waitForFunction(() => document.documentElement.lang === 'zh-Hans');
+      assert.equal(await text(page, '#account-btn'), '账户');
       await page.keyboard.press('ControlOrMeta+k');
       await page.locator('#palette-input').fill('tili');
       await page.keyboard.press('Enter');
@@ -845,8 +845,8 @@ for (const profile of profiles) {
       const charts = asked.length;
       await signIn.release();
       await page.locator('#account-start').waitFor({ state: 'visible' });
-      assert.equal(await text(page, '#account-notice'), 'Istuntosi päättyi. Kirjaudu uudelleen.');
-      assert.equal(await text(page, '#account-btn'), 'Kirjaudu');
+      assert.equal(await text(page, '#account-notice'), '你的会话已结束。请重新登录。');
+      assert.equal(await text(page, '#account-btn'), '登录');
       await page.waitForTimeout(300);
       assert.equal(await dialogIsOpen(page), true);
       assert.equal(asked.length, charts);
@@ -876,7 +876,7 @@ for (const profile of profiles) {
         await chartHeld;
         return route.fulfill({ status: 401, json: { detail: 'Sign in to continue.' } });
       });
-      await page.locator('#chart-language button[data-chart-lang="fi"]').click();
+      await page.locator('#chart-language button[data-chart-lang="zh"]').click();
       // The account's menu opens, and names the account.
       await page.keyboard.press('ControlOrMeta+k');
       await page.locator('#palette-input').fill('tili');
@@ -887,36 +887,36 @@ for (const profile of profiles) {
       // now, is refused too and held on its way.
       // The menu names its cached account before its session check finishes. Wait for
       // that check so its answer cannot consume the refusal held below.
-      await page.locator('[data-account-lang="fi"]:not([disabled])').waitFor({ state: 'visible' });
+      await page.locator('[data-account-lang="zh"]:not([disabled])').waitFor({ state: 'visible' });
       await asAccount(playwright, account, async (request) => {
         assert.equal((await request.delete('/api/account/session')).status(), 204);
       });
       const check = await holdAnswer(page, '**/api/account');
       releaseChart();
       await check.answered;
-      // Another tab signs in to the account again. Finnish is set in the menu, in that
+      // Another tab signs in to the account again. Chinese is set in the menu, in that
       // session, and the answer held on its way.
       const renewed = await newSession(playwright, account);
       await page.context().addCookies(renewed.cookies);
       const patch = await holdAnswer(page, '**/api/account', 'PATCH');
-      await page.locator('[data-account-lang="fi"]:not([disabled])').click();
+      await page.locator('[data-account-lang="zh"]:not([disabled])').click();
       await patch.answered;
       // The check's refusal, the older answer, comes first: the dialog asks for a sign-in.
       check.release();
       await page.locator('#account-start').waitFor({ state: 'visible' });
       // The language's answer, the newer, comes last: the session holds, and the page is
-      // signed in to it, in Finnish, and draws the chart.
+      // signed in to it, in Chinese, and draws the chart.
       const charts = asked.length;
       patch.release();
       await dialogCloses(page);
       await page.waitForFunction(() => !document.getElementById('chart-view').hasAttribute('aria-busy'));
       await settled(page);
-      assert.equal(await text(page, '#account-btn'), 'Tili');
-      assert.equal(await page.evaluate(() => document.documentElement.lang), 'fi');
+      assert.equal(await text(page, '#account-btn'), '账户');
+      assert.equal(await page.evaluate(() => document.documentElement.lang), 'zh-Hans');
       assert.equal(asked.length, charts + 1);
       assert.equal(await page.locator('#chart-view').isVisible(), true);
       const stored = await asAccount(playwright, renewed, async (request) => (await request.get('/api/account')).json());
-      assert.equal(stored.language, 'fi');
+      assert.equal(stored.language, 'zh');
     });
 
     check('a language answered after newer checks keeps the language they found', async (page) => {
@@ -939,12 +939,12 @@ for (const profile of profiles) {
       await page.locator('#compare-view').waitFor({ state: 'visible' });
       await page.goBack();
       await page.locator('#compare-note').waitFor({ state: 'visible' });
-      // Finnish is set in the menu, and the answer held on its way.
+      // Chinese is set in the menu, and the answer held on its way.
       await page.locator('#account-btn').click();
       await dialogOpens(page);
       await page.locator('#account-who').filter({ hasText: `Signed in as ${account.email}` }).waitFor();
       const patch = await holdAnswer(page, '**/api/account', 'PATCH');
-      await page.locator('[data-account-lang="fi"]:not([disabled])').click();
+      await page.locator('[data-account-lang="zh"]:not([disabled])').click();
       await patch.answered;
       // Another tab signs in to another account, which the comparison, come forward, takes.
       await page.context().addCookies(other.cookies);
@@ -961,12 +961,12 @@ for (const profile of profiles) {
       await page.locator('#compare-note').waitFor({ state: 'visible' });
       await page.goForward();
       await page.locator('#account-who').filter({ hasText: `Signed in as ${account.email}` }).waitFor();
-      // Finnish's answer, the older, comes last: the page keeps English, the newer, and
+      // Chinese's answer, the older, comes last: the page keeps English, the newer, and
       // says that nothing was done.
       patch.release();
       await page.locator('#account-status').filter({ hasText: 'The account changed meanwhile: nothing was done.' }).waitFor();
       assert.equal(await page.locator('[data-account-lang="en"]').getAttribute('aria-pressed'), 'true');
-      assert.equal(await page.locator('[data-account-lang="fi"]').getAttribute('aria-pressed'), 'false');
+      assert.equal(await page.locator('[data-account-lang="zh"]').getAttribute('aria-pressed'), 'false');
       assert.equal(await page.evaluate(() => document.documentElement.lang), 'en');
       const stored = await asAccount(playwright, renewed, async (request) => (await request.get('/api/account')).json());
       assert.equal(stored.language, 'en');
@@ -991,12 +991,12 @@ for (const profile of profiles) {
       await page.locator('#compare-view').waitFor({ state: 'visible' });
       await page.goBack();
       await page.locator('#compare-note').waitFor({ state: 'visible' });
-      // Finnish is set in the menu, and the request held before it reaches the server.
+      // Chinese is set in the menu, and the request held before it reaches the server.
       await page.locator('#account-btn').click();
       await dialogOpens(page);
       await page.locator('#account-who').filter({ hasText: `Signed in as ${account.email}` }).waitFor();
       const patch = await holdRequest(page, '**/api/account', 'PATCH');
-      await page.locator('[data-account-lang="fi"]:not([disabled])').click();
+      await page.locator('[data-account-lang="zh"]:not([disabled])').click();
       await patch.sent;
       // The comparison, come forward, checks the session: the newer question, answered
       // while the account is still in English.
@@ -1005,14 +1005,14 @@ for (const profile of profiles) {
       await page.goForward();
       assert.equal((await (await checked).json()).language, 'en');
       await page.locator('#compare-view').waitFor({ state: 'visible' });
-      // Finnish reaches the server now, after that answer: the page keeps it, the later
+      // Chinese reaches the server now, after that answer: the page keeps it, the later
       // change, and says it is saved.
       patch.release();
-      await page.locator('#account-status').filter({ hasText: 'Tallennettu.' }).waitFor();
-      assert.equal(await page.locator('[data-account-lang="fi"]').getAttribute('aria-pressed'), 'true');
-      assert.equal(await page.evaluate(() => document.documentElement.lang), 'fi');
+      await page.locator('#account-status').filter({ hasText: '已保存。' }).waitFor();
+      assert.equal(await page.locator('[data-account-lang="zh"]').getAttribute('aria-pressed'), 'true');
+      assert.equal(await page.evaluate(() => document.documentElement.lang), 'zh-Hans');
       const stored = await asAccount(playwright, account, async (request) => (await request.get('/api/account')).json());
-      assert.equal(stored.language, 'fi');
+      assert.equal(stored.language, 'zh');
     });
 
     check('a menu check answered after a newer one keeps the later change it read', async (page) => {
@@ -1043,14 +1043,14 @@ for (const profile of profiles) {
       // The comparison, come forward, asks too, the newer question, and finds English.
       await page.goForward();
       await page.locator('#compare-view').waitFor({ state: 'visible' });
-      // Another tab sets Finnish; the menu's question reaches the server after that.
+      // Another tab sets Chinese; the menu's question reaches the server after that.
       await asAccount(playwright, account, async (request) => {
-        assert.equal((await request.patch('/api/account', { data: { language: 'fi', key: account.key } })).status(), 200);
+        assert.equal((await request.patch('/api/account', { data: { language: 'zh', key: account.key } })).status(), 200);
       });
       menu.release();
-      // Its answer, the older question's, is the later change: the menu shows Finnish.
+      // Its answer, the older question's, is the later change: the menu shows Chinese.
       await page.waitForFunction(() =>
-        document.querySelector('[data-account-lang="fi"]').getAttribute('aria-pressed') === 'true');
+        document.querySelector('[data-account-lang="zh"]').getAttribute('aria-pressed') === 'true');
       assert.equal(await page.locator('[data-account-lang="en"]').getAttribute('aria-pressed'), 'false');
     });
 
@@ -1060,16 +1060,16 @@ for (const profile of profiles) {
       await visit(page, { lang: 'en' });
       // Another tab changes the account's language seven times within moments: each
       // change moves its updated_at a second on, ahead of the clock. The menu shows the
-      // last, Finnish.
+      // last, Chinese.
       await asAccount(playwright, first, async (request) => {
-        for (const language of ['fi', 'en', 'fi', 'en', 'fi', 'en', 'fi']) {
+        for (const language of ['zh', 'en', 'zh', 'en', 'zh', 'en', 'zh']) {
           assert.equal((await request.patch('/api/account', { data: { language, key: first.key } })).status(), 200);
         }
       });
       await page.locator('#account-btn').click();
       await dialogOpens(page);
       await page.waitForFunction(() =>
-        document.querySelector('[data-account-lang="fi"]').getAttribute('aria-pressed') === 'true');
+        document.querySelector('[data-account-lang="zh"]').getAttribute('aria-pressed') === 'true');
       await page.locator('#account-dialog [data-close-dialog]').click();
       await dialogCloses(page);
       // Another tab deletes the account, makes it again with the address, in English, and
@@ -1084,7 +1084,7 @@ for (const profile of profiles) {
       await dialogOpens(page);
       await page.waitForFunction(() =>
         document.querySelector('[data-account-lang="en"]').getAttribute('aria-pressed') === 'true');
-      assert.equal(await page.locator('[data-account-lang="fi"]').getAttribute('aria-pressed'), 'false');
+      assert.equal(await page.locator('[data-account-lang="zh"]').getAttribute('aria-pressed'), 'false');
     });
 
     check('a chart left while its check reads a later language keeps that language', async (page) => {
@@ -1104,11 +1104,11 @@ for (const profile of profiles) {
         await chartHeld;
         return route.fulfill({ status: 401, json: { detail: 'Sign in to continue.' } });
       });
-      await page.locator('#chart-language button[data-chart-lang="fi"]').click();
-      // Another tab sets Finnish. The refused chart's check of the session reads it, and
+      await page.locator('#chart-language button[data-chart-lang="zh"]').click();
+      // Another tab sets Chinese. The refused chart's check of the session reads it, and
       // its answer is held on its way.
       await asAccount(playwright, account, async (request) => {
-        assert.equal((await request.patch('/api/account', { data: { language: 'fi', key: account.key } })).status(), 200);
+        assert.equal((await request.patch('/api/account', { data: { language: 'zh', key: account.key } })).status(), 200);
       });
       const check = await holdAnswer(page, '**/api/account');
       releaseChart();
@@ -1116,16 +1116,16 @@ for (const profile of profiles) {
       // Back to the form meanwhile: that chart is no longer wanted.
       await page.goBack();
       await page.locator('#chart-form').waitFor({ state: 'visible' });
-      // The answer still tells of the account: its menu has Finnish, the later change,
+      // The answer still tells of the account: its menu has Chinese, the later change,
       // and no sign-in is asked for.
       check.release();
       await page.waitForFunction(() =>
-        document.querySelector('[data-account-lang="fi"]').getAttribute('aria-pressed') === 'true');
+        document.querySelector('[data-account-lang="zh"]').getAttribute('aria-pressed') === 'true');
       assert.equal(await dialogIsOpen(page), false);
     });
 
     check('Download my data for an account made again in another tab does nothing, and says so', async (page) => {
-      const first = await newAccount(playwright, { language: 'fi', label: 'export-again' });
+      const first = await newAccount(playwright, { language: 'zh', label: 'export-again' });
       await signInPage(page, first);
       await visit(page, { lang: 'en' });
       let downloads = 0;
@@ -1134,7 +1134,7 @@ for (const profile of profiles) {
       await dialogOpens(page);
       await page.locator('#account-who').filter({ hasText: first.email }).waitFor();
       // Another tab deletes the account and makes it again with the address, in English,
-      // while this menu stays open on the first, in Finnish.
+      // while this menu stays open on the first, in Chinese.
       await asAccount(playwright, first, async (request) => {
         assert.equal((await request.delete('/api/account', { data: { email: first.email, key: first.key } })).status(), 204);
       });
@@ -1205,12 +1205,12 @@ for (const profile of profiles) {
       await page.locator('#compare-view').waitFor({ state: 'visible' });
       await page.goBack();
       await page.locator('#compare-note').waitFor({ state: 'visible' });
-      // Finnish is set in the menu, and the request held before it reaches the server.
+      // Chinese is set in the menu, and the request held before it reaches the server.
       await page.locator('#account-btn').click();
       await dialogOpens(page);
       await page.locator('#account-who').filter({ hasText: `Signed in as ${account.email}` }).waitFor();
       const patch = await holdRequest(page, '**/api/account', 'PATCH');
-      await page.locator('[data-account-lang="fi"]:not([disabled])').click();
+      await page.locator('[data-account-lang="zh"]:not([disabled])').click();
       await patch.sent;
       // Another tab signs in to another account, which the comparison, come forward, takes.
       await page.context().addCookies(other.cookies);
@@ -1226,18 +1226,18 @@ for (const profile of profiles) {
       await page.locator('#compare-note').waitFor({ state: 'visible' });
       await page.goForward();
       await check.answered;
-      // Finnish reaches the server now, and its answer comes while the page holds the
+      // Chinese reaches the server now, and its answer comes while the page holds the
       // other account; the check's answer, read before it, brings the first back.
       patch.release();
       await page.locator('#account-status').filter({ hasText: 'The account changed meanwhile: nothing was done.' }).waitFor();
       check.release();
       await page.locator('#account-who').filter({ hasText: account.email }).waitFor();
-      // The page keeps the later change it saw of that account: Finnish, which the page
+      // The page keeps the later change it saw of that account: Chinese, which the page
       // takes with it.
       await page.waitForFunction(() =>
-        document.querySelector('[data-account-lang="fi"]').getAttribute('aria-pressed') === 'true');
+        document.querySelector('[data-account-lang="zh"]').getAttribute('aria-pressed') === 'true');
       const stored = await asAccount(playwright, renewed, async (request) => (await request.get('/api/account')).json());
-      assert.equal(stored.language, 'fi');
+      assert.equal(stored.language, 'zh');
     });
 
     check('a session found ended while the menu is open asks for a sign-in, with its check', async (page) => {

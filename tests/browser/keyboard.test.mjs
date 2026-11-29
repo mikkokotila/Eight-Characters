@@ -163,7 +163,7 @@ for (const profile of profiles) {
       await press(page, 'ArrowDown', '?');
       assert.deepEqual(await openDialogs(page), ['keys-dialog']);
       const dialog = page.getByRole('dialog', { name: 'Keys' });
-      // In English, R reads the focused card; a Finnish chart has no readings, and no R.
+      // In English, R reads the focused card (and so in Chinese).
       // A chart without a gender has no luck pillars, and no luck keys.
       const rows = dialog.locator('.key-row').filter({ visible: true });
       assert.equal(await rows.count(), 8);
@@ -206,7 +206,7 @@ for (const profile of profiles) {
       const all = await options();
       for (const expected of ['Day Master · 己 Ji — Yin Earth Topic', 'Chou month Topic', 'Relationships · 1 Topic',
         'Stem combination · 壬 Ren · Hour – 丁 Ding · Year Relationships',
-        'Direct Wealth Roles', 'Hour · 壬申 Ren Shen Pillar', 'Ten Gods Show', 'FI Language',
+        'Direct Wealth Roles', 'Hour · 壬申 Ren Shen Pillar', 'Ten Gods Show', '中文 Language',
         'Copy link Chart', 'Edit Chart', 'New chart Chart', 'Keys Chart']) {
         assert.ok(all.includes(expected), `${expected} in ${JSON.stringify(all)}`);
       }
@@ -274,12 +274,12 @@ for (const profile of profiles) {
       // In the toolbar's words the actions are one stop, their menu's button; the arrows
       // reach its items (toolbar.test.mjs).
       assert.deepEqual(await tabStops(page), [
-        'Chart', 'Day', 'Characters', 'Ten Gods', 'Hidden stems', 'FI', 'EN', 'chart-actions-button', 'chart-account', ...AFTER_BAR]);
+        'Chart', 'Day', 'Characters', 'Ten Gods', 'Hidden stems', 'EN', '中文', 'chart-actions-button', 'chart-account', ...AFTER_BAR]);
     });
 
     check('in the toolbar\'s icons every action of the chart is a stop of its own', async (page) => {
       await openChart(page, { lang: 'en' });
-      assert.deepEqual(await tabStops(page), ['Chart', 'Day', 'Characters', 'Ten Gods', 'Hidden stems', 'FI', 'EN',
+      assert.deepEqual(await tabStops(page), ['Chart', 'Day', 'Characters', 'Ten Gods', 'Hidden stems', 'EN', '中文',
         'copy-link-btn', 'copy-text-btn', 'print-btn', 'back-btn', 'new-chart-btn', 'compare-btn', 'chart-account',
         ...AFTER_BAR]);
     }, { toolbar: 'icons' });
