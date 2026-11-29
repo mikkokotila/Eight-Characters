@@ -185,7 +185,7 @@ for (const profile of profiles) {
       await page.locator('.location-suggestion').nth(1).click();
       assert.deepEqual(await formState(page), {
         value: 'Chengdu, Jiangxi, China',
-        status: 'Chengdu (26.37° N, 115.34° E, Asia/Shanghai) selected',
+        status: 'Chengdu\u00a0· 26.37° N, 115.34° E\u00a0· Asia/Shanghai',
         found: true,
         createDisabled: false,
       });
@@ -244,7 +244,7 @@ for (const profile of profiles) {
       await page.locator('.location-suggestion').first().click();
       assert.deepEqual(await formState(page), {
         value: 'Helsinki, Uusimaa, Finland',
-        status: 'Helsinki (60.17° N, 24.94° E, Europe/Helsinki) selected',
+        status: 'Helsinki\u00a0· 60.17° N, 24.94° E\u00a0· Europe/Helsinki',
         found: true,
         createDisabled: false,
       });

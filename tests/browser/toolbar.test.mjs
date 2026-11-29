@@ -91,9 +91,9 @@ for (const profile of profiles) {
         ['Characters', 'Ten Gods', 'Hidden stems', 'Natal', 'With luck']);
       // A topic: its icon, its name and its count; its full name for a screen reader.
       assert.deepEqual(await shown(page, '#relationships-topic'), [['Relationships 3', true]]);
-      assert.equal(await page.locator('#relationships-topic .control-label').textContent(), 'Relationships (3)');
+      assert.equal(await page.locator('#relationships-topic .control-label').textContent(), 'Relationships · 3');
       // Its title adds nothing to its text, which the commands (⌘K) read.
-      assert.equal(await page.locator('#relationships-topic').textContent(), 'Relationships (3)');
+      assert.equal(await page.locator('#relationships-topic').textContent(), 'Relationships · 3');
       assert.equal(await page.locator('[data-context="roles"]').evaluate((node) => node.textContent.trim()), 'Roles');
       assert.deepEqual(await shown(page, '[data-context="roles"]'), [['Roles', true]]);
       // The actions: one button, its menu closed and out of sight.

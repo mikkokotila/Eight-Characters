@@ -249,7 +249,7 @@ for (const profile of profiles) {
       await line.click();
       assert.equal(await line.getAttribute('aria-expanded'), 'true');
       assert.equal(await topicOf(page), 'day-master');
-      assert.equal(await page.locator('#context-detail h3').textContent(), 'Day Master · Ren — Yang Water');
+      assert.equal(await page.locator('#context-detail h3').textContent(), 'Day Master · 壬 Ren — Yang Water');
       const page1 = await lines(page, '#context-detail');
       assert.deepEqual(page1.map((l) => l.part), DAY_MASTER_PARTS);
       // Where Yang Water stands on each branch, from the year to the hour.
@@ -278,7 +278,7 @@ for (const profile of profiles) {
       await page.reload();
       await page.locator('#chart-view').waitFor({ state: 'visible' });
       await settled(page);
-      assert.equal(await page.locator('#context-detail h3').textContent(), 'Day Master · Ren — Yang Water');
+      assert.equal(await page.locator('#context-detail h3').textContent(), 'Day Master · 壬 Ren — Yang Water');
       assert.equal(await page.locator('.canon-day-master-line').getAttribute('aria-expanded'), 'true');
       assert.deepEqual((await lines(page, '#context-detail')).filter((l) => l.open), []);
       // Escape closes it and gives focus back to the line that opened it.

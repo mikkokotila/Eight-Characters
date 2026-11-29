@@ -389,7 +389,7 @@ for (const profile of profiles) {
       await openSample(page, { date: '1988-03-06', time: '10:00', place: CHENGDU, gender: 'female' });
       await showLuck(page);
       assert.deepEqual(await row(page, 'before'), {
-        tile: '', name: 'Before', role: 'No luck pillar', years: '1988', label: 'Before the first luck pillar, age 0 to 2\u00a0mo',
+        tile: '', name: 'Before', role: 'No luck pillar', isNew: false, years: '1988', label: 'Before the first luck pillar, age 0 to 2\u00a0mo',
       });
       await click(page, '#life-view [data-life-view="pillars"]');
       const years = await page.locator('#life [data-life="before"] .life-phase-years').evaluate((node) => (

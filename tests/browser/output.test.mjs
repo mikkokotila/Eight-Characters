@@ -43,7 +43,7 @@ const onCards = (page, lang) => page.evaluate(({ names, order }) => order.map((n
 async function onScreen(page) {
   return page.evaluate(() => ({
     heading: document.getElementById('chart-date').textContent,
-    solar: document.getElementById('chart-solar-time').textContent.split(' · ')[0],
+    solar: document.getElementById('chart-solar-time').textContent.split(/\s·\s/)[0],
     zi: document.querySelector('#zi-switch button[aria-pressed="true"]')?.textContent ?? null,
   }));
 }
@@ -164,8 +164,11 @@ for (const profile of profiles) {
       const line = page.locator('#print-relationships');
       assert.equal(await line.isVisible(), false, 'on screen the list names them');
       await openRelationships(page);
-      // Each chip's name: its one span without a class, beside its mark, icon and line.
-      const names = await page.locator('.relationship-chip > span:not([class])').allTextContents();
+      // Each chip's name, as the list names it: its kind and its members.
+      const names = await page.locator('.relationship-chip > .relationship-chip-label').evaluateAll((nodes) => nodes.map((node) => [
+        node.querySelector('.relationship-chip-kind').textContent,
+        [...node.querySelectorAll('.relationship-chip-member')].map((member) => member.textContent).join(' – '),
+      ].join(' · ')));
       assert.equal(names.length, payload.interactions.length);
       await page.emulateMedia({ media: 'print' });
       await settled(page);

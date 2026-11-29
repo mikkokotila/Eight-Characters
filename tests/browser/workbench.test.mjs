@@ -288,10 +288,10 @@ for (const profile of profiles) {
         assert.deepEqual(await page.locator('.pillar-poetic').allTextContents(), poetic);
         await openRelationships(page);
         // The chart's only relationship joins its hour and year stems.
-        const pair = `${plain[0]}–${plain[3]}`;
-        assert.match((await page.locator('.relationship-chip').textContent()).trim(), new RegExp(`^${pair} · `));
+        const members = await page.locator('.relationship-chip .relationship-chip-member').allTextContents();
+        assert.deepEqual(members.map((member) => member.split(' · ')[1]), [plain[0], plain[3]]);
         await page.locator('.relationship-chip').click();
-        assert.match(await page.locator('#relationship-detail h3').textContent(), new RegExp(`^${pair} · `));
+        assert.equal(await page.locator('#relationship-detail h3').textContent(), lang === 'en' ? 'Stem combination' : 'Runkojen yhdistelmä');
         assert.deepEqual(await page.locator('#relationship-detail .relationship-member > .relationship-position').allTextContents(),
           [plain[0], plain[3]]);
         await page.locator('[data-context="roots"]').click();

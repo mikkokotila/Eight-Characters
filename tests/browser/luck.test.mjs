@@ -1134,8 +1134,9 @@ for (const profile of profiles) {
       assert.equal(await page.locator('.relationship-luck-heading').textContent(), 'With the luck pillar');
       const luckChips = page.locator('.relationship-luck-heading ~ .relationship-chip');
       // Each named as the natal ones are; in English the canon's line follows (luck readings).
-      assert.deepEqual(await luckChips.evaluateAll((chips) => chips.map((chip) => chip.querySelector('.relationship-mark + span').textContent.trim())),
-        ['Month–Luck · Stem combination', 'Hour–Luck · Stem combination']);
+      assert.deepEqual(await luckChips.evaluateAll((chips) => chips.map((chip) => `${chip.querySelector('.relationship-chip-kind').textContent} · ${
+        [...chip.querySelectorAll('.relationship-chip-member')].map((member) => member.textContent).join(' – ')}`)),
+      ['Stem combination · 甲 Jia · Month – 己 Ji · Luck', 'Stem combination · 甲 Jia · Hour – 己 Ji · Luck']);
       // Each arc's ink as it reads: in the ink, or receded. No line in the panel points.
       const inks = async () => {
         assert.equal(await page.locator('#pillars[data-spotlight]').count(), 0);
@@ -1166,7 +1167,7 @@ for (const profile of profiles) {
       await settled(page);
       assert.deepEqual(await inks(), { ...natalArcs, 'stem_combination:1:month-luck': 'ink', 'stem_combination:1:hour-luck': 'receded' });
       assert.equal(await linkPart(page, 'topic'), 'relationships/stem_combination:1:month-luck');
-      assert.equal(await page.locator('#relationship-detail-title').textContent(), 'Month–Luck · Stem combination');
+      assert.equal(await page.locator('#relationship-detail-title').textContent(), 'Stem combination');
       assert.deepEqual(await page.locator('#relationship-detail .relationship-identity').allTextContents(), ['甲 Jia', '己 Ji']);
       assert.equal(await page.locator('.card.stem[data-pillar="luck"]').evaluate((node) => node.classList.contains('is-related')), true);
       assert.equal(await page.locator('.luck-arcs .relationship-arc.is-active').getAttribute('data-relationship-id'), 'stem_combination:1:month-luck');
@@ -1181,7 +1182,7 @@ for (const profile of profiles) {
       await page.goto('about:blank');
       await page.clock.setFixedTime(TODAY);
       await openLink(page, sampleLink({ luck: '4/branch', topic: 'relationships/punishment:34:year-luck' }), { place: HELSINKI });
-      assert.equal(await page.locator('#relationship-detail-title').textContent(), 'Year–Luck · Punishment');
+      assert.equal(await page.locator('#relationship-detail-title').textContent(), 'Punishment');
       // A choice that still acts stays in the ink as the period moves and the luck pillar's
       // arcs are drawn anew, and every other arc recedes. The punishment acts in both phases.
       await page.mouse.move(0, 0);
