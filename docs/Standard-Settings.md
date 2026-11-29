@@ -58,7 +58,8 @@ The saved charts' page is one list, as the library's: your chart first, then the
 others in the order saved, each opening its chart when chosen. **Add a chart**, above
 it, saves a new birth; **Add your own birth**, beside it while no chart is yours, saves
 one as yours. With charts saved and none yours, the page asks
-which one is. Under each chart are its couples, each on a line of its own in the order
+which one is. Each chart is one card: the chart, which opens it, then under a hairline
+its couples and its buttons. Its couples stand each on a line of its own in the order
 paired ("Couple with A", an unnamed partner by its birth date, however long the name),
 with **End the couple**, which ends that couple alone and keeps both charts. Then its
 buttons:

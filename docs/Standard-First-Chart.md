@@ -8,7 +8,8 @@ as on the whole chart. eightchord.com shows the same first chart to its visitors
 ## Without the birth time
 
 The form's **Time unknown**, under the time field, a choice that stays pressed, sets the
-time field aside. Create chart then opens the first chart of the date and the place:
+time field aside. Create chart then opens the first chart of the date and the place,
+the form saying "Creating chart…" until it is drawn, as for the whole chart:
 - the day, month and year pillars, each a stem card over its branch card, in the
   chart's order, with their characters and pinyin;
 - the hour pillar left open: "Your birth time opens it";
@@ -36,7 +37,7 @@ the year at Lichun. A link that names the whole Zi hour (`zi=whole_zi_23`) is re
 as the whole chart reads it: the day changes at 23:00 true solar time, an hour earlier.
 
 **The Day Master** is the day pillar's stem, named as the chart names it ("Day Master
-· Ren — Yang Water"), and the canon's core passage for it reads in full. When the day
+· 壬 Ren — Yang Water"), and the canon's core passage for it reads in full. When the day
 pillar changes during the date, a line says from when the Day Master shown holds, and
 names the other side's.
 

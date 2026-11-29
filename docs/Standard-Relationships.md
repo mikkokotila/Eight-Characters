@@ -31,9 +31,12 @@ The selected relationship's details open below the list, and the pillars stay in
 place: from 1200px wide the chart moves over once, when the panel first opens,
 and a sheet only lies over the page. The details identify the stems or branches,
 their natal elements, and the relevant Ten Gods. Branch details show every hidden
-stem's role and qi type. Entries and details name the pillars plainly (Hour, Day,
-Month, Year) in the chart's display order, as in "Hour–Year"; the API retains
-chronological pillar order.
+stem's role and qi type. An entry names its kind, then its members in the chart's
+display order, each by its character, pinyin and pillar ("Stem combination · 壬 Ren ·
+Hour – 丁 Ding · Year"), as the day's page names its relationships; its chevron stands
+at its end, pointing on, since it steps into a page of its own. The details' title is
+the kind, their members' cards the members. The API retains chronological pillar
+order.
 
 A chart with a gender draws the luck pillar's relationships too, while it shows, in
 an outer band beyond these: see [Luck pillars](Standard-Luck-Pillars.md).

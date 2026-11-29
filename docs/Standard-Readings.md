@@ -72,8 +72,8 @@ points at the cards it reads, as the panel's other lines do.
   Each of its relationships has its line, as in the list, and its page reads its
   entry; the canon's pillar pairings are the natal positions', so none is read. Where
   the luck pillar brings what one of the canon's sentences waits for, the page says
-  so after its relationships: "This luck pillar brings what the natal Hour–Year ·
-  Stem combination waits for. The canon reads …". Four sentences wait for a luck
+  so after its relationships: "This luck pillar brings what the natal Stem combination
+  · 壬 Ren · Hour – 丁 Ding · Year waits for. The canon reads …". Four sentences wait for a luck
   pillar:
   - a Year–Hour stem combination's, which becomes real when one of its stems
     arrives;
