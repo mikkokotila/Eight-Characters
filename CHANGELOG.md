@@ -1,5 +1,51 @@
 # Changelog
 
+## 0.81.0
+
+### Changed
+- **One standard for every control, label and line.** A pass over every view but
+  Evolution and Finnish, so that the same kind of thing looks and works one way wherever
+  it stands (Design-Tokens.md names the standard):
+  - the main action (Create chart, Save, Send code) is filled with the ink, the
+    strongest thing on its page; unavailable, it keeps a control's quiet surface;
+  - every pill speaks in one size (13px at 500): the topics, Time unknown and the chart's
+    name as the bar's switches and actions;
+  - every field a person types in takes one focus (an edge in the secondary ink and the
+    field's shadow), where windows and the commands had a heavy ring; an empty date or
+    time shows its format in the placeholder's ink, in every browser;
+  - radio buttons and the checkbox are drawn by the page, in its ink;
+  - the one label also heads Today's tables, the luck ribbon's directions, the life
+    grid's periods and Settings' groups, which wear it above their choices;
+  - titles and headings in the serif are set alike (400, tracked);
+  - a character comes before its pinyin in every panel, reading and line (己 Ji, 丑 Chou),
+    as the chart and Today write it;
+  - Close on a comparison's bar is an icon, as on every page and window; one framed
+    notice; one outline for what is chosen outside a pill;
+  - the month's topic opens a page named as the topic is (Chou month), and in icons
+    shows its icon and its branch.
+- **Settings keeps a place as it is picked**, as Today does: no Save the place.
+- **Saved charts offers Add a chart**; Add your own birth shows only while no chart is
+  yours. The library writes a chart's couples as a line, as the saved charts' page does.
+- **Today's couple** names its day, and each person wears a triangle of their own on the
+  scale, never a pull's mark.
+
+### Fixed
+- Today: a small day's date no longer splits ("November / 27"); a pillar's name keeps
+  its space and never parts ("己亥Ji / Hai"); the relationships' pillars stand in the
+  same columns, their cards one width; a canon line shared by relationships in a row is
+  said once; an hour with nothing to say no longer shows Mixed's dash.
+- The life grid no longer splits a role's name ("Direct / Officer").
+- A line of parts (a birth's date · time · place) never begins with a dot.
+- The first chart's cards no longer repeat the pinyin their column names, and its
+  reading's chevrons sit at the end of its lines.
+- The schools' sources give each Chinese quotation its English beside it.
+
+### Tests
+- Browser: a new suite, `standard.test.mjs`, holds these rules; the suites that read the
+  old order, Save the place, Seasonal context, Close comparison and the hours' dash read
+  the new ones. Python: every quoted source carries its translation.
+- Version bumped to `0.81.0`; the regression fixture changes only in `engine.version`.
+
 ## 0.80.5
 
 ### Fixed
