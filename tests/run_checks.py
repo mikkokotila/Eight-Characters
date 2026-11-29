@@ -33,8 +33,8 @@ PROFILES = ('desktop', 'mobile')
 # these areas adds no suite: the full suite covers it.
 AREAS: tuple[tuple[str, tuple[str, ...]], ...] = (
     (
-        r'eight_characters/(static/account(-billing)?\.js|accounts/.+)',
-        ('account', 'account-sessions', 'account-billing', 'settings'),
+        r'eight_characters/(static/(account(-billing)?|admin)\.js|accounts/.+)',
+        ('account', 'account-sessions', 'account-billing', 'settings', 'admin'),
     ),
     (r'eight_characters/static/compare\.js', ('compare',)),
     (r'eight_characters/(static/first\.js|first_chart\.py)', ('first',)),
@@ -89,6 +89,8 @@ SERVER_SETTINGS = {
     'EC_CODE_REQUESTS_PER_HOUR_PER_ADDRESS': '1000',
     'EC_CODE_REQUESTS_PER_HOUR_PER_CLIENT': '1000',
     'EC_CHART_REQUESTS_PER_HOUR_PER_CLIENT': '1000',
+    # The admin the admin suite signs in as; its jobs are told it too (run_job).
+    'EC_ADMIN_EMAILS': 'admin@example.com',
 }
 SERVER_START_SECONDS = 60
 DURATIONS = SUITES / 'durations.txt'
@@ -426,6 +428,7 @@ class Run:
             os.environ,
             EC_BASE_URL=server.origin,
             EC_MAIL_DIRECTORY=str(server.mail),
+            EC_ADMIN_EMAILS=SERVER_SETTINGS['EC_ADMIN_EMAILS'],
             EC_PROFILE=job.profile,
             EC_PART=f'{job.part}/{job.parts}',
         )

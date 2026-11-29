@@ -15,12 +15,17 @@ from unittest.mock import MagicMock, patch
 import httpx
 
 from eight_characters.accounts.mail import (
+    MARK,
+    PHASES,
     TEXTS,
+    WELCOME,
     DirectoryTransport,
     MailError,
     SmtpTransport,
+    WelcomeWords,
     readable_code,
     render,
+    render_welcome,
 )
 from eight_characters.accounts.person_check import (
     SITEVERIFY_URL,
@@ -76,6 +81,82 @@ class TestMessages(unittest.TestCase):
 
     def test_readable_codes(self) -> None:
         self.assertEqual(readable_code('012345'), '012 345')
+
+
+def _parts(message: EmailMessage) -> tuple[str, str, EmailMessage]:
+    """The welcome's text, its page, and the image its page shows, as a mail client
+    reads them from the sent bytes."""
+    parsed = email.message_from_bytes(bytes(message), policy=default)
+    assert isinstance(parsed, EmailMessage)
+    text = parsed.get_body(('plain',))
+    page = parsed.get_body(('html',))
+    images = [part for part in parsed.walk() if part.get_content_type() == 'image/png']
+    assert text is not None and page is not None and len(images) == 1
+    image = images[0]
+    assert isinstance(image, EmailMessage)
+    return text.get_content(), page.get_content(), image
+
+
+class TestWelcome(unittest.TestCase):
+    def test_both_languages_have_every_word(self) -> None:
+        self.assertEqual(set(WELCOME), set(LANGUAGES))
+        for language, words in WELCOME.items():
+            with self.subTest(language=language):
+                self.assertEqual(set(words), set(WelcomeWords.__annotations__))
+                self.assertTrue(all(value.strip() for value in words.values()))
+
+    def test_a_page_and_its_text_with_the_mark_inside(self) -> None:
+        for language in LANGUAGES:
+            with self.subTest(language=language):
+                message = render_welcome('reader@example.com', language, SENDER, ORIGIN)
+                self.assertEqual(message['From'], SENDER)
+                self.assertEqual(message['To'], 'reader@example.com')
+                self.assertEqual(message['Subject'], WELCOME[language]['subject'])
+                self.assertEqual(message['Auto-Submitted'], 'auto-generated')
+                self.assertTrue(message['Message-ID'].endswith('@nektari.fi>'))
+                self.assertEqual(message.get_content_type(), 'multipart/alternative')
+                text, page, image = _parts(message)
+                # The page shows the mark it carries, by its Content-ID.
+                self.assertEqual(image.get_content(), MARK)
+                self.assertEqual(image.get_content_disposition(), 'inline')
+                cid = str(image['Content-ID']).strip('<>')
+                self.assertIn(f'src="cid:{cid}"', page)
+                self.assertIn(f'<html lang="{language}"', page)
+                for shown in (text, page):
+                    self.assertIn('reader@example.com', shown)
+                    self.assertIn(f'{ORIGIN}/', shown)
+                    # Where to come back to, and for how long a code works.
+                    self.assertRegex(shown, r'(At|osoitteessa) bazi\.nektari\.fi')
+                    self.assertIn(' 10 ', shown)
+                    self.assertNotRegex(shown, r'\{(email|host|minutes)\}')
+                    for page_name in ('method', 'terms', 'privacy'):
+                        self.assertIn(f'https://eightchord.com/{page_name}/', shown)
+                for colour in PHASES:
+                    self.assertIn(colour, page)
+
+    def test_nothing_in_the_page_loads_from_the_web(self) -> None:
+        _, page, _ = _parts(render_welcome('reader@example.com', 'en', SENDER, ORIGIN))
+        self.assertNotRegex(page, r'src="(?!cid:)')
+        self.assertNotIn('<link', page)
+        self.assertNotIn('@import', page)
+        self.assertNotIn('url(', page)
+        self.assertNotIn('<script', page)
+
+    def test_an_address_is_written_as_text_in_the_page(self) -> None:
+        text, page, _ = _parts(
+            render_welcome('a&b<i>@example.com', 'en', SENDER, ORIGIN)
+        )
+        self.assertIn('a&b<i>@example.com', text)
+        self.assertIn('a&amp;b&lt;i&gt;@example.com', page)
+        self.assertNotIn('<i>', page)
+
+    def test_finnish_letters_survive_the_trip(self) -> None:
+        message = render_welcome('reader@example.com', 'fi', SENDER, ORIGIN)
+        parsed = email.message_from_bytes(bytes(message), policy=default)
+        self.assertEqual(parsed['Subject'], 'Tervetuloa Eightchordiin')
+        text, page, _ = _parts(message)
+        self.assertIn('Päiväsi', text)
+        self.assertIn('Päiväsi', page)
 
 
 class TestTransports(unittest.TestCase):

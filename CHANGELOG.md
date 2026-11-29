@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.82.0
+## 0.83.0
 
 ### Changed
 - **A final polish pass for cohesion, coherence and completeness**, after two reviews of
@@ -63,6 +63,46 @@
 
 ### Tests
 - Browser suites read the new names, groups and words; the standard suite holds them.
+- The ten gods' hidden stems in the API test carry their pinyin.
+- Version bumped to `0.83.0`; the regression fixture changes only in `engine.version`.
+
+## 0.82.0
+
+### Added
+- **A welcome email for every new account.** The code that makes an account now
+  also welcomes it, once, in the account's language: what the account holds (your
+  chart, your day, the people in your life), how to come back to it (Sign in, and a
+  code to the address, no password), and the website's Method, Terms and Privacy
+  Policy. It is a page in the app's own look, its paper, ink, serif and five phases,
+  following the reader's dark theme where the mail client does, with the same words as
+  plain text; the 八 (ba, "eight") mark travels inside the message, so nothing loads
+  from the web. A welcome that cannot be sent is logged, and the sign-in stands.
+- **Admin, for the site's admins.** The addresses `EC_ADMIN_EMAILS` names have Admin
+  in the account window: every account, the newest first, with its language, plan and
+  when it joined. Add an account makes one for an address, in the language chosen for
+  it, and sends its welcome email, saying whether it went; Send the welcome again sends
+  it to any account; Remove, pressed twice, takes an account as Delete account does,
+  its sessions included. An admin's account is not removed there. The page's requests,
+  `/api/admin`, answer an admin's session alone, checked before a request is read.
+
+### Changed
+- **`EC_ADMIN_EMAILS` is a new required setting**: the site's admins' addresses,
+  separated by commas. The app does not start without it, so the server's settings
+  need it before this release is deployed.
+- Every account answer says whether the account is an admin (`admin`), and the page
+  requires it.
+
+### Tests
+- Python: the welcome's page and text in both languages, its mark by its Content-ID,
+  nothing loaded from the web, an address written as text; a new account welcomed
+  once, a welcome that cannot be sent leaving the sign-in standing; the admin setting;
+  every admin request refused without an admin's session before it is read; listing,
+  adding (and an address with an account), welcoming again and removing, by key, from
+  the site itself.
+- Browser: a new admin suite (Admin from the account window, refused to other accounts,
+  Add and its welcome, Send the welcome again, Remove asked twice and ending the
+  account's sessions), in both engines; the sign-up test checks the welcome arrives in
+  the account's language. The runner gives its servers and suites an admin.
 - Version bumped to `0.82.0`; the regression fixture changes only in `engine.version`.
 
 ## 0.81.1

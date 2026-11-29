@@ -55,6 +55,7 @@ from eight_characters.accounts.mail import (
     MailError,
     SmtpTransport,
     render,
+    render_welcome,
 )
 from eight_characters.accounts.person_check import (
     PersonCheck,
@@ -97,6 +98,7 @@ from eight_characters.accounts.store import (
     CoupleLimit,
     DuplicateChart,
     DuplicateCouple,
+    EmailTaken,
     SettingsChanged,
     UnknownChart,
     UnknownCouple,
@@ -158,6 +160,9 @@ class AccountsConfig:
     chart_requests_per_client: int
     # The secret a trusted proxy shows (see PROXY_SECRET_HEADER); None trusts none.
     proxy_secret: bytes | None
+    # The addresses whose accounts are the site's admins: they add and remove
+    # accounts on the Admin page. Each as accounts are keyed by it (normalize_email).
+    admins: frozenset[str]
     billing: BillingConfig | None = None
 
     @property
@@ -213,6 +218,7 @@ def load_config(env: Mapping[str, str]) -> AccountsConfig:
         'EC_CODE_REQUESTS_PER_HOUR_PER_ADDRESS',
         'EC_CODE_REQUESTS_PER_HOUR_PER_CLIENT',
         'EC_CHART_REQUESTS_PER_HOUR_PER_CLIENT',
+        'EC_ADMIN_EMAILS',
     )
     transport = env.get('EC_MAIL_TRANSPORT', '')
     if transport == 'smtp':
@@ -272,6 +278,14 @@ def load_config(env: Mapping[str, str]) -> AccountsConfig:
         proxy_secret = env['EC_PROXY_SECRET'].encode()
         if len(proxy_secret) < 32:
             errors.append('EC_PROXY_SECRET must be at least 32 bytes, or not set.')
+    admins: set[str] = set()
+    try:
+        admins = {normalize_email(part) for part in env['EC_ADMIN_EMAILS'].split(',')}
+    except RecordError:
+        errors.append(
+            'EC_ADMIN_EMAILS must be email addresses separated by commas, like '
+            'owner@example.com,helper@example.com.'
+        )
     if errors:
         raise ConfigError(' '.join(errors))
     try:
@@ -292,6 +306,7 @@ def load_config(env: Mapping[str, str]) -> AccountsConfig:
         limits=Limits(per_address=per_address, per_client=per_client),
         chart_requests_per_client=charts_per_client,
         proxy_secret=proxy_secret,
+        admins=frozenset(admins),
         billing=billing,
     )
 
@@ -509,6 +524,8 @@ class AccountView(TypedDict):
     created_at: str
     updated_at: str
     key: str
+    # One of the site's admins (EC_ADMIN_EMAILS): the account opens the Admin page.
+    admin: bool
 
 
 _KEY: Final = re.compile('[0-9a-f]{64}')
@@ -520,7 +537,11 @@ def account_key(user: User) -> str:
     return hashlib.sha256(user.id.encode()).hexdigest()
 
 
-def account_view(user: User) -> AccountView:
+def is_admin(accounts: Accounts, user: User) -> bool:
+    return user.email in accounts.config.admins
+
+
+def account_view(accounts: Accounts, user: User) -> AccountView:
     """What the page is told of an account: never its id or a session."""
     return {
         'email': user.email,
@@ -529,6 +550,7 @@ def account_view(user: User) -> AccountView:
         'created_at': user.created_at,
         'updated_at': user.updated_at,
         'key': account_key(user),
+        'admin': is_admin(accounts, user),
     }
 
 
@@ -917,6 +939,15 @@ def _named(user: User, key: str) -> None:
         raise HTTPException(status_code=409, detail=ACCOUNT_CHANGED)
 
 
+def send_welcome(accounts: Accounts, user: User) -> None:
+    """Sends the account its welcome email, in its language. Raises MailError."""
+    accounts.mailer.send(
+        render_welcome(
+            user.email, user.language, accounts.config.mail_from, accounts.config.origin
+        )
+    )
+
+
 @router.post('/code', status_code=202)
 def request_code(
     payload: CodeRequest, request: Request, accounts: AccountsDependency
@@ -977,7 +1008,7 @@ def sign_in(
     accounts: AccountsDependency,
 ) -> AccountView:
     """Signs in with a code, creating the account if the code was asked for to
-    create one, and sets the session cookie."""
+    create one, and sets the session cookie. A new account is welcomed by email."""
     _same_origin(request, accounts)
     try:
         signed = accounts.sign_in.redeem_code(payload.email, payload.code)
@@ -986,12 +1017,21 @@ def sign_in(
             status_code=400, detail='That code is wrong or no longer works.'
         ) from exc
     _set_session_cookie(response, accounts, signed.token)
-    return account_view(signed.user)
+    if signed.created:
+        try:
+            send_welcome(accounts, signed.user)
+        except MailError as exc:
+            # The account is made and signed in: only its welcome did not go. The
+            # sign-in stands, and the failure is logged for the site's owner.
+            logger.error('A new account’s welcome email could not be sent: %s', exc)
+    return account_view(accounts, signed.user)
 
 
 @router.get('')
-def read_account(current: SessionDependency) -> AccountView:
-    return account_view(_signed_in(current).user)
+def read_account(
+    current: SessionDependency, accounts: AccountsDependency
+) -> AccountView:
+    return account_view(accounts, _signed_in(current).user)
 
 
 @router.patch('')
@@ -1007,7 +1047,9 @@ def update_account(
     user = _signed_in(current).user
     _named(user, payload.key)
     try:
-        return account_view(accounts.store.set_language(user.id, payload.language))
+        return account_view(
+            accounts, accounts.store.set_language(user.id, payload.language)
+        )
     except UnknownUser as exc:
         # Deleted since the session was found.
         raise HTTPException(status_code=401, detail=SIGN_IN_REQUIRED) from exc
@@ -1129,6 +1171,187 @@ def delete_account(
     except UnknownUser as exc:
         raise HTTPException(status_code=401, detail=SIGN_IN_REQUIRED) from exc
     _clear_session_cookie(response, accounts)
+
+
+# ── Admin: the site's admins list, add and remove accounts ──
+
+ADMIN_ONLY: Final = 'Only the site’s admins can do this.'
+NO_SUCH_ACCOUNT: Final = 'No account has that key: it may have been removed.'
+
+
+def require_admin(current: SessionDependency, accounts: AccountsDependency) -> User:
+    """For the Admin page: the signed-in admin; 401 without a session, 403 for an
+    account that is not one of the site's admins."""
+    user = _signed_in(current).user
+    if not is_admin(accounts, user):
+        raise HTTPException(status_code=403, detail=ADMIN_ONLY)
+    return user
+
+
+AdminDependency = Annotated[User, Depends(require_admin)]
+# Every admin request needs an admin's session, checked before the request is read.
+admin_router = APIRouter(
+    prefix='/api/admin',
+    dependencies=[Depends(_not_cached), Depends(require_admin)],
+)
+
+
+class AdminAccountView(TypedDict):
+    """An account as the Admin page lists it: never its id or a session."""
+
+    key: str
+    email: str
+    language: Language
+    plan: str
+    created_at: str
+    admin: bool
+
+
+class AdminView(TypedDict):
+    # The admin's own account, by its key: each change names it, as the account's do.
+    key: str
+    # The newest first.
+    accounts: list[AdminAccountView]
+
+
+class AddedView(TypedDict):
+    account: AdminAccountView
+    # Whether its welcome email went. The account is made either way; when it did not
+    # go, the page says so and can send it again.
+    welcomed: bool
+
+
+class NewAccountRequest(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+
+    # The admin's own account, by its key (see AccountRequest).
+    key: str
+    email: str
+    # The account's language, for the app and its emails: chosen, never preset.
+    language: Literal['fi', 'en']
+
+
+class ListedAccountRequest(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+
+    # The admin's own account, by its key (see AccountRequest).
+    key: str
+    # The account acted on, by its key, as the list gives it.
+    account: str
+
+
+def admin_account_view(accounts: Accounts, user: User) -> AdminAccountView:
+    return {
+        'key': account_key(user),
+        'email': user.email,
+        'language': user.language,
+        'plan': user.plan,
+        'created_at': user.created_at,
+        'admin': is_admin(accounts, user),
+    }
+
+
+def _listed(accounts: Accounts, key: str) -> User:
+    """The account the Admin page names by its key: 400 for what is not a key, 404
+    when no account has it (removed meanwhile, say)."""
+    if _KEY.fullmatch(key) is None:
+        raise HTTPException(status_code=400, detail='The account named is not a key.')
+    for user in accounts.store.users():
+        if account_key(user) == key:
+            return user
+    raise HTTPException(status_code=404, detail=NO_SUCH_ACCOUNT)
+
+
+@admin_router.get('/accounts')
+def list_accounts(admin: AdminDependency, accounts: AccountsDependency) -> AdminView:
+    """Every account, the newest first; those made in the same second by address."""
+    by_address = sorted(accounts.store.users(), key=lambda user: user.email)
+    # A stable sort: the same moment keeps the address order.
+    listed = sorted(by_address, key=lambda user: user.created_at, reverse=True)
+    return {
+        'key': account_key(admin),
+        'accounts': [admin_account_view(accounts, user) for user in listed],
+    }
+
+
+@admin_router.post('/accounts', status_code=201)
+def add_account(
+    payload: NewAccountRequest,
+    request: Request,
+    admin: AdminDependency,
+    accounts: AccountsDependency,
+) -> AddedView:
+    """Makes a free account for an address, in the language chosen for it, and sends
+    it the welcome email. The account is made even if its welcome cannot be sent: the
+    answer says whether it went."""
+    _same_origin(request, accounts)
+    _named(admin, payload.key)
+    try:
+        address = normalize_email(payload.email)
+    except RecordError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    try:
+        user = accounts.store.create_user(address, payload.language)
+    except EmailTaken as exc:
+        raise HTTPException(
+            status_code=400, detail='That address has an account already.'
+        ) from exc
+    try:
+        send_welcome(accounts, user)
+    except MailError as exc:
+        logger.error('An added account’s welcome email could not be sent: %s', exc)
+        return {'account': admin_account_view(accounts, user), 'welcomed': False}
+    return {'account': admin_account_view(accounts, user), 'welcomed': True}
+
+
+@admin_router.post('/accounts/welcome')
+def welcome_again(
+    payload: ListedAccountRequest,
+    request: Request,
+    admin: AdminDependency,
+    accounts: AccountsDependency,
+) -> dict[str, bool]:
+    """Sends a listed account its welcome email again."""
+    _same_origin(request, accounts)
+    _named(admin, payload.key)
+    user = _listed(accounts, payload.account)
+    try:
+        send_welcome(accounts, user)
+    except MailError as exc:
+        logger.error('A welcome email could not be sent again: %s', exc)
+        raise HTTPException(
+            status_code=502,
+            detail='The email could not be sent. Try again in a minute.',
+        ) from exc
+    return {'sent': True}
+
+
+@admin_router.delete('/accounts', status_code=204)
+def remove_account(
+    payload: ListedAccountRequest,
+    request: Request,
+    response: Response,
+    admin: AdminDependency,
+    accounts: AccountsDependency,
+) -> None:
+    """Removes a listed account as Delete account does: its sessions, settings and
+    saved charts go with it, and its file leaves the backup at the next run. An
+    admin's account is not removed here: the site's settings name its admins."""
+    _same_origin(request, accounts)
+    _named(admin, payload.key)
+    user = _listed(accounts, payload.account)
+    if is_admin(accounts, user):
+        raise HTTPException(
+            status_code=400, detail='An admin’s account is not removed here.'
+        )
+    if accounts.billing is not None:
+        if not accounts.billing.delete(user.id):
+            response.status_code = 202
+        return
+    try:
+        accounts.store.delete_user(user.id)
+    except UnknownUser as exc:
+        raise HTTPException(status_code=404, detail=NO_SUCH_ACCOUNT) from exc
 
 
 # ── Settings for Today ──

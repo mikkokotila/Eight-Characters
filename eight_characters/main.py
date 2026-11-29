@@ -37,6 +37,7 @@ from eight_characters.accounts.web import (
     SessionDependency,
     account_view,
     accounts_from_environment,
+    admin_router,
     birth_of,
     count_chart_request,
     place_of,
@@ -167,6 +168,7 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
 
 app = FastAPI(title='Eight Characters', lifespan=lifespan)
 app.include_router(account_router)
+app.include_router(admin_router)
 app.include_router(billing_provider_router)
 
 
@@ -1103,7 +1105,9 @@ async def index(
             'branch_options': branch_options,
             'app_version': __version__,
             'turnstile_site_key': accounts.config.turnstile_site_key,
-            'account': None if current is None else account_view(current.user),
+            'account': None
+            if current is None
+            else account_view(accounts, current.user),
             'billing_enabled': accounts.billing is not None,
             # Link previews name the app at its own address (EC_APP_ORIGIN).
             'app_url': accounts.config.origin + '/',

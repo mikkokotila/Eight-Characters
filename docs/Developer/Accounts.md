@@ -122,7 +122,9 @@ it; the first code redeemed for a new address creates its account.
    The reply is `202 {"sent": true}` in every case, so it never tells who has an account.
 3. The page sends the code back (`POST /api/account/session`). A code has 6 digits,
    works once, for 10 minutes, and at most 5 wrong tries; a new code replaces the last.
-   Spaces and hyphens in what is typed are ignored.
+   Spaces and hyphens in what is typed are ignored. A code that creates the account
+   also sends it the welcome email (below), once the account and its session are made:
+   one that cannot be sent is logged, and the sign-in stands.
 4. The server sets the session cookie: `__Host-ec_session` over HTTPS (`ec_session` on a
    laptop's plain HTTP), `HttpOnly`, `SameSite=Lax`, `Path=/`, for 400 days, the longest
    browsers keep one. The session it names ends on the server 30 days after it was
@@ -139,8 +141,8 @@ so the database alone cannot be used to test guesses or take over a session.
 | Request | Does | Answers |
 |---|---|---|
 | `POST /api/account/code` | sends a code, or word of no account | `202`; `400` malformed, `403` failed person check, `429` over the hourly limit (with `Retry-After`), `502` the email could not be sent, `503` Turnstile not answering |
-| `POST /api/account/session` | signs in with a code, creating the account if it was asked for | `200` and the account; `400` wrong or used code |
-| `GET /api/account` | the signed-in account | `200` `{email, language, plan, created_at, updated_at, key}`; `401` |
+| `POST /api/account/session` | signs in with a code, creating the account if it was asked for, and welcoming it by email | `200` and the account; `400` wrong or used code |
+| `GET /api/account` | the signed-in account | `200` `{email, language, plan, created_at, updated_at, key, admin}`; `401` |
 | `PATCH /api/account` | sets `language`; `key` names the account | `200`; `400`, `401`, `409` |
 | `DELETE /api/account/session` | signs this browser out | `204` |
 | `DELETE /api/account/sessions` | signs the account out everywhere; `{"key": …}` names it | `204`; `400`, `401`, `409` |
@@ -226,6 +228,38 @@ the action is then refused with `409` (`This browser is signed in to another acc
 now.`) and changes nothing. A malformed `key` is `400`. Deleting the account also needs
 its address typed again (`400` if it differs).
 
+## The welcome email
+
+Every new account is welcomed once, as it is made: by its first code
+(`POST /api/account/session`) or by an admin (below). `accounts/mail.py`'s
+`render_welcome` writes it in the account's language, from `WELCOME`'s words: what the
+account holds (the chart, the day, the people in your life), how to come back (Sign in,
+and a code to the address, no password), and the website's Method, Terms and Privacy
+Policy. It is a page in the app's own look (`templates/email_welcome.html`: the paper,
+the ink, the serif, the five phases, and the app's dark theme where the mail client
+follows the device's) with the same words as plain text, so every client shows one of
+the two. Nothing in it loads from the web: the mark, 八 (ba, "eight")
+(`static/email-mark.png`, favicon.svg drawn at 168 pixels), travels inside the message and the page names it by
+its `cid`. The template and the mark are read as the app starts, so a missing one stops
+the app rather than a sign-up.
+
+## Admin
+
+`EC_ADMIN_EMAILS` names the site's admins. An admin's account says so (`admin: true` in
+every account answer), and the account window offers Admin (`static/admin.js`, at
+`#admin`). Every `/api/admin` request needs an admin's session, checked before the
+request is read (`401` without one, `403` for any other account); each change names the
+admin's own account by its `key` (`409` when the session is another account's now) and
+must come from the site itself (`403`). An account is named by its `key`, as the list
+gives it.
+
+| Request | Does | Answers |
+|---|---|---|
+| `GET /api/admin/accounts` | every account, the newest first (those made in the same second by address) | `200` `{key, accounts: [{key, email, language, plan, created_at, admin}]}`, `key` the admin's own |
+| `POST /api/admin/accounts` | makes a free account for an address, in the language chosen for it (`{key, email, language}`), and sends it the welcome email | `201` `{account, welcomed}`: the account is made even when its welcome could not be sent (`welcomed: false`, logged); `400` not an address, or one with an account already |
+| `POST /api/admin/accounts/welcome` | sends a listed account its welcome email again (`{key, account}`) | `200` `{"sent": true}`; `400` not a key, `404` no such account, `502` the email could not be sent |
+| `DELETE /api/admin/accounts` | removes a listed account as Delete account does (`{key, account}`): its sessions, settings and saved charts go with it, and its file leaves the backup at the next run | `204` (`202` while billing settles its payments first); `400` not a key, or an admin's account, which is not removed here; `404` no such account |
+
 ## The page
 
 Anyone can open the start page, choose its language, search for a place and type a
@@ -241,7 +275,7 @@ birth. Creating the chart asks for an account first.
 put on one.
 
 - **Who is signed in.** `GET /` writes the account (`{email, language, plan,
-  created_at, updated_at, key}`, or `null`) into `<script id="account-state">`, sent with
+  created_at, updated_at, key, admin}`, or `null`) into `<script id="account-state">`, sent with
   `Cache-Control: private, no-cache` so that no shared cache keeps it. The page extends
   a session in its second half too, on the server, and sends no cookie (see step 4).
 - **Signing in** (`static/account.js`). Creating a chart while signed out opens the
@@ -339,6 +373,7 @@ or a database it cannot open, stops it with the reason.
 | `EC_CODE_REQUESTS_PER_HOUR_PER_CLIENT` | `20` | as needed |
 | `EC_CHART_REQUESTS_PER_HOUR_PER_CLIENT` | `60` | as needed |
 | `EC_PROXY_SECRET` (optional) | 32 bytes or more, random, shared with the one proxy that passes requests on; not set while none does | not set |
+| `EC_ADMIN_EMAILS` | the site's admins' addresses, separated by commas | your own address |
 
 SMTP is used with TLS from the first byte (port 465). Cloudflare publishes test keys
 for Turnstile: site key `1x00000000000000000000AA` and secret
@@ -376,6 +411,7 @@ export EC_CLIENT_IP_HEADER=peer
 export EC_CODE_REQUESTS_PER_HOUR_PER_ADDRESS=5
 export EC_CODE_REQUESTS_PER_HOUR_PER_CLIENT=20
 export EC_CHART_REQUESTS_PER_HOUR_PER_CLIENT=60
+export EC_ADMIN_EMAILS=you@example.com
 uvicorn eight_characters.main:app
 ```
 

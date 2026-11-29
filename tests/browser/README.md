@@ -134,6 +134,8 @@ Start the app with its account settings (see
   account tests, ask for a code, all from one client within the hour. The account
   sessions suite alone asks for some 125 over its two profiles, and one engine's full
   run for some 175.
+- `EC_ADMIN_EMAILS` naming an admin, set here as well: the admin suite signs in as its
+  first address (tests/run_checks.py gives its servers and suites `admin@example.com`).
 
 Then run from the repository root:
 

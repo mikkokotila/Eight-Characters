@@ -20,6 +20,7 @@ from eight_characters.accounts.records import User, timestamp
 from eight_characters.accounts.signin import SESSION_LIFETIME
 from eight_characters.accounts.store import AccountStore, Session, StoreError
 from eight_characters.accounts.web import (
+    ADMIN_ONLY,
     SIGN_IN_REQUIRED,
     ConfigError,
     account_key,
@@ -48,6 +49,13 @@ NEEDS_ACCOUNT = {
     ('POST', '/api/hidden_stems'),
     ('POST', '/api/today'),
     ('POST', '/api/today/days'),
+}
+# The Admin page's: for the site's admins alone (EC_ADMIN_EMAILS).
+ADMIN = {
+    ('GET', '/api/admin/accounts'),
+    ('POST', '/api/admin/accounts'),
+    ('POST', '/api/admin/accounts/welcome'),
+    ('DELETE', '/api/admin/accounts'),
 }
 OPEN = {
     ('POST', '/api/billing/stripe/webhook'),
@@ -94,7 +102,20 @@ class TestWhatNeedsAnAccount(unittest.TestCase):
             for method in operations
             if method in ('get', 'post', 'put', 'patch', 'delete')
         }
-        self.assertEqual(documented, NEEDS_ACCOUNT | OPEN)
+        self.assertEqual(documented, NEEDS_ACCOUNT | OPEN | ADMIN)
+
+    def test_admin_requests_are_refused_before_reading_the_request(self) -> None:
+        anonymous = site_client()
+        signed_in = site_client()
+        sign_in(signed_in, self.accounts, 'not-an-admin@example.com')
+        for method, path in sorted(ADMIN):
+            with self.subTest(method=method, path=path):
+                response = anonymous.request(method, path, json={})
+                self.assertEqual(response.status_code, 401)
+                self.assertEqual(response.json(), {'detail': SIGN_IN_REQUIRED})
+                response = signed_in.request(method, path, json={})
+                self.assertEqual(response.status_code, 403)
+                self.assertEqual(response.json(), {'detail': ADMIN_ONLY})
 
     def test_charts_answer_401_before_reading_the_request(self) -> None:
         anonymous = site_client()
@@ -162,6 +183,7 @@ class TestTheStartPage(unittest.TestCase):
                 'created_at': user.created_at,
                 'updated_at': user.updated_at,
                 'key': hashlib.sha256(user.id.encode()).hexdigest(),
+                'admin': False,
             },
         )
         self.assertNotIn(client.cookies[SESSION_COOKIE], response.text)
