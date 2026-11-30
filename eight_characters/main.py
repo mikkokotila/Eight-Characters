@@ -230,6 +230,48 @@ async def request_validation_exception_handler(
     )
 
 
+# The page for an address the app does not have, in the website's words and in
+# Chinese. It runs no script, so it speaks the language the browser asks for first.
+NOT_FOUND_TEXTS: dict[str, dict[str, str]] = {
+    'en': {
+        'lang': 'en',
+        'title': 'Not found',
+        'heading': 'This page is not here.',
+        'line': 'It may have moved, or it never was.',
+        'home': 'Go to the home page',
+    },
+    'zh': {
+        'lang': 'zh-Hans',
+        'title': '页面不存在',
+        'heading': '这个页面不在这里。',
+        'line': '它也许已经移走，也许从来就没有过。',
+        'home': '回到首页',
+    },
+}
+
+
+def _asked_language(accept_language: str) -> str:
+    """'zh' when a browser's first language (by its weights) is Chinese, else 'en'."""
+    asked: list[tuple[float, int, str]] = []
+    for index, part in enumerate(accept_language.split(',')):
+        tag, _, rest = part.strip().partition(';')
+        weight = 1.0
+        quality = rest.strip()
+        if quality.startswith('q='):
+            try:
+                weight = float(quality[2:])
+            except ValueError:
+                # A malformed weight leaves its language out: the browser's other
+                # languages still say what it asks for.
+                continue
+        if tag:
+            asked.append((-weight, index, tag.lower()))
+    if not asked:
+        return 'en'
+    first = min(asked)[2]
+    return 'zh' if first == 'zh' or first.startswith('zh-') else 'en'
+
+
 @app.exception_handler(StarletteHTTPException)
 async def not_found_page(request: Request, exc: StarletteHTTPException) -> Response:
     """A browser opening an address the app does not have gets a page saying so, in
@@ -241,8 +283,13 @@ async def not_found_page(request: Request, exc: StarletteHTTPException) -> Respo
         and not request.url.path.startswith('/api/')
         and 'text/html' in request.headers.get('accept', '')
     ):
+        language = _asked_language(request.headers.get('accept-language', ''))
         return templates.TemplateResponse(
-            request, 'not_found.html', {'app_version': __version__}, status_code=404
+            request,
+            'not_found.html',
+            {'app_version': __version__, 'texts': NOT_FOUND_TEXTS[language]},
+            status_code=404,
+            headers={'Vary': 'Accept-Language'},
         )
     return await http_exception_handler(request, exc)
 

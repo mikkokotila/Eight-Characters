@@ -141,6 +141,33 @@ class TestApiIndexRoute(unittest.TestCase):
         self.assertIn('<h1 class="title">This page is not here.</h1>', page.text)
         self.assertIn('<a href="/">Go to the home page</a>', page.text)
         self.assertIn(f'/static/style.css?v={__version__}', page.text)
+        self.assertIn('<html lang="en">', page.text)
+        self.assertEqual(page.headers['vary'], 'Accept-Language')
+        # A browser that asks for Chinese first reads it in Chinese.
+        for asked, lang in (
+            ('zh-CN,zh;q=0.9,en;q=0.8', 'zh-Hans'),
+            ('zh', 'zh-Hans'),
+            ('en-US,en;q=0.9,zh;q=0.8', 'en'),
+            ('fi;q=0.5,zh-TW;q=0.8', 'zh-Hans'),
+            ('fi-FI,fi;q=0.9', 'en'),
+            ('', 'en'),
+        ):
+            with self.subTest(asked=asked):
+                page = self.client.get(
+                    '/no-such-page',
+                    headers={'Accept': browser, 'Accept-Language': asked},
+                )
+                self.assertEqual(page.status_code, 404)
+                self.assertIn(f'<html lang="{lang}">', page.text)
+        chinese = self.client.get(
+            '/no-such-page', headers={'Accept': browser, 'Accept-Language': 'zh-CN'}
+        ).text
+        self.assertIn('<title>页面不存在 · Eightchord</title>', chinese)
+        self.assertIn('<h1 class="title">这个页面不在这里。</h1>', chinese)
+        self.assertIn(
+            '<p class="not-found-line">它也许已经移走，也许从来就没有过。</p>', chinese
+        )
+        self.assertIn('<a href="/">回到首页</a>', chinese)
         # Code asking, the API and other refusals keep FastAPI's own answers.
         for method, path, accept, status, detail in (
             ('GET', '/no-such-page', '*/*', 404, 'Not Found'),
