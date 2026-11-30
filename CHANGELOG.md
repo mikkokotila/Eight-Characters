@@ -13,8 +13,9 @@
   `zh`), which the form, Settings and Today send. A Chinese name is looked up with 市 and
   without it, since the geocoder knows a city by one of the two (大连 alone found only
   villages), the largest place first; a suggestion reads 大连市，辽宁，中国.
-- **The page for an address the app does not have speaks Chinese** to a browser whose first
-  language is Chinese.
+- **The page for an address the app does not have speaks Chinese**: in the language the
+  reader chose in the app where the browser keeps it, and otherwise in the browser's first
+  language (a weight of 0 refuses a language).
 
 ### Changed
 - **A birth time the clocks skipped or repeated is said in the page's language.** Such a
