@@ -33,12 +33,15 @@
     }
   };
   // What an answer that is not ok says: the API's words for a refusal (`fallback` when it
-  // gives none), the page's for a failure.
+  // gives none), the page's for a failure. A birth time the place's clocks skipped or
+  // repeated is a refusal the API names (`clock`), and the page says in its own words.
+  const CLOCK_REFUSALS = ['skipped', 'repeated'];
   const said = (response, payload, fallback) => {
     if (response.status >= 500) {
       console.error(`${response.url} answered ${response.status}.`, payload?.detail ?? '');
       return text('request_failed');
     }
+    if (CLOCK_REFUSALS.includes(payload?.clock)) return text(`clock_${payload.clock}`);
     return typeof payload?.detail === 'string' ? payload.detail : fallback;
   };
   window.EC_REQUEST = Object.freeze({ send, read, said });

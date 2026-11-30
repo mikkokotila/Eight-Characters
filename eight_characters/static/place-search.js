@@ -74,7 +74,8 @@
           const response = await window.EC_REQUEST.send('/api/location_suggest', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ query, limit: 8 }),
+            // In the page's language: Chinese finds 北京 by its Chinese name, and names it so.
+            body: JSON.stringify({ query, limit: 8, language: window.EC_I18N.getLanguage() }),
             signal: request.signal,
           });
           const data = await window.EC_REQUEST.read(response, t('suggest_error'));

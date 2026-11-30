@@ -249,9 +249,9 @@
       const rootPillars = DISPLAY.filter((pillar) => data.roots.some((e) => e.pillar === pillar));
       const rootsLabel = t(rootPillars.length === 0 ? 'context_roots_none' : rootPillars.length === 1 ? 'context_roots_one' : 'context_roots_many', { count: rootPillars.length });
       // The Day Master by its character and its pinyin, as every stem is named.
-      const line = `${t('ten_god_day_master')} · ${i18n.named(dm.char, dm.pinyin)} — ${elementLabel(dm)}`;
+      const line = `${t('ten_god_day_master')} · ${i18n.named(dm.char, dm.pinyin)}${i18n.dash()}${elementLabel(dm)}`;
       const dmPinyin = i18n.pinyin(dm.pinyin);
-      const lineMarkup = `<span class="canon-day-master-words">${esc(t('ten_god_day_master'))} · <span lang="zh-Hant">${esc(dm.char)}</span>${dmPinyin ? ` ${esc(dmPinyin)}` : ''} — ${esc(elementLabel(dm))}</span>`;
+      const lineMarkup = `<span class="canon-day-master-words">${esc(t('ten_god_day_master'))} · <span lang="zh-Hant">${esc(dm.char)}</span>${dmPinyin ? ` ${esc(dmPinyin)}` : ''}${i18n.dash()}${esc(elementLabel(dm))}</span>`;
       // With a reading, the line opens the Day Master's page; otherwise it stays a heading.
       heading.innerHTML = canon.has()
         ? `<button type="button" class="canon-day-master-line" data-context="day-master" aria-expanded="false" aria-controls="context-detail">${lineMarkup}</button>`

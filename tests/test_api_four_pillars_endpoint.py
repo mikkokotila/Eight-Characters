@@ -142,6 +142,8 @@ class TestApiFourPillarsEndpoint(unittest.TestCase):
             },
         )
         self.assertEqual(response.status_code, 400)
+        # Its kind, which the pages say in their own words.
+        self.assertEqual(response.json()['clock'], 'repeated')
 
     def test_dst_gap_rejected(self) -> None:
         response = self.client.post(
@@ -157,6 +159,7 @@ class TestApiFourPillarsEndpoint(unittest.TestCase):
             },
         )
         self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()['clock'], 'skipped')
 
     def test_invalid_date_format(self) -> None:
         response = self.client.post(
@@ -172,6 +175,7 @@ class TestApiFourPillarsEndpoint(unittest.TestCase):
             },
         )
         self.assertEqual(response.status_code, 400)
+        self.assertNotIn('clock', response.json())
 
     def test_four_pillars_validation_errors_are_normalized(self) -> None:
         response = self.client.post(

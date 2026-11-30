@@ -76,6 +76,7 @@ from eight_characters.ten_gods import TenGodName
 from eight_characters.time_convert import (
     AmbiguousTimeError,
     BirthInput,
+    ClockRefusal,
     NonexistentTimeError,
     load_timezone,
 )
@@ -135,7 +136,12 @@ Whose = Literal['self', 'partner']
 
 
 class TodayInputError(ValueError):
-    """The day cannot be read as asked; the message says why and can be shown."""
+    """The day cannot be read as asked; the message says why and can be shown. A
+    birth's clock time its place skipped or repeated names its kind, `clock`."""
+
+    def __init__(self, message: str, clock: ClockRefusal | None = None) -> None:
+        super().__init__(message)
+        self.clock: ClockRefusal | None = clock
 
 
 # ── Charts ──
@@ -202,12 +208,14 @@ def chart_birth(birth: Birth) -> Natal:
     except NonexistentTimeError as exc:
         raise TodayInputError(
             f'{birth.time} did not happen on {birth.date} in {birth.place.timezone}: '
-            'the clocks skipped it.'
+            'the clocks skipped it.',
+            clock='skipped',
         ) from exc
     except AmbiguousTimeError as exc:
         raise TodayInputError(
             f'{birth.time} happened twice on {birth.date} in {birth.place.timezone}: '
-            'give fold 0 for its first pass, or 1 for its second.'
+            'give fold 0 for its first pass, or 1 for its second.',
+            clock='repeated',
         ) from exc
     return Natal(birth=birth, payload=payload)
 

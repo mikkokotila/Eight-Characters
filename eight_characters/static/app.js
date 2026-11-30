@@ -467,7 +467,8 @@ document.addEventListener('DOMContentLoaded', () => {
       const res = await window.EC_REQUEST.send('/api/location_suggest', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: cityQuery, limit: 8 }),
+        // In the page's language: Chinese finds 北京 by its Chinese name, and names it so.
+        body: JSON.stringify({ query: cityQuery, limit: 8, language: currentLanguage }),
         signal: request.signal,
       });
       const data = await window.EC_REQUEST.read(res, t('suggest_error'));
@@ -3393,9 +3394,11 @@ function esc(str) {
 }
 
 
-// Two decimals is about a kilometre, or under 3 seconds of solar time.
+// Two decimals is about a kilometre, or under 3 seconds of solar time. The page's
+// language names the hemispheres: 39.91° N, or 北纬 39.91°.
 function formatCoordinates(latitude, longitude) {
-  const latitudeText = `${Math.abs(latitude).toFixed(2)}° ${latitude < 0 ? 'S' : 'N'}`;
-  const longitudeText = `${Math.abs(longitude).toFixed(2)}° ${longitude < 0 ? 'W' : 'E'}`;
-  return `${latitudeText}, ${longitudeText}`;
+  const { t } = window.EC_I18N;
+  const latitudeText = t(latitude < 0 ? 'latitude_south' : 'latitude_north', { value: Math.abs(latitude).toFixed(2) });
+  const longitudeText = t(longitude < 0 ? 'longitude_west' : 'longitude_east', { value: Math.abs(longitude).toFixed(2) });
+  return t('coordinates', { latitude: latitudeText, longitude: longitudeText });
 }

@@ -309,6 +309,8 @@ class TestWhatABirthSettles(FirstChartTestCase):
             skipped.json()['detail'],
             '02:30 did not happen on 2026-03-08 in America/Chicago: the clocks skipped it.',
         )
+        # Its kind, which the pages say in their own words.
+        self.assertEqual(skipped.json()['clock'], 'skipped')
         repeated = {'date': '2026-11-01', 'time': '01:30', 'location': CHICAGO}
         ambiguous = self.client.post('/api/first_chart', json=repeated)
         self.assertEqual(ambiguous.status_code, 400)
@@ -317,6 +319,13 @@ class TestWhatABirthSettles(FirstChartTestCase):
             '01:30 happened twice on 2026-11-01 in America/Chicago: give fold 0 for '
             'its first pass, or 1 for its second.',
         )
+        self.assertEqual(ambiguous.json()['clock'], 'repeated')
+        # Any other refusal names no clock.
+        invalid = self.client.post(
+            '/api/first_chart', json={'date': '2026-02-30', 'location': CHICAGO}
+        )
+        self.assertEqual(invalid.status_code, 400)
+        self.assertNotIn('clock', invalid.json())
         for fold in (0, 1):
             with self.subTest(fold=fold):
                 body = {**repeated, 'location': {**CHICAGO, 'fold': fold}}

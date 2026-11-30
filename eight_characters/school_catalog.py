@@ -271,7 +271,7 @@ _TRANSITS: Final = [
             'mukaan.',
             'en': 'The year and the luck pillar count as the day does, by this '
             'month’s season.',
-            'zh': '流年与大运如同日子一样计，依本月的季节。',
+            'zh': '流年与大运如同当日一样计，依本月的季节。',
         },
         [
             'Xie Ji Bian Fang Shu, juan 34 '

@@ -28,6 +28,11 @@ class NonexistentTimeError(TimeResolutionError):
     pass
 
 
+# A clock time its place's clocks skipped (they went forward), or repeated (they went
+# back): the two ways a birth's clock time cannot be resolved without more.
+ClockRefusal = Literal['skipped', 'repeated']
+
+
 Gender = Literal['male', 'female']
 
 

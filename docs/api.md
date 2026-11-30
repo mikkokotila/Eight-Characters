@@ -417,7 +417,7 @@ Request: a `date`, alone, with its `location`, or with its `location` and `time`
 - `location` (optional): a place as `POST /api/location_suggest` gives it, its
   `timezone`, `latitude` and `longitude`, and `fold` (`0` or `1`) for a time the clocks
   repeat. A time the clocks skipped, or repeated when no `fold` is given, is refused
-  with `400`, saying which.
+  with `400`, saying which, and naming it in `clock` (see the error contract).
 - `conventions` (optional): `{"zi_convention": "whole_zi_23"}` reads the Zi hour whole,
   as a chart's link may name it: the day changes at 23:00 true solar time, not at
   midnight (`split_midnight`, the default). In Chengdu on 4 February 1988, 00:30 on the
@@ -781,9 +781,18 @@ Request:
 ```json
 {
   "query": "Hels",
-  "limit": 5
+  "limit": 5,
+  "language": "en"
 }
 ```
+
+`language` (optional, `en` or `zh`, default `en`) is the page's language: the
+places are found by their names in it and named in it, and `display` joins the
+parts in its way (`Dalian, Liaoning, China`; `大连市，辽宁，中国`). A Chinese name
+is looked up with 市 and without it, since the geocoder knows a city by one of
+the two and matches a name of two characters only exactly (大连 alone finds only
+villages); the places of both answers come largest first. Where the geocoder
+gives a Chinese name in two spellings, `臺灣省 or 台灣省`, the first is kept.
 
 Success response (query `Chengdu`, first two of three suggestions):
 
@@ -872,6 +881,19 @@ All non-2xx API responses use this shape:
 ```json
 {
   "detail": "Human-readable error message"
+}
+```
+
+A birth's clock time that its place's clocks skipped or repeated (without a `fold`)
+is refused with `400` and names which in `clock`, `skipped` or `repeated`, by
+`/api/four_pillars`, `/api/first_chart`, `/api/today`, `/api/today/days` and a saved
+chart's writes (`POST /api/account/charts`, `PUT /api/account/charts/{id}`). The pages
+say it in their own language from `clock`; `detail` stays in English:
+
+```json
+{
+  "detail": "02:30 did not happen on 2026-03-08 in America/Chicago: the clocks skipped it.",
+  "clock": "skipped"
 }
 ```
 

@@ -117,7 +117,7 @@
     const relationship = (id, r, month, prefix = '') => {
       if (r.condition && !month) fail(`the month of ${id}`);
       const condition = r.condition
-        ? `<p class="canon-condition">${esc(t('reading_condition', { month, season: t(`reading_season_${r.condition.season}`) }))} <q>${marks(r.condition.sentence)}</q></p>`
+        ? `<p class="canon-condition">${esc(t('reading_condition', { month, season: t(`reading_season_${r.condition.season}`) }))}${i18n.joiner()}<q>${marks(r.condition.sentence)}</q></p>`
         : '';
       const parts = r.entry.title.split(TITLE_SEPARATOR[i18n.isChinese() ? 'zh' : 'en']);
       if (parts.length !== 2) fail(`the title of ${id}`);
@@ -406,7 +406,7 @@
         const what = s.natal === null
           ? t('reading_settles_cradle', { by: s.by.map(labelOf).join(t('list_separator')) })
           : t('reading_settles', { natal: labelOf(s.natal) });
-        return `<p class="canon-condition luck-settles" data-settles="${esc(s.source)}"${spot.attr(tokens)}>${esc(what)}${i18n.joiner()}${esc(t('reading_canon_reads'))} <q>${marks(s.sentence)}</q></p>`;
+        return `<p class="canon-condition luck-settles" data-settles="${esc(s.source)}"${spot.attr(tokens)}>${esc(what)}${i18n.joiner()}${esc(t('reading_canon_reads'))}${i18n.joiner()}<q>${marks(s.sentence)}</q></p>`;
       }).join('');
     };
     // A relationship the luck pillar forms, read as its entry reads: no pairing, which the
