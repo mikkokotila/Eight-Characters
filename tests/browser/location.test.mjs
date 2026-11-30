@@ -185,7 +185,7 @@ for (const profile of profiles) {
       assert.deepEqual(asked.at(-1), { query: '大连', limit: 8, language: 'zh' });
       assert.deepEqual(await rows(page), [['大连市，辽宁，中国', '北纬 38.91°，东经 121.60° · Asia/Shanghai']]);
       await page.locator('.location-suggestion').click();
-      assert.equal((await formState(page)).status, '大连市 · 北纬 38.91°，东经 121.60° · Asia/Shanghai');
+      assert.equal((await formState(page)).status, '大连市 · 北纬 38.91°，东经 121.60° · Asia/Shanghai');
       // Settings' search asks in the page's language too.
       await page.goto(new URL('/#settings', baseURL).href);
       await page.locator('#settings-view').waitFor({ state: 'visible' });
