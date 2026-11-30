@@ -13,7 +13,7 @@ from eight_characters.time_convert import ClockRefusal
 class ClockTimeRefused(HTTPException):
     def __init__(self, clock: ClockRefusal, detail: str) -> None:
         super().__init__(status_code=400, detail=detail)
-        self.clock = clock
+        self.clock: ClockRefusal = clock
 
 
 def refused(message: str, clock: ClockRefusal | None) -> HTTPException:

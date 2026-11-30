@@ -697,7 +697,7 @@ async def _suggest_candidates(
 def _one_chinese_name(result: GeocodeResult) -> GeocodeResult:
     """The geocoder's Chinese names sometimes give two spellings, '臺灣省 or 台灣省':
     a place's line names it by the first."""
-    named = cast(dict[str, object], dict(result))
+    named: dict[str, object] = dict(result)
     for field in ('name', 'admin1', 'country'):
         value = named.get(field)
         if isinstance(value, str) and ' or ' in value:

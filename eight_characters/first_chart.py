@@ -79,7 +79,7 @@ class FirstChartInputError(ValueError):
 
     def __init__(self, message: str, clock: ClockRefusal | None = None) -> None:
         super().__init__(message)
-        self.clock = clock
+        self.clock: ClockRefusal | None = clock
 
 
 @dataclass(frozen=True)
