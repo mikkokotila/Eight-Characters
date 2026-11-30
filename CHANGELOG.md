@@ -1,5 +1,49 @@
 # Changelog
 
+## 0.86.0
+
+### Added
+- **The canon's two books in Simplified Chinese** (#189): `canon/zh/Background.md` and
+  `canon/zh/Companionship.md`, translated block for block from the English books for the
+  modern reader, with the Chinese taxonomy's terms and the classics in their own words.
+  `tests/test_chinese_books.py` checks each against its English: its blocks, the years in
+  each, the stems and branches of every table row, and Simplified Chinese throughout.
+- **A Chinese page finds a place by its Chinese name.** 北京 or 大连 found nothing, and
+  every place was named in English: `POST /api/location_suggest` takes `language` (`en` or
+  `zh`), which the form, Settings and Today send. A Chinese name is looked up with 市 and
+  without it, since the geocoder knows a city by one of the two (大连 alone found only
+  villages), the largest place first; a suggestion reads 大连市，辽宁，中国.
+- **The page for an address the app does not have speaks Chinese** to a browser whose first
+  language is Chinese.
+
+### Changed
+- **A birth time the clocks skipped or repeated is said in the page's language.** Such a
+  time was refused in the API's English, a developer's at that ("give fold 0 for its first
+  pass"); the API now names it in `clock` (`skipped` or `repeated`) beside its English
+  `detail`, on `/api/four_pillars`, `/api/first_chart`, `/api/today`, `/api/today/days` and
+  a saved chart's writes, and the pages say it in their own words. A repeated time still
+  cannot be charted from the form, and the message says so.
+- **A review of every Chinese page.** Words that said something else: the luck phase arrows
+  (向前/向后), "Pair X with", a pillar's change (now 转为), the luck pillar in force (not
+  当令), a decade taking in a relationship (纳入, not 收入), the latitude notice (either
+  pole), the days as 日子 (as their page is named) where four lines said 流日, and the
+  Zi-hour choice (午夜换日, 23:00 换日). The keys dialog described R in English. Chinese
+  typography: no italic and no capitals in a Chinese line, ：and no space before a
+  quotation, the Day Master as 己——阴土, a pull as 扶助（+0.72）, coordinates as
+  北纬 39.91°，东经 116.40° (each language names its hemispheres), and no space at a
+  Chinese bracket.
+- **The Chinese canon reads as Chinese.** The third book called the Magistrate 判官, a judge,
+  for 正官; the Taxonomy used 经验 as a verb ("子女经验到的父母"), now 眼中, 感受到, 体验;
+  and one person is never 他们.
+- The welcome email's lead and one school's summary read naturally in Chinese.
+
+### Tests
+- The place search in Chinese (the API, and the form and Settings in a browser); the clock
+  refusals by the API, the accounts and the form, in English and Chinese; the 404 page by
+  the browser's languages; the keys dialog with no Latin in Chinese; a pull in Chinese
+  brackets.
+- Version bumped to `0.86.0`; the regression fixture changes only in `engine.version`.
+
 ## 0.85.0
 
 ### Added
