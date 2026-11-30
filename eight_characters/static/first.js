@@ -142,7 +142,7 @@
         pillars.innerHTML = ORDER.map((name) => column(name, chart[name] ?? null, moved.some((change) => change.pillar === name))).join('');
         changes.innerHTML = moved.map((change) => `<li>${esc(changeLine(change, chart[change.pillar]))}</li>`).join('');
         changes.classList.toggle('hidden', moved.length === 0);
-        masterTitle.innerHTML = `${esc(t('ten_god_day_master'))} · <span lang="zh-Hant">${esc(dayMaster.stem)}</span>${i18n.pinyin(dayMaster.pinyin) ? ` ${esc(dayMaster.pinyin)}` : ''} — ${esc(elementOf(dayMaster))}`;
+        masterTitle.innerHTML = `${esc(t('ten_god_day_master'))} · <span lang="zh-Hant">${esc(dayMaster.stem)}</span>${i18n.pinyin(dayMaster.pinyin) ? ` ${esc(dayMaster.pinyin)}` : ''}${i18n.dash()}${esc(elementOf(dayMaster))}`;
         // The Day Master is the day pillar's stem: when the day changes during an
         // unknown time, it holds from the change, and the other side's is named.
         const dayChange = moved.find((change) => change.pillar === 'day');
@@ -150,7 +150,7 @@
           const other = dayChange.after.stem.chinese === dayMaster.stem ? dayChange.before : dayChange.after;
           const holds = dayChange.after.stem.chinese === dayMaster.stem ? 'first_day_master_from' : 'first_day_master_before';
           masterNote.textContent = t(holds, {
-            at: clock(dayChange.at), other: `${i18n.named(other.stem.chinese, other.stem.pinyin)} — ${elementOf(other.stem)}`,
+            at: clock(dayChange.at), other: `${i18n.named(other.stem.chinese, other.stem.pinyin)}${i18n.dash()}${elementOf(other.stem)}`,
           });
         } else masterNote.textContent = '';
         masterNote.classList.toggle('hidden', !dayChange);

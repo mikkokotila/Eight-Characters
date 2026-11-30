@@ -71,7 +71,7 @@ for (const profile of profiles) {
         const shown = await onScreen(page);
         // Outside the Zi hour the convention is the engine's default: the day changes at midnight.
         assert.equal(shown.zi, null);
-        assert.equal(line, `${shown.heading} · ${shown.solar} · ${lang === 'en' ? 'Day changes at midnight' : '日子在午夜更替'}`);
+        assert.equal(line, `${shown.heading} · ${shown.solar} · ${lang === 'en' ? 'Day changes at midnight' : '午夜换日'}`);
         assert.equal(await page.locator('.toast').textContent(), lang === 'en' ? 'Text copied' : '文本已复制');
       }
     });

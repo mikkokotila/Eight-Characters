@@ -252,6 +252,12 @@
   text-emphasis: filled dot;
   text-emphasis-position: under right;
 }
+/* Nor does Chinese slant a line: a quoted sentence, or the canon's line under a
+   relationship, stands upright in its quotation marks and its colour. */
+:lang(zh-Hans) .canon-condition q,
+:lang(zh-Hans) .today-relationship-line { font-style: normal; }
+/* Nor capitals: a place's Latin name in a Chinese line keeps its own case. */
+:lang(zh-Hans) .today-pillars-note { text-transform: none; }
 
 /* The browser's own parts take the page's ink: a radio button's mark, and the
    scrollbars where the system always shows them (a thumb in the stronger line). */

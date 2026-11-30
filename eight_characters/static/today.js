@@ -166,7 +166,7 @@
       if (!BANDS.includes(band)) throw new Error(t('today_answer_error'));
       return t('today_band_' + band);
     };
-    const pull = (value) => `${bandName(value.band)} (${score(value.score)})`;
+    const pull = (value) => t('today_pull_value', { band: bandName(value.band), score: score(value.score) });
     // A pull in a sentence, with its band's mark before its word, as every pull is drawn.
     const verdict = (value) => `<span class="today-verdict band-${esc(value.band)}"><span class="today-band-mark" aria-hidden="true"></span>${esc(pull(value))}</span>`;
     // A translated sentence with markup where its placeholders stand (a pull's mark, a

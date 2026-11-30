@@ -252,7 +252,7 @@ WELCOME: Final[dict[Language, WelcomeWords]] = {
         'preheader': '你的账户已经就绪。下面告诉你如何回来。',
         'eyebrow': '你的账户已经就绪',
         'title': '欢迎来到 Eightchord',
-        'lead': 'Eightchord 读一次出生的八个字——它的年、月、日、时四柱——'
+        'lead': 'Eightchord 读出生时刻的八个字——它的年、月、日、时四柱——'
         '并告诉你每一天如何与它们相遇。',
         'button': '打开 Eightchord',
         'yours': '属于你的',

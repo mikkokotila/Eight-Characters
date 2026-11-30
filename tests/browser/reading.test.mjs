@@ -168,7 +168,7 @@ for (const profile of profiles) {
       assert.equal(chinese.reading.language, 'zh');
       assert.deepEqual(asked, [['en', true], ['zh', true]]);
       // The Day Master by its character and element, with no pinyin.
-      assert.equal(await page.locator('#day-master-heading .canon-day-master-words').textContent(), '日主 · 壬 — 阳水');
+      assert.equal(await page.locator('#day-master-heading .canon-day-master-words').textContent(), '日主 · 壬——阳水');
       await page.locator('.canon-day-master-line').click();
       assert.equal(await page.locator('#context-detail .canon-line').count(), DAY_MASTER_PARTS.length);
       await page.locator('.pillar-identity[data-pillar="hour"]').click();
@@ -188,7 +188,7 @@ for (const profile of profiles) {
       assert.equal(await page.locator('#day-master-heading .canon-day-master-words').textContent(), 'Day Master · 壬 Ren — Yang Water');
       await page.locator('button[data-chart-lang="zh"]').click();
       await page.waitForFunction(() => !document.getElementById('chart-view').hasAttribute('aria-busy'));
-      assert.equal(await page.locator('#day-master-heading .canon-day-master-words').textContent(), '日主 · 壬 — 阳水');
+      assert.equal(await page.locator('#day-master-heading .canon-day-master-words').textContent(), '日主 · 壬——阳水');
       assert.deepEqual(asked.slice(2), [['en', true], ['zh', true]]);
 
       // Finnish is kept but no longer offered: a link made in it opens in English.

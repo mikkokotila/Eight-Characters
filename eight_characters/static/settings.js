@@ -598,13 +598,14 @@
             <p class="settings-note">${esc(text(setting.question))}</p>
             ${setting.presets.map((preset) => {
               const id = `settings-${setting.id}-${preset.id}`;
-              // In Chinese a school's name is its characters already.
+              // In Chinese a school's name is its characters already. The default
+              // mark brings its own space, where its language wants one: （默认） none.
               const han = preset.han === null || window.EC_I18N.isChinese(language()) ? '' : ` <span class="settings-han"><span lang="zh-Hant">${esc(preset.han.chinese)}</span> ${esc(preset.han.pinyin)}</span>`;
               return `
                 <div class="settings-preset">
                   <input type="radio" id="${id}" name="settings-${esc(setting.id)}" value="${esc(preset.id)}"${preset.id === chosen ? ' checked' : ''}
                     data-default="${preset.default}" aria-describedby="${id}-summary">
-                  <label for="${id}"><span class="settings-preset-name">${esc(text(preset.name))}</span>${han}${preset.default ? ` <span class="settings-default">${esc(t('settings_school_default'))}</span>` : ''}</label>
+                  <label for="${id}"><span class="settings-preset-name">${esc(text(preset.name))}</span>${han}${preset.default ? `<span class="settings-default">${esc(t('settings_school_default'))}</span>` : ''}</label>
                   <p class="settings-summary" id="${id}-summary">${esc(text(preset.summary))}</p>
                   <p class="settings-sources">${esc(t('settings_sources', { sources: preset.sources[language()].join(window.EC_I18N.isChinese(language()) ? '；' : '; ') }))}</p>
                 </div>`;

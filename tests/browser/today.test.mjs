@@ -1130,7 +1130,8 @@ for (const profile of profiles) {
       assert.deepEqual(keys.filter((key) => /[A-Za-z]/.test(key)), []);
       const chinese = new Intl.NumberFormat('zh-Hans', { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero' })
         .format(payload.layers.day.pull.score);
-      assert.ok((await page.locator('#today-pull-line').textContent()).includes(chinese));
+      // In Chinese brackets, unspaced: 扶助（+0.72）.
+      assert.ok((await page.locator('#today-pull-line').textContent()).includes(`（${chinese}）`));
       assert.equal(await page.evaluate(() => document.documentElement.lang), 'zh-Hans');
       // The schools by the names Settings gives them, in Chinese.
       const notes = await page.locator('#today-detail > .settings-note').allTextContents();

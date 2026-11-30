@@ -194,6 +194,16 @@ for (const profile of profiles) {
       assert.deepEqual(await openDialogs(page), []);
     });
 
+    check('in Chinese, every key the dialog lists is described in Chinese', async (page) => {
+      await openChart(page, { lang: 'zh' });
+      await intoCards(page);
+      await press(page, '?');
+      assert.deepEqual(await openDialogs(page), ['keys-dialog']);
+      const described = await page.locator('#keys-dialog .key-row').filter({ visible: true }).locator('dd').allTextContents();
+      assert.ok(described.includes('阅读当前卡片的含义'), described.join(' | '));
+      assert.deepEqual(described.filter((text) => /[A-Za-z]/.test(text)), []);
+    });
+
     check('⌘K or Ctrl+K finds a command and runs it as its control would', async (page) => {
       await openChart(page, { lang: 'en' });
       await intoCards(page);
