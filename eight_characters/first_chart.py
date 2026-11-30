@@ -46,6 +46,7 @@ from eight_characters.solar_position import julian_date_from_datetime_utc
 from eight_characters.time_convert import (
     AmbiguousTimeError,
     BirthInput,
+    ClockRefusal,
     NonexistentTimeError,
     convert_utc_to_tt,
     load_timezone,
@@ -72,7 +73,13 @@ _TIME = re.compile(r'(?:[01][0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9])?')
 
 
 class FirstChartInputError(ValueError):
-    """The birth cannot be charted as given; the message says why and can be shown."""
+    """The birth cannot be charted as given; the message says why and can be shown.
+    A clock time the place skipped or repeated names its kind, `clock`, which the pages
+    say in their own words."""
+
+    def __init__(self, message: str, clock: ClockRefusal | None = None) -> None:
+        super().__init__(message)
+        self.clock = clock
 
 
 @dataclass(frozen=True)
@@ -390,12 +397,14 @@ def build_first_chart(birth: FirstBirth, language: CanonLanguage = 'en') -> Firs
     except NonexistentTimeError as exc:
         raise FirstChartInputError(
             f'{shown} did not happen on {birth.day} in {place.timezone}: '
-            'the clocks skipped it.'
+            'the clocks skipped it.',
+            clock='skipped',
         ) from exc
     except AmbiguousTimeError as exc:
         raise FirstChartInputError(
             f'{shown} happened twice on {birth.day} in {place.timezone}: give fold '
-            '0 for its first pass, or 1 for its second.'
+            '0 for its first pass, or 1 for its second.',
+            clock='repeated',
         ) from exc
     names = PILLAR_NAMES if birth.clock is not None else DAY_PILLARS
     chart: FirstChart = {

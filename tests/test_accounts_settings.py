@@ -2015,6 +2015,24 @@ class TestSettingsApi(unittest.TestCase):
                 self.assertEqual(refused.json()['detail'], detail)
         self.assertEqual(self.client.get('/api/account/settings').json(), before)
 
+    def test_a_time_the_clocks_skipped_or_repeated_is_refused_by_its_kind(
+        self,
+    ) -> None:
+        # Helsinki's clocks went forward from 03:00 on 2020-03-29, and back from 04:00
+        # on 2020-10-25: the pages say each in their own words, from `clock`.
+        for day, clock in (('2020-03-29', 'skipped'), ('2020-10-25', 'repeated')):
+            with self.subTest(clock):
+                birth = replace(BIRTH, date=day, time='03:30', place=HELSINKI)
+                refused = self.write(
+                    'POST', '/api/account/charts', _birth_json(birth, self.key)
+                )
+                self.assertEqual(refused.status_code, 400, refused.text)
+                self.assertEqual(refused.json()['clock'], clock)
+        # With its pass, the repeated time is a birth like any other.
+        passed = replace(BIRTH, date='2020-10-25', time='03:30', place=HELSINKI, fold=1)
+        saved = self.write('POST', '/api/account/charts', _birth_json(passed, self.key))
+        self.assertEqual(saved.status_code, 201, saved.text)
+
     def test_a_retained_library_is_available_through_the_authenticated_api(
         self,
     ) -> None:

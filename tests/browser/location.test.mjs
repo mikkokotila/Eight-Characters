@@ -195,6 +195,36 @@ for (const profile of profiles) {
       assert.deepEqual(asked.at(-1), { query: '大连', limit: 8, language: 'zh' });
     });
 
+    check('a birth time the clocks skipped or repeated is said in the page’s language', async (page) => {
+      await stubSuggestions(page);
+      // Helsinki's clocks went forward from 03:00 on 2020-03-29, and back from 04:00 on
+      // 2020-10-25: the API names which, and the page says it in its own words.
+      const said = {
+        en: {
+          skipped: 'That clock time did not happen there that day: the clocks went forward past it. Check the birth time.',
+          repeated: 'That clock time happened twice there that day, as the clocks went back. A chart for such a time cannot be made here yet.',
+        },
+        zh: {
+          skipped: '当天当地没有这个钟表时间：时钟拨快，跳过了它。请检查出生时间。',
+          repeated: '当天当地的这个钟表时间出现了两次，因为时钟往回拨了。这样的出生时间暂时还不能在这里排盘。',
+        },
+      };
+      for (const lang of ['en', 'zh']) {
+        await page.goto(baseURL);
+        await page.locator(`[data-lang="${lang}"]`).click();
+        await search(page, 'Helsinki', HELSINKI.display);
+        await page.locator('.location-suggestion').click();
+        for (const [date, clock] of [['2020-03-29', 'skipped'], ['2020-10-25', 'repeated']]) {
+          await page.locator('#date').fill(date);
+          await page.locator('#time').fill('03:30');
+          const answer = page.waitForResponse('**/api/four_pillars');
+          await page.locator('#create-chart-btn').click();
+          assert.equal((await (await answer).json()).clock, clock);
+          await page.waitForFunction((text) => document.getElementById('form-error').textContent === text, said[lang][clock]);
+        }
+      }
+    });
+
     check('places sharing a name are told apart and the picked one is charted', async (page) => {
       await stubSuggestions(page);
       await page.goto(baseURL);

@@ -110,6 +110,7 @@ from eight_characters.first_chart import (
     FirstChartInputError,
     PillarName,
 )
+from eight_characters.refusals import refused
 from eight_characters.school_presets import (
     FavourableSchool,
     SeasonSchool,
@@ -1535,7 +1536,9 @@ def save_chart(
     _named(user, payload.key)
     try:
         birth = birth_of(payload)
-    except (RecordError, FirstChartInputError, TodayInputError) as exc:
+    except (FirstChartInputError, TodayInputError) as exc:
+        raise refused(str(exc), exc.clock) from exc
+    except RecordError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     settings, chart_id = _store_change(
         lambda: accounts.store.save_chart(
@@ -1567,7 +1570,9 @@ def change_chart(
     _named(user, payload.key)
     try:
         birth = birth_of(payload)
-    except (RecordError, FirstChartInputError, TodayInputError) as exc:
+    except (FirstChartInputError, TodayInputError) as exc:
+        raise refused(str(exc), exc.clock) from exc
+    except RecordError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return _changed(
         accounts,

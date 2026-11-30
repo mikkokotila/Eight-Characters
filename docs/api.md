@@ -417,7 +417,7 @@ Request: a `date`, alone, with its `location`, or with its `location` and `time`
 - `location` (optional): a place as `POST /api/location_suggest` gives it, its
   `timezone`, `latitude` and `longitude`, and `fold` (`0` or `1`) for a time the clocks
   repeat. A time the clocks skipped, or repeated when no `fold` is given, is refused
-  with `400`, saying which.
+  with `400`, saying which, and naming it in `clock` (see the error contract).
 - `conventions` (optional): `{"zi_convention": "whole_zi_23"}` reads the Zi hour whole,
   as a chart's link may name it: the day changes at 23:00 true solar time, not at
   midnight (`split_midnight`, the default). In Chengdu on 4 February 1988, 00:30 on the
@@ -881,6 +881,19 @@ All non-2xx API responses use this shape:
 ```json
 {
   "detail": "Human-readable error message"
+}
+```
+
+A birth's clock time that its place's clocks skipped or repeated (without a `fold`)
+is refused with `400` and names which in `clock`, `skipped` or `repeated`, by
+`/api/four_pillars`, `/api/first_chart`, `/api/today`, `/api/today/days` and a saved
+chart's writes (`POST /api/account/charts`, `PUT /api/account/charts/{id}`). The pages
+say it in their own language from `clock`; `detail` stays in English:
+
+```json
+{
+  "detail": "02:30 did not happen on 2026-03-08 in America/Chicago: the clocks skipped it.",
+  "clock": "skipped"
 }
 ```
 

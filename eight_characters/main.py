@@ -99,6 +99,7 @@ from eight_characters.reading import (
     build_reading,
     check_reading_canon,
 )
+from eight_characters.refusals import ClockTimeRefused, refused
 from eight_characters.role_profile import build_role_profile
 from eight_characters.school_catalog import Catalog, school_catalog
 from eight_characters.school_presets import (
@@ -244,6 +245,15 @@ async def not_found_page(request: Request, exc: StarletteHTTPException) -> Respo
             request, 'not_found.html', {'app_version': __version__}, status_code=404
         )
     return await http_exception_handler(request, exc)
+
+
+@app.exception_handler(ClockTimeRefused)
+async def clock_time_refused(request: Request, exc: ClockTimeRefused) -> JSONResponse:
+    """A birth time the place's clocks skipped or repeated: refused in English, with
+    its kind for the pages to say in their own words (eight_characters/refusals.py)."""
+    return JSONResponse(
+        status_code=exc.status_code, content={'detail': exc.detail, 'clock': exc.clock}
+    )
 
 
 # ── Request / Response models ──
@@ -1267,7 +1277,11 @@ async def calculate_four_pillars(payload: FourPillarsRequest) -> dict[str, Any]:
             include_luck_pillars=payload.include_luck_pillars,
             luck_pillar_count=payload.luck_pillar_count,
         )
-    except (ValueError, AmbiguousTimeError, NonexistentTimeError) as exc:
+    except NonexistentTimeError as exc:
+        raise ClockTimeRefused('skipped', str(exc)) from exc
+    except AmbiguousTimeError as exc:
+        raise ClockTimeRefused('repeated', str(exc)) from exc
+    except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except Exception as exc:
         raise HTTPException(status_code=500, detail='Internal engine error.') from exc
@@ -1397,13 +1411,13 @@ def first_chart(
             ),
         )
     except FirstChartInputError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        raise refused(str(exc), exc.clock) from exc
     count_chart_request(request, accounts)
     try:
         return build_first_chart(birth, payload.language)
     except FirstChartInputError as exc:
         # A clock time the place skipped, or repeated without a fold.
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        raise refused(str(exc), exc.clock) from exc
 
 
 @app.get('/api/evolution_controls')
@@ -1614,7 +1628,9 @@ def _today_basis(
             season=payload.schools.season,
             transits=payload.schools.transits,
         )
-    except (RecordError, FirstChartInputError, TodayInputError) as exc:
+    except (FirstChartInputError, TodayInputError) as exc:
+        raise refused(str(exc), exc.clock) from exc
+    except RecordError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     if payload.chart == 'self':
         return place, own, partner, chosen.effective()
@@ -1636,7 +1652,7 @@ def today_from_request(payload: TodayRequest, response: Response) -> TodayAnswer
             day, place, subject, other, schools_used, payload.lang, payload.chart
         )
     except TodayInputError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        raise refused(str(exc), exc.clock) from exc
     response.headers['Cache-Control'] = 'private, no-cache'
     return answer
 
@@ -1658,6 +1674,6 @@ def today_days_from_request(payload: DaysRequest, response: Response) -> DaysAns
             subject, place, schools_used, payload.chart, after=after, before=before
         )
     except TodayInputError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        raise refused(str(exc), exc.clock) from exc
     response.headers['Cache-Control'] = 'private, no-cache'
     return answer
