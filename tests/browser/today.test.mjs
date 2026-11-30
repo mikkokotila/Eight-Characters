@@ -1128,8 +1128,9 @@ for (const profile of profiles) {
       }
       const keys = await page.locator('#today-detail .canon-line-key').allTextContents();
       assert.deepEqual(keys.filter((key) => /[A-Za-z]/.test(key)), []);
+      // With the true minus sign the page writes (today.js minus), whatever the day's sign.
       const chinese = new Intl.NumberFormat('zh-Hans', { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero' })
-        .format(payload.layers.day.pull.score);
+        .format(payload.layers.day.pull.score).replaceAll('-', '\u2212');
       // In Chinese brackets, unspaced: 扶助（+0.72）.
       assert.ok((await page.locator('#today-pull-line').textContent()).includes(`（${chinese}）`));
       assert.equal(await page.evaluate(() => document.documentElement.lang), 'zh-Hans');

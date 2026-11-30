@@ -730,6 +730,29 @@ for (const profile of profiles) {
       assert.equal(await page.title(), 'Eightchord — Four pillars');
     });
 
+    check('an address the app does not have reads in the reader’s language', async (page) => {
+      const missing = new URL('/no-such-page', process.env.EC_BASE_URL).href;
+      const shown = () => page.evaluate(() => [document.documentElement.lang, document.title,
+        document.querySelector('.not-found .title').textContent, document.querySelector('.not-found-home a').textContent]);
+      const chinese = ['zh-Hans', '页面不存在 · Eightchord', '这个页面不在这里。', '回到首页'];
+      const english = ['en', 'Not found · Eightchord', 'This page is not here.', 'Go to the home page'];
+      // Without a choice made in the app, the browser's first language.
+      await page.setExtraHTTPHeaders({ 'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8' });
+      await page.goto(missing);
+      assert.deepEqual(await shown(), chinese);
+      await page.setExtraHTTPHeaders({ 'Accept-Language': 'en-US,en;q=0.9' });
+      await page.goto(missing);
+      assert.deepEqual(await shown(), english);
+      // The language chosen in the app outweighs the browser's, as on every other page; a
+      // saved language the app no longer offers reads in English.
+      for (const [saved, expected] of [['zh', chinese], ['fi', english]]) {
+        await page.evaluate((value) => localStorage.setItem('eight_characters_lang', value), saved);
+        await page.setExtraHTTPHeaders({ 'Accept-Language': saved === 'zh' ? 'en-US' : 'zh-CN' });
+        await page.goto(missing);
+        assert.deepEqual(await shown(), expected, saved);
+      }
+    });
+
     check('nothing the landing page or chart loads fails, and both tab icons are served', async (page) => {
       const failed = [];
       page.on('response', (response) => { if (response.status() >= 400) failed.push(`${response.status()} ${response.url()}`); });

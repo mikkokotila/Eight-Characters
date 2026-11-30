@@ -231,7 +231,8 @@ async def request_validation_exception_handler(
 
 
 # The page for an address the app does not have, in the website's words and in
-# Chinese. It runs no script, so it speaks the language the browser asks for first.
+# Chinese: in the language the reader chose in the app, where the browser keeps that
+# choice (the page's script reads it), and otherwise the one the browser asks for first.
 NOT_FOUND_TEXTS: dict[str, dict[str, str]] = {
     'en': {
         'lang': 'en',
@@ -251,7 +252,9 @@ NOT_FOUND_TEXTS: dict[str, dict[str, str]] = {
 
 
 def _asked_language(accept_language: str) -> str:
-    """'zh' when a browser's first language (by its weights) is Chinese, else 'en'."""
+    """'zh' when a browser's first language (by its weights) is Chinese, else 'en'. A
+    weight of 0 refuses its language, and one that is malformed or out of the range 0 to
+    1 leaves its language out: the browser's other languages still say what it asks for."""
     asked: list[tuple[float, int, str]] = []
     for index, part in enumerate(accept_language.split(',')):
         tag, _, rest = part.strip().partition(';')
@@ -261,10 +264,8 @@ def _asked_language(accept_language: str) -> str:
             try:
                 weight = float(quality[2:])
             except ValueError:
-                # A malformed weight leaves its language out: the browser's other
-                # languages still say what it asks for.
                 continue
-        if tag:
+        if tag and 0 < weight <= 1:
             asked.append((-weight, index, tag.lower()))
     if not asked:
         return 'en'
@@ -287,7 +288,11 @@ async def not_found_page(request: Request, exc: StarletteHTTPException) -> Respo
         return templates.TemplateResponse(
             request,
             'not_found.html',
-            {'app_version': __version__, 'texts': NOT_FOUND_TEXTS[language]},
+            {
+                'app_version': __version__,
+                'texts': NOT_FOUND_TEXTS[language],
+                'all_texts': NOT_FOUND_TEXTS,
+            },
             status_code=404,
             headers={'Vary': 'Accept-Language'},
         )

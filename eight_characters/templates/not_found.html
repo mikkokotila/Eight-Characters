@@ -13,7 +13,8 @@
 </head>
 <body>
 <!-- An address the app does not have (main.py, not_found_page): the website's own words
-     for its 404, in the start page's header, in the language the browser asks for first. -->
+     for its 404, in the start page's header, in the language the browser asks for first,
+     or the one the reader chose in the app (the script below). -->
 <main class="input-container not-found">
   <div class="input-header">
     <p class="eyebrow">Eightchord</p>
@@ -22,5 +23,29 @@
   <p class="not-found-line">{{ texts.line }}</p>
   <p class="not-found-home"><a href="/">{{ texts.home }}</a></p>
 </main>
+<script type="application/json" id="not-found-texts">{{ all_texts | tojson }}</script>
+<script>
+  // The language the reader chose in the app, where this browser keeps it, read as the
+  // app reads it (localization.js): a saved language the app no longer offers reads in
+  // English. Without a saved choice the browser's own language stands, as the server
+  // chose it.
+  (() => {
+    let saved;
+    try {
+      saved = localStorage.getItem('eight_characters_lang');
+    } catch (err) {
+      // Storage closed to the page: the browser's language stands.
+      console.error(err);
+      return;
+    }
+    if (saved === null) return;
+    const texts = JSON.parse(document.getElementById('not-found-texts').textContent)[saved === 'zh' ? 'zh' : 'en'];
+    document.documentElement.lang = texts.lang;
+    document.title = `${texts.title} · Eightchord`;
+    document.querySelector('.not-found .title').textContent = texts.heading;
+    document.querySelector('.not-found-line').textContent = texts.line;
+    document.querySelector('.not-found-home a').textContent = texts.home;
+  })();
+</script>
 </body>
 </html>

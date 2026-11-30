@@ -151,6 +151,13 @@ class TestApiIndexRoute(unittest.TestCase):
             ('fi;q=0.5,zh-TW;q=0.8', 'zh-Hans'),
             ('fi-FI,fi;q=0.9', 'en'),
             ('', 'en'),
+            # A weight of 0 refuses its language; one out of range, or malformed, is
+            # left out.
+            ('zh;q=0', 'en'),
+            ('zh;q=0,en;q=0.5', 'en'),
+            ('zh;q=1.5,en;q=0.2', 'en'),
+            ('zh;q=high,en;q=0.2', 'en'),
+            ('en;q=0,zh;q=0.1', 'zh-Hans'),
         ):
             with self.subTest(asked=asked):
                 page = self.client.get(
@@ -168,6 +175,10 @@ class TestApiIndexRoute(unittest.TestCase):
             '<p class="not-found-line">它也许已经移走，也许从来就没有过。</p>', chinese
         )
         self.assertIn('<a href="/">回到首页</a>', chinese)
+        # Both languages' words travel with the page, for the language chosen in the app
+        # (its script, run in a browser by tests/browser/foundations.test.mjs).
+        self.assertIn('<script type="application/json" id="not-found-texts">', chinese)
+        self.assertIn("localStorage.getItem('eight_characters_lang')", chinese)
         # Code asking, the API and other refusals keep FastAPI's own answers.
         for method, path, accept, status, detail in (
             ('GET', '/no-such-page', '*/*', 404, 'Not Found'),
