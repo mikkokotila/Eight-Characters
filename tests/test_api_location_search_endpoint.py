@@ -325,7 +325,7 @@ class TestApiLocationSuggestEndpoint(unittest.TestCase):
                 '/api/location_suggest', json={'query': query, 'limit': limit}
             )
         self.assertEqual(response.status_code, 200)
-        search_mock.assert_awaited_once_with(query, count=20)
+        search_mock.assert_awaited_once_with(query, count=20, language='en')
         return [suggestion['display'] for suggestion in response.json()['suggestions']]
 
     def test_only_settlements_are_suggested(self) -> None:
@@ -378,6 +378,133 @@ class TestApiLocationSuggestEndpoint(unittest.TestCase):
             ],
         )
         self.assertEqual(len(self.suggest(answer, 'Lux', 3)), 3)
+
+
+def _chinese(
+    name: str, admin1: str, latitude: float, longitude: float, population: int
+) -> dict[str, object]:
+    return {
+        **_geocoded(name, admin1, '中国', 'Asia/Shanghai', latitude, longitude, 'PPL'),
+        'population': population,
+    }
+
+
+# Open-Meteo answers in Chinese (2026-11-30): the city of Dalian is known as 大连市,
+# and 大连 alone finds only villages of that name.
+DALIAN_VILLAGES = [
+    _chinese('大连', '福建省', 26.0, 119.1, 0),
+    _chinese('大连', '海南', 19.5, 109.6, 0),
+]
+DALIAN_CITY = [_chinese('大连市', '辽宁', 38.91222, 121.60222, 7450785)]
+
+
+class TestChineseLocationSuggest(unittest.TestCase):
+    """A Chinese page finds a place by its Chinese name, and names it in Chinese."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.client = TestClient(app)
+
+    def suggest(
+        self, answers: dict[str, list[dict[str, object]]], query: str
+    ) -> tuple[list[str], list[tuple[str, int, str]]]:
+        asked: list[tuple[str, int, str]] = []
+
+        async def search(name: str, count: int, language: str) -> list[object]:
+            asked.append((name, count, language))
+            return answers[name]
+
+        with patch('eight_characters.main._search_city_candidates', new=search):
+            response = self.client.post(
+                '/api/location_suggest',
+                json={'query': query, 'limit': 8, 'language': 'zh'},
+            )
+        self.assertEqual(response.status_code, 200)
+        return [s['display'] for s in response.json()['suggestions']], asked
+
+    def test_a_chinese_name_is_looked_up_with_and_without_its_city_suffix(self) -> None:
+        shown, asked = self.suggest(
+            {'大连': DALIAN_VILLAGES, '大连市': DALIAN_CITY}, '大连'
+        )
+        self.assertEqual(asked, [('大连', 20, 'zh'), ('大连市', 20, 'zh')])
+        # The city first, the villages that share its name after it, each named in
+        # Chinese and joined with Chinese commas.
+        self.assertEqual(
+            shown, ['大连市，辽宁，中国', '大连，福建省，中国', '大连，海南，中国']
+        )
+
+    def test_a_name_with_its_suffix_is_looked_up_without_it_too(self) -> None:
+        shown, asked = self.suggest(
+            {'大连市': DALIAN_CITY, '大连': DALIAN_VILLAGES}, '大连市'
+        )
+        self.assertEqual(asked, [('大连市', 20, 'zh'), ('大连', 20, 'zh')])
+        self.assertEqual(shown[0], '大连市，辽宁，中国')
+
+    def test_a_place_both_answers_hold_is_suggested_once(self) -> None:
+        shown, _ = self.suggest({'北京': DALIAN_CITY, '北京市': DALIAN_CITY}, '北京')
+        self.assertEqual(shown, ['大连市，辽宁，中国'])
+
+    def test_a_latin_name_on_a_chinese_page_is_looked_up_once_in_chinese(self) -> None:
+        shown, asked = self.suggest({'Dalian': DALIAN_CITY}, 'Dalian')
+        self.assertEqual(asked, [('Dalian', 20, 'zh')])
+        self.assertEqual(shown, ['大连市，辽宁，中国'])
+
+    def test_a_single_character_is_not_looked_up_with_the_suffix_alone(self) -> None:
+        _, asked = self.suggest({'市': []}, '市')
+        self.assertEqual(asked, [('市', 20, 'zh')])
+
+    def test_a_name_given_in_two_spellings_is_named_by_the_first(self) -> None:
+        taipei = {
+            **_geocoded(
+                '台北市',
+                '臺灣省 or 台灣省',
+                '台湾',
+                'Asia/Taipei',
+                25.04776,
+                121.53185,
+                'PPLC',
+            ),
+            'population': 7871900,
+        }
+        shown, _ = self.suggest({'台北': [], '台北市': [taipei]}, '台北')
+        self.assertEqual(shown, ['台北市，臺灣省，台湾'])
+
+    def test_a_failed_lookup_of_either_name_fails_the_suggestion(self) -> None:
+        async def search(name: str, count: int, language: str) -> list[object]:
+            if name == '大连市':
+                raise CityLookupServiceError('City lookup service request failed.')
+            return DALIAN_VILLAGES
+
+        with patch('eight_characters.main._search_city_candidates', new=search):
+            response = self.client.post(
+                '/api/location_suggest',
+                json={'query': '大连', 'limit': 8, 'language': 'zh'},
+            )
+        self.assertEqual(response.status_code, 500)
+        self.assertEqual(response.json()['detail'], 'City lookup service unavailable.')
+
+    def test_only_the_offered_languages_are_accepted(self) -> None:
+        response = self.client.post(
+            '/api/location_suggest',
+            json={'query': 'Helsinki', 'limit': 8, 'language': 'fi'},
+        )
+        # The app answers a malformed request with 400.
+        self.assertEqual(response.status_code, 400)
+
+
+class TestGeocoderLanguage(unittest.IsolatedAsyncioTestCase):
+    async def test_the_geocoder_is_asked_in_the_language_given(self) -> None:
+        requests: list[httpx.Request] = []
+
+        def respond(request: httpx.Request) -> httpx.Response:
+            requests.append(request)
+            return httpx.Response(200, json={'results': []})
+
+        client = httpx.AsyncClient(transport=httpx.MockTransport(respond))
+        with patch.dict(os.environ, {'EC_GEOCODING_URL': PUBLIC_URL}):
+            with patch('eight_characters.main.httpx.AsyncClient', return_value=client):
+                await _search_city_candidates('大连', count=20, language='zh')
+        self.assertEqual(dict(requests[0].url.params)['language'], 'zh')
 
 
 if __name__ == '__main__':

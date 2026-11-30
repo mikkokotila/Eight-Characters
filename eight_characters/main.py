@@ -347,9 +347,15 @@ class LocationSearchRequest(BaseModel):
     country: str | None = None
 
 
+# The languages a place is looked up in: the page's. In Chinese a place is found by
+# its Chinese name, and named in Chinese where the geocoder knows the name.
+PlaceLanguage = Literal['en', 'zh']
+
+
 class LocationSuggestRequest(BaseModel):
     query: str
     limit: int = 6
+    language: PlaceLanguage = 'en'
 
 
 class FirstChartPlace(BaseModel):
@@ -445,6 +451,7 @@ class GeocodeResult(TypedDict, total=False):
     longitude: float
     latitude: float
     feature_code: str
+    population: int
 
 
 # Birthplaces are settlements: GeoNames populated places (PPL*) and administrative
@@ -455,6 +462,12 @@ SETTLEMENT_FEATURE_CODE_PREFIXES = ('PPL', 'ADM')
 # Asked of the geocoder so that the settlements left after filtering can still fill
 # the requested number of suggestions.
 SUGGEST_CANDIDATE_COUNT = 20
+# A Chinese city's name is written with 市 or without it (大连市, 大连), and the
+# geocoder knows each city by one of the two, matching a name of two characters only
+# exactly: 大连 finds only villages. A Chinese name is looked up both ways.
+CITY_SUFFIX = '市'
+# How each language joins a place's name, region and country into one line.
+PLACE_LINE_SEPARATOR: dict[PlaceLanguage, str] = {'en': ', ', 'zh': '，'}
 
 
 def _is_settlement(result: GeocodeResult) -> bool:
@@ -541,7 +554,9 @@ async def _resolve_city_location(
     )
 
 
-async def _search_city_candidates(query: str, count: int = 6) -> list[GeocodeResult]:
+async def _search_city_candidates(
+    query: str, count: int = 6, language: PlaceLanguage = 'en'
+) -> list[GeocodeResult]:
     city_name = query.strip()
     if not city_name:
         return []
@@ -551,7 +566,7 @@ async def _search_city_candidates(query: str, count: int = 6) -> list[GeocodeRes
     params: dict[str, str | int] = {
         'name': city_name,
         'count': safe_count,
-        'language': 'en',
+        'language': language,
     }
     if geocoding.api_key:
         params['apikey'] = geocoding.api_key
@@ -577,6 +592,60 @@ async def _search_city_candidates(query: str, count: int = 6) -> list[GeocodeRes
         if isinstance(item, dict):
             results.append(cast(GeocodeResult, item))
     return results
+
+
+def _is_han(text: str) -> bool:
+    return any('\u4e00' <= char <= '\u9fff' for char in text)
+
+
+async def _suggest_candidates(
+    query: str, language: PlaceLanguage
+) -> list[GeocodeResult]:
+    """The places a typed name may mean, in the geocoder's order. A Chinese name is
+    looked up with 市 and without it, and the places of both answers come largest first,
+    so that a city stands before the villages that share its name."""
+    if language != 'zh':
+        return await _search_city_candidates(
+            query, count=SUGGEST_CANDIDATE_COUNT, language=language
+        )
+    if _is_han(query):
+        other = (
+            query.removesuffix(CITY_SUFFIX)
+            if query.endswith(CITY_SUFFIX)
+            else query + CITY_SUFFIX
+        )
+        names = [query] if len(other) < 2 else [query, other]
+    else:
+        names = [query]
+    answers = await asyncio.gather(
+        *(
+            _search_city_candidates(name, count=SUGGEST_CANDIDATE_COUNT, language='zh')
+            for name in names
+        )
+    )
+    places: list[GeocodeResult] = []
+    seen: set[tuple[object, object, object]] = set()
+    for answer in answers:
+        for result in answer:
+            key = (result.get('name'), result.get('latitude'), result.get('longitude'))
+            if key not in seen:
+                seen.add(key)
+                places.append(_one_chinese_name(result))
+    if len(names) > 1:
+        # Stable: places of the same size keep the geocoder's order.
+        places.sort(key=lambda result: -(result.get('population') or 0))
+    return places
+
+
+def _one_chinese_name(result: GeocodeResult) -> GeocodeResult:
+    """The geocoder's Chinese names sometimes give two spellings, '臺灣省 or 台灣省':
+    a place's line names it by the first."""
+    named = cast(dict[str, object], dict(result))
+    for field in ('name', 'admin1', 'country'):
+        value = named.get(field)
+        if isinstance(value, str) and ' or ' in value:
+            named[field] = value.split(' or ')[0]
+    return cast(GeocodeResult, named)
 
 
 def _city_models_from_result(
@@ -1450,7 +1519,7 @@ async def location_suggest(
     limit = max(1, min(payload.limit, SUGGEST_CANDIDATE_COUNT))
 
     try:
-        results = await _search_city_candidates(query, count=SUGGEST_CANDIDATE_COUNT)
+        results = await _suggest_candidates(query, payload.language)
     except CityLookupServiceError as exc:
         raise HTTPException(
             status_code=500,
@@ -1475,8 +1544,9 @@ async def location_suggest(
         # Places often share a name, so the label carries the region; the coordinates
         # tell apart the ones that share a region too.
         label_parts = (place['city'], place['region'], place['country'])
+        separator = PLACE_LINE_SEPARATOR[payload.language]
         suggestions.append(
-            {**place, 'display': ', '.join(part for part in label_parts if part)}
+            {**place, 'display': separator.join(part for part in label_parts if part)}
         )
 
     return {'suggestions': suggestions}

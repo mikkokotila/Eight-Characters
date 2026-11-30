@@ -170,6 +170,31 @@ for (const profile of profiles) {
       }
     });
 
+    check('a Chinese page looks a place up in Chinese, and names it and its coordinates so', async (page) => {
+      // As /api/location_suggest answers a Chinese page (2026-11-30).
+      const dalian = { city: '大连市', region: '辽宁', country: '中国', timezone: 'Asia/Shanghai',
+        latitude: 38.91222, longitude: 121.60222, display: '大连市，辽宁，中国' };
+      const asked = [];
+      await page.route('**/api/location_suggest', async (route) => {
+        asked.push(route.request().postDataJSON());
+        await route.fulfill({ json: { suggestions: [dalian] } });
+      });
+      await page.goto(baseURL);
+      await page.locator('[data-lang="zh"]').click();
+      await search(page, '大连', dalian.display);
+      assert.deepEqual(asked.at(-1), { query: '大连', limit: 8, language: 'zh' });
+      assert.deepEqual(await rows(page), [['大连市，辽宁，中国', '北纬 38.91°，东经 121.60° · Asia/Shanghai']]);
+      await page.locator('.location-suggestion').click();
+      assert.equal((await formState(page)).status, '大连市 · 北纬 38.91°，东经 121.60° · Asia/Shanghai');
+      // Settings' search asks in the page's language too.
+      await page.goto(new URL('/#settings', baseURL).href);
+      await page.locator('#settings-view').waitFor({ state: 'visible' });
+      await page.waitForFunction(() => !document.getElementById('settings-view').hasAttribute('aria-busy'));
+      await page.locator('#settings-location').fill('大连');
+      await page.locator('#settings-location-suggestions .location-suggestion').waitFor();
+      assert.deepEqual(asked.at(-1), { query: '大连', limit: 8, language: 'zh' });
+    });
+
     check('places sharing a name are told apart and the picked one is charted', async (page) => {
       await stubSuggestions(page);
       await page.goto(baseURL);

@@ -90,7 +90,10 @@ The account endpoints (`/api/account/...`) are described in [Accounts](Accounts.
 - **Purpose**: autosuggest while user types location text.
 - **Primary callers**: frontend location input.
 - **Internal calls**:
-  - `_search_city_candidates` (asked for `SUGGEST_CANDIDATE_COUNT`, 20, candidates)
+  - `_suggest_candidates`, which asks `_search_city_candidates` for
+    `SUGGEST_CANDIDATE_COUNT`, 20, candidates in the request's `language`; a
+    Chinese name is asked for with 市 and without it, and the two answers are
+    merged, largest place first
   - `_is_settlement`
   - `_city_models_from_result`
   - `_resolved_place`
@@ -102,7 +105,7 @@ The account endpoints (`/api/account/...`) are described in [Accounts](Accounts.
     out, and `limit` (clamped to 1-20) counts the settlements kept
   - each suggestion is one geocoded place: `city`, `region`, `country`,
     `timezone`, `latitude`, `longitude` and a `display` label joining city,
-    region and country
+    region and country (`, ` in English, `，` in Chinese)
   - names repeat (four places called Chengdu in China, two per province), so
     only the coordinates identify a place; callers compute with the chosen
     suggestion's coordinates as `location`, never by re-resolving its name

@@ -781,9 +781,18 @@ Request:
 ```json
 {
   "query": "Hels",
-  "limit": 5
+  "limit": 5,
+  "language": "en"
 }
 ```
+
+`language` (optional, `en` or `zh`, default `en`) is the page's language: the
+places are found by their names in it and named in it, and `display` joins the
+parts in its way (`Dalian, Liaoning, China`; `大连市，辽宁，中国`). A Chinese name
+is looked up with 市 and without it, since the geocoder knows a city by one of
+the two and matches a name of two characters only exactly (大连 alone finds only
+villages); the places of both answers come largest first. Where the geocoder
+gives a Chinese name in two spellings, `臺灣省 or 台灣省`, the first is kept.
 
 Success response (query `Chengdu`, first two of three suggestions):
 
