@@ -217,6 +217,19 @@ for (const profile of profiles) {
       assert.equal(await page.locator('#save-chart-dialog').isVisible(), false);
     }, { signedIn: false });
 
+    check('past the hourly limit of first charts, the form says so in the page\'s language, not the API\'s', async (page) => {
+      // The API refuses past the limit with 429 and its English words.
+      await page.route('**/api/first_chart', (route) => route.fulfill({
+        status: 429,
+        headers: { 'Retry-After': '3600' },
+        json: { detail: 'Too many charts asked for. Try again within an hour.' },
+      }));
+      await visit(page, { lang: 'zh', address: `#chart?${link(BIRTH.date, BIRTH.time, 'zh')}` });
+      await page.locator('#form-error:not(.hidden)').waitFor();
+      assert.equal(await text(page, '#form-error'), '一小时内索取的命盘太多。请稍后再试。');
+      assert.equal(await page.locator('#first-view').isVisible(), false);
+    }, { signedIn: false });
+
     check('a visitor\'s link without the time opens the first chart of its date and place, and says the whole chart needs the time too', async (page) => {
       // As eightchord.com links a visitor who gave no birth time.
       await visit(page, { lang: 'en', address: `#chart?${link(BIRTH.date, 'unknown', 'en')}` });

@@ -69,9 +69,12 @@
   // A saved chart's four pillars, hour first, as the chart lays them out: each a stem
   // over its branch in their elements' colours, with their pinyin, as the classic view
   // draws them. A chart the engine no longer charts says why instead.
+  // Why the engine no longer charts a saved chart, in the page's words when it is a
+  // clock time the place skipped or repeated, which the API names; else in the API's.
+  const problemOf = (chart, t) => (chart.problem_clock === null ? chart.problem : t(`clock_${chart.problem_clock}`));
   const strip = (chart, { escape: esc, translate: t }) => {
     if (chart.pillars === null) {
-      return `<p class="saved-problem">${esc(t('saved_problem', { problem: chart.problem }))}</p>`;
+      return `<p class="saved-problem">${esc(t('saved_problem', { problem: problemOf(chart, t) }))}</p>`;
     }
     const tile = (part, glyph) => `<span class="saved-glyph ${part} ${esc(glyph.element)}">
         <span class="saved-char glyph" lang="zh-Hant">${esc(glyph.chinese)}</span>
@@ -254,5 +257,5 @@
     };
   };
 
-  window.EC_LIBRARY = { create, keyOf, savedOf, chartWith, couplesOf, partnersOf, coupleBetween, listOf, partnerList, pairedSince, chartParams, strip, row };
+  window.EC_LIBRARY = { create, keyOf, savedOf, chartWith, couplesOf, partnersOf, coupleBetween, listOf, partnerList, pairedSince, chartParams, strip, row, problemOf };
 })();

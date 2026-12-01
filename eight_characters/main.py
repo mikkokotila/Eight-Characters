@@ -99,7 +99,7 @@ from eight_characters.reading import (
     build_reading,
     check_reading_canon,
 )
-from eight_characters.refusals import ClockTimeRefused, refused
+from eight_characters.refusals import AccountRefused, ClockTimeRefused, refused
 from eight_characters.role_profile import build_role_profile
 from eight_characters.school_catalog import Catalog, school_catalog
 from eight_characters.school_presets import (
@@ -305,6 +305,16 @@ async def clock_time_refused(request: Request, exc: ClockTimeRefused) -> JSONRes
     its kind for the pages to say in their own words (eight_characters/refusals.py)."""
     return JSONResponse(
         status_code=exc.status_code, content={'detail': exc.detail, 'clock': exc.clock}
+    )
+
+
+@app.exception_handler(AccountRefused)
+async def account_refused(request: Request, exc: AccountRefused) -> JSONResponse:
+    """An address an admin cannot add: refused in English, with its kind for the
+    pages to say in their own words (eight_characters/refusals.py)."""
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={'detail': exc.detail, 'refusal': exc.refusal},
     )
 
 

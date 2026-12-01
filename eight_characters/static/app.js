@@ -2676,7 +2676,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     const mine = window.EC_LIBRARY.chartWith(kept, kept.my_chart);
     if (mine.pillars === null) {
-      setFormError(requiredTranslation('my_chart_problem', { problem: mine.problem }));
+      setFormError(requiredTranslation('my_chart_problem', { problem: window.EC_LIBRARY.problemOf(mine, requiredTranslation) }));
       drawStart(kept);
       return;
     }

@@ -83,6 +83,7 @@
     // The answer must be the settings: a malformed one is said, never drawn. Every
     // reference names a saved chart.
     const isId = (value) => typeof value === 'string' && /^[0-9a-f]{32}$/.test(value);
+    const CLOCK_PROBLEMS = ['skipped', 'repeated'];
     const checked = (value) => {
       const charts = Array.isArray(value?.charts) ? value.charts : null;
       const ids = new Set(charts?.map((chart) => chart?.id));
@@ -91,7 +92,9 @@
         && SETTINGS.every((name) => typeof value.schools?.[name] === 'string' && Object.hasOwn(value.chosen ?? {}, name))
         && charts !== null && charts.every((chart) => isId(chart?.id) && typeof chart.date === 'string'
           && typeof chart.time === 'string' && typeof chart.place === 'object' && chart.place !== null
-          && (chart.pillars === null ? typeof chart.problem === 'string' : typeof chart.pillars === 'object'))
+          && (chart.pillars === null ? typeof chart.problem === 'string' : typeof chart.pillars === 'object')
+          // A chart the engine no longer charts names a clock time's kind, if it is one.
+          && (chart.problem_clock === null || (chart.pillars === null && CLOCK_PROBLEMS.includes(chart.problem_clock))))
         && ids.size === charts.length
         && (value.my_chart === null || ids.has(value.my_chart))
         && (value.pending_partner === null || ids.has(value.pending_partner))
@@ -211,9 +214,10 @@
             return await reread(t('settings_signed_in_again'));
           }
           if (err.status === 409) {
-            // Another account is signed in in this browser now: its settings are shown.
+            // Another account is signed in in this browser now: its settings are shown,
+            // and the page says so in its own words.
             await account.stillSignedIn(() => true);
-            await reread(err.message);
+            return await reread(t('account_taken'));
           }
           return err.message;
         } finally {
