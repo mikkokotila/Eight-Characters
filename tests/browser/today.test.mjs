@@ -1212,6 +1212,21 @@ for (const profile of profiles) {
       assert.equal(await page.locator('#today-date').textContent(), chinese);
     });
 
+    check('the health table’s first column is the day on screen, which is not always today', async (page) => {
+      await page.clock.setFixedTime(NOW);
+      await page.goto(new URL('/', process.env.EC_BASE_URL).href);
+      await setSettings(page);
+      const heads = {
+        en: ['Element', 'The day', 'In the chart', 'In the canon’s words'],
+        zh: ['五行', '这一天', '在命盘中', '以经典的话说'],
+      };
+      for (const lang of ['en', 'zh']) {
+        await page.goto(new URL(todayLink({ topic: 'health', day: '2026-10-12' }, { lang }), process.env.EC_BASE_URL).href);
+        await shown(page);
+        assert.deepEqual(await page.locator('.today-health thead th').allTextContents(), heads[lang]);
+      }
+    });
+
     check('printed, the day keeps its run with each band as a word, and loses its controls', async (page) => {
       await page.clock.setFixedTime(NOW);
       await recordToday(page);
