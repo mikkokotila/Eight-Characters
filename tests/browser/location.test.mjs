@@ -276,6 +276,27 @@ for (const profile of profiles) {
       });
     }
 
+    // A chart's link made by hand that names no time of a birth time the clocks repeated:
+    // the form, holding its birth, asks which time it was, and the chart opens at it.
+    for (const [lang, fold] of [['en', 0], ['zh', 1]]) {
+      check(`a chart link that names no time of a birth time the clocks repeated asks which, and opens at it (${lang})`, async (page) => {
+        const link = new URLSearchParams({
+          ...REPEATED, place: HELSINKI.display, city: HELSINKI.city, latitude: String(HELSINKI.latitude),
+          longitude: String(HELSINKI.longitude), timezone: HELSINKI.timezone, lang,
+        });
+        await page.goto(`${baseURL}/#chart?${link}`);
+        await asked(page);
+        assert.deepEqual(await question(page), ASKED[lang]);
+        assert.deepEqual(await page.locator('#date, #time, #location').evaluateAll((fields) => fields.map((field) => field.value)),
+          [REPEATED.date, REPEATED.time, HELSINKI.display]);
+        const request = page.waitForRequest('**/api/four_pillars');
+        await choose(page, fold);
+        assert.deepEqual((await request).postDataJSON().location, { ...locationOf(HELSINKI), fold });
+        await page.locator('#chart-view').waitFor({ state: 'visible' });
+        assert.equal(await page.evaluate(() => new URLSearchParams(location.hash.split('?')[1]).get('fold')), String(fold));
+      });
+    }
+
     check('places sharing a name are told apart and the picked one is charted', async (page) => {
       await stubSuggestions(page);
       await page.goto(baseURL);
