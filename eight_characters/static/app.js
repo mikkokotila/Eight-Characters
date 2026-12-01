@@ -3030,7 +3030,7 @@ document.addEventListener('DOMContentLoaded', () => {
         console.error(err);
         first.hide();
         document.title = t('page_title');
-        setFormError(err.message || t('first_error'));
+        setFormError(err.message || t('first_error'), err.clock);
         addressForm('replaceState');
       } finally {
         if (arrival === arrivals) setPending(false);
