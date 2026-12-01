@@ -2548,7 +2548,7 @@
       reading_dm_stages: "十二长生",
       reading_dm_reconception: "重新受孕的规律",
       reading_settles_cradle: "这步大运带来了本命盘的长生与墓库所等待的帝旺：{by}。",
-      reading_settles: "这步大运带来了本命盘中这一关系所等待的东西：{natal}。",
+      reading_settles: "本命盘中的{natal}所等待之物，由这步大运带来。",
       reading_canon_reads: "经典写道：",
       list_separator: "、",
     },

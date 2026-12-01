@@ -257,12 +257,17 @@ def _asked_language(accept_language: str) -> str:
     1 leaves its language out: the browser's other languages still say what it asks for."""
     asked: list[tuple[float, int, str]] = []
     for index, part in enumerate(accept_language.split(',')):
-        tag, _, rest = part.strip().partition(';')
+        # RFC 9110: a language range, then optionally `;q=` its weight, with space allowed
+        # around the semicolon and the parameter's name in either case.
+        tag, _, rest = part.partition(';')
+        tag = tag.strip()
         weight = 1.0
-        quality = rest.strip()
-        if quality.startswith('q='):
+        if rest.strip():
+            name, _, value = rest.partition('=')
+            if name.strip().lower() != 'q':
+                continue
             try:
-                weight = float(quality[2:])
+                weight = float(value.strip())
             except ValueError:
                 continue
         if tag and 0 < weight <= 1:

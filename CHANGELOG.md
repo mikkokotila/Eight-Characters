@@ -29,6 +29,13 @@
   is fed by is 印 in the passages that name it so, not generic 资源 (13 places); and
   calques and awkward passives read as Chinese (版本 for "version", 被从下面温暖, 被沐浴,
   绝对最大力量, 身体欠安).
+- **The review's deferred findings on 0.86.0** (#195, #196). The page for an address the
+  app does not have read `zh ;q=1` (a space before the semicolon) and `en;Q=0.1` (a Q in
+  capitals) wrongly, as the header allows both, and so answered in English a browser that
+  prefers Chinese; a parameter the header does not have now leaves its language out. The
+  Chinese line on what a luck pillar settles put the natal relationship after a colon, as if
+  it were what the luck pillar brings: 本命盘中的{natal}所等待之物，由这步大运带来. And the
+  Today check of a Chinese pull asks for the whole line, 这一天：扶助（+0.72）.
 - Version bumped to `0.88.0`; the regression fixture changes only in `engine.version`.
 
 ## 0.87.1

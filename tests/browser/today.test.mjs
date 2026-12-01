@@ -1157,8 +1157,9 @@ for (const profile of profiles) {
       // With the true minus sign the page writes (today.js minus), whatever the day's sign.
       const chinese = new Intl.NumberFormat('zh-Hans', { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero' })
         .format(payload.layers.day.pull.score).replaceAll('-', '\u2212');
-      // In Chinese brackets, unspaced: 扶助（+0.72）.
-      assert.ok((await page.locator('#today-pull-line').textContent()).includes(`（${chinese}）`));
+      // The band's Chinese word, then its score in Chinese brackets, unspaced: 扶助（+0.72）.
+      const bands = { strongly_supportive: '大为扶助', supportive: '扶助', mixed: '参半', draining: '耗泄', strongly_draining: '大为耗泄' };
+      assert.equal(await page.locator('#today-pull-line').textContent(), `这一天：${bands[payload.layers.day.pull.band]}（${chinese}）`);
       assert.equal(await page.evaluate(() => document.documentElement.lang), 'zh-Hans');
       // The schools by the names Settings gives them, in Chinese.
       const notes = await page.locator('#today-detail > .settings-note').allTextContents();
