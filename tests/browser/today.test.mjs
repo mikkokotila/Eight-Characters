@@ -10,6 +10,7 @@ import {
 import { newAccount, asAccount, signInPage, stubTurnstile } from './account-helpers.mjs';
 import { dialogOpens, signInThroughDialog } from './account-page.mjs';
 import { desktop, describeOnce } from './profiles.mjs';
+import { REPEATED, ASKED } from './clock-helpers.mjs';
 
 // A made-up birth, of nobody: the luck suites' sample, 14 August 1975, 07:45, Helsinki.
 const CHART = { date: '1975-08-14', time: '07:45', gender: 'female' };
@@ -602,6 +603,31 @@ for (const profile of profiles) {
       assert.equal(await page.locator('#today-body').isVisible(), true);
       assert.equal(await page.locator('#today-detail-title').textContent(), 'Work');
     });
+
+    // A link made by hand that names no time of a birth time the clocks repeated: the day
+    // asks which time it was, as the chart's form does, and is read at the time chosen.
+    for (const [lang, fold] of [['en', 1], ['zh', 0]]) {
+      check(`a birth time the clocks repeated, its time unnamed, is asked which, and the day read at the time chosen (${lang})`, async (page) => {
+        await page.clock.setFixedTime(NOW);
+        const { answers } = await recordToday(page);
+        await page.goto(new URL('/', process.env.EC_BASE_URL).href);
+        await setSettings(page);
+        await page.goto(new URL(todayLink({}, { ...REPEATED, lang }), process.env.EC_BASE_URL).href);
+        await page.locator('#today-notice [data-today-action="fold-1"]').waitFor();
+        assert.equal(answers.at(-1).payload.clock, 'repeated');
+        assert.deepEqual(await page.locator('#today-notice').evaluate((notice) => ({
+          text: notice.querySelector('p').textContent,
+          answers: [...notice.querySelectorAll('[data-today-action]')].map((button) => [button.dataset.todayAction, button.textContent]),
+        })), { text: ASKED[lang].text, answers: ASKED[lang].passes.map(([pass, label]) => [`fold-${pass}`, label]) });
+        assert.equal(await page.locator('#today-body').isHidden(), true);
+        await page.locator(`#today-notice [data-today-action="fold-${fold}"]`).click();
+        await shown(page);
+        assert.equal(await part(page, 'fold'), String(fold));
+        assert.equal(answers.at(-1).request.charts.self.fold, fold);
+        assert.equal(await page.locator('#today-body').isVisible(), true);
+        assert.equal(await page.locator('#today-notice').isHidden(), true);
+      });
+    }
 
     check('Marriage, open when the partner’s chart is removed elsewhere, closes and the day says why', async (page) => {
       await page.clock.setFixedTime(NOW);

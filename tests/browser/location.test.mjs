@@ -252,10 +252,11 @@ for (const profile of profiles) {
         assert.deepEqual(await question(page), ASKED[other]);
         await page.locator(`[data-lang="${lang}"]`).click();
         assert.deepEqual(await question(page), ASKED[lang]);
-        // An edit is a new attempt: the question goes with it, as it does when the time is
-        // made unknown, and comes again when the time is charted again.
-        await page.locator('#time').fill(REPEATED.time);
+        // An edit is a new attempt: another time, and the question goes with it, as it does
+        // when the time is made unknown; it comes again when the time is charted again.
+        await page.locator('#time').fill('03:45');
         assert.deepEqual(await question(page), { text: '', passes: null });
+        await page.locator('#time').fill(REPEATED.time);
         await page.locator('#create-chart-btn').click();
         await asked(page);
         await page.locator('#time-unknown').click();
@@ -273,6 +274,63 @@ for (const profile of profiles) {
         assert.equal(await hourPillar(page), hours[fold]);
         assert.equal(await page.evaluate(() => new URLSearchParams(location.hash.split('?')[1]).get('fold')), String(fold));
         assert.deepEqual(await question(page), { text: '', passes: null });
+      });
+    }
+
+    check('a refusal that comes back after the birth was edited asks nothing of the edited birth', async (page) => {
+      await stubSuggestions(page);
+      await page.goto(baseURL);
+      await page.locator('[data-lang="en"]').click();
+      await search(page, 'Helsinki', HELSINKI.display);
+      await page.locator('.location-suggestion').click();
+      await page.locator('#date').fill(REPEATED.date);
+      await page.locator('#time').fill(REPEATED.time);
+      // The refusal of 03:30 is held back until the time has been changed to 03:45, which
+      // the clocks repeated too: an answer to it would chart 03:45 at a time asked of 03:30.
+      let release;
+      const held = new Promise((resolve) => { release = resolve; });
+      await page.route('**/api/four_pillars', async (route) => {
+        const response = await route.fetch();
+        await held;
+        await route.fulfill({ response });
+      });
+      const answered = page.waitForResponse('**/api/four_pillars');
+      await page.locator('#create-chart-btn').click();
+      await page.locator('#chart-form[aria-busy="true"]').waitFor({ state: 'attached' });
+      await page.locator('#time').fill('03:45');
+      release();
+      assert.equal((await (await answered).json()).clock, 'repeated');
+      await page.locator('#chart-form:not([aria-busy])').waitFor({ state: 'attached' });
+      assert.deepEqual(await question(page), { text: '', passes: null });
+      // Asked of the time the form holds, the question comes, and its answer charts that time.
+      await page.unroute('**/api/four_pillars');
+      await page.locator('#create-chart-btn').click();
+      await asked(page);
+      const request = page.waitForRequest('**/api/four_pillars');
+      await choose(page, 1);
+      const body = (await request).postDataJSON();
+      assert.deepEqual([body.date, body.time, body.location.fold], [REPEATED.date, '03:45', 1]);
+      await page.locator('#chart-view').waitFor({ state: 'visible' });
+    });
+
+    // A chart's link made by hand that names no time of a birth time the clocks repeated:
+    // the form, holding its birth, asks which time it was, and the chart opens at it.
+    for (const [lang, fold] of [['en', 0], ['zh', 1]]) {
+      check(`a chart link that names no time of a birth time the clocks repeated asks which, and opens at it (${lang})`, async (page) => {
+        const link = new URLSearchParams({
+          ...REPEATED, place: HELSINKI.display, city: HELSINKI.city, latitude: String(HELSINKI.latitude),
+          longitude: String(HELSINKI.longitude), timezone: HELSINKI.timezone, lang,
+        });
+        await page.goto(`${baseURL}/#chart?${link}`);
+        await asked(page);
+        assert.deepEqual(await question(page), ASKED[lang]);
+        assert.deepEqual(await page.locator('#date, #time, #location').evaluateAll((fields) => fields.map((field) => field.value)),
+          [REPEATED.date, REPEATED.time, HELSINKI.display]);
+        const request = page.waitForRequest('**/api/four_pillars');
+        await choose(page, fold);
+        assert.deepEqual((await request).postDataJSON().location, { ...locationOf(HELSINKI), fold });
+        await page.locator('#chart-view').waitFor({ state: 'visible' });
+        assert.equal(await page.evaluate(() => new URLSearchParams(location.hash.split('?')[1]).get('fold')), String(fold));
       });
     }
 
