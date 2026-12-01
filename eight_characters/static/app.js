@@ -655,7 +655,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const pillarsData = await window.EC_REQUEST.read(pillarsRes, t('pillars_error'));
     if (serial !== drawing) return false;
     if (!pillarsRes.ok) {
-      throw new Error(pillarsRes.status === 401 ? t('account_needed') : window.EC_REQUEST.said(pillarsRes, pillarsData, t('pillars_error')));
+      throw pillarsRes.status === 401 ? new Error(t('account_needed')) : window.EC_REQUEST.refusal(pillarsRes, pillarsData, t('pillars_error'));
     }
     // The page's language, set while the chart was on its way (in the account's menu,
     // say, or by the comparison around this chart), is the chart's: it is asked for again
