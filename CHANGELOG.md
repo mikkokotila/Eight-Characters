@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.87.1
+
+### Fixed
+- **A late refusal never answers a birth edited meanwhile** (#198). A date or time changed
+  while a chart or a save was on its way left the form with a new birth, yet the old
+  birth's refusal still offered its two answers, and choosing one applied its time to the
+  edited birth: a chart or a saved birth at a moment nobody was asked about. The question
+  and its answers now come only while the form holds the moment asked for.
+- **Today asks which time it was**, for a day's link that names no time of a birth time the
+  clocks repeated (one made by hand: the app's own carry `fold`). It showed the question
+  with only Try again, which asked the same again; it now offers the two answers, and the
+  day is read at the one chosen, its link naming it.
+- `clock_repeated` states the fact again, without "cannot be made here yet", and
+  `clock_repeated_ask` asks which time it was, said only where the two answers are
+  offered: no page asks a question it cannot answer.
+
+### Tests
+- Today asks and reads the day at the time chosen, in English and Chinese; a chart's link
+  without `fold` asks from the form, in both; a refusal held back until the time is
+  changed asks nothing, on a chart and on a save; the edit check changes the time to
+  another one.
+- Version bumped to `0.87.1`; the regression fixture changes only in `engine.version`.
+
 ## 0.87.0
 
 ### Added
