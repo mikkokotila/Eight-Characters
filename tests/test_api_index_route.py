@@ -158,6 +158,13 @@ class TestApiIndexRoute(unittest.TestCase):
             ('zh;q=1.5,en;q=0.2', 'en'),
             ('zh;q=high,en;q=0.2', 'en'),
             ('en;q=0,zh;q=0.1', 'zh-Hans'),
+            # Space around the semicolon, and a Q in capitals, are the header's own.
+            ('zh ;q=1, en;q=0.5', 'zh-Hans'),
+            ('zh; q=0.9, en;q=0.5', 'zh-Hans'),
+            ('en;Q=0.1, zh;q=0.9', 'zh-Hans'),
+            ('zh;Q=0, en', 'en'),
+            # A parameter the header does not have leaves its language out.
+            ('zh;level=1, en;q=0.5', 'en'),
         ):
             with self.subTest(asked=asked):
                 page = self.client.get(

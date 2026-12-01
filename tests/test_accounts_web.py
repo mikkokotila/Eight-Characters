@@ -736,12 +736,19 @@ class TestAdmin(AccountApiTestCase):
         taken = self.add('reader@example.com')
         self.assertEqual(
             (taken.status_code, taken.json()),
-            (400, {'detail': 'That address has an account already.'}),
+            # Each with its kind, which the page says in its own words.
+            (
+                400,
+                {
+                    'detail': 'That address has an account already.',
+                    'refusal': 'account_exists',
+                },
+            ),
         )
         malformed = self.add('not an address')
         self.assertEqual(
             (malformed.status_code, malformed.json()),
-            (400, {'detail': 'That is not an email address.'}),
+            (400, {'detail': 'That is not an email address.', 'refusal': 'bad_email'}),
         )
         self.assertEqual(self.add(language='sv').status_code, 400)
         self.assertIsNone(self.accounts.store.user_by_email('friend@example.com'))

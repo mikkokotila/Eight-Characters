@@ -496,7 +496,7 @@ class TestWhatItIsSent(FirstChartTestCase):
             ),
             (
                 {'date': '1990-03-14', 'time': '07:40'},
-                'A birth time needs the birth place.',
+                'A birth time needs the birthplace.',
             ),
             (
                 {

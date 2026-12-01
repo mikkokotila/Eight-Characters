@@ -577,7 +577,7 @@ for (const profile of profiles) {
       await page.locator('#time').fill('');
       await page.locator('#create-chart-btn').click();
       assert.equal(await page.locator('#date-status.is-error').textContent(), 'Enter the birth date.');
-      assert.equal(await page.locator('#time-status.is-error').textContent(), 'Enter the time of birth.');
+      assert.equal(await page.locator('#time-status.is-error').textContent(), 'Enter the birth time.');
       assert.equal(await page.evaluate(() => document.activeElement.id), 'date');
       assert.equal(await page.locator('#input-view').isVisible(), true);
     });

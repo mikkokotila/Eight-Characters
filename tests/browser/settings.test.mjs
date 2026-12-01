@@ -238,6 +238,34 @@ for (const profile of profiles) {
       assert.equal(await page.locator('#settings-view').getAttribute('aria-busy'), null);
     });
 
+    check('a saved chart the engine no longer charts says why in the page’s language, from the kind the API names', async (page) => {
+      await reset(page);
+      await saveElsewhere(page, partnerNamed('First'));
+      // As a time zone update could leave its time one the clocks skipped.
+      await page.route('**/api/account/settings', async (route) => {
+        if (route.request().method() !== 'GET') return route.fallback();
+        const response = await route.fetch();
+        const value = await response.json();
+        value.charts = value.charts.map((chart) => ({
+          ...chart,
+          pillars: null,
+          problem: '07:45 did not happen on 1975-08-14 in Europe/Helsinki: the clocks skipped it.',
+          problem_clock: 'skipped',
+        }));
+        return route.fulfill({ response, json: value });
+      });
+      // In Chinese: the page is loaded again, since going to #charts from / only moves
+      // its address.
+      await page.evaluate(() => localStorage.setItem('eight_characters_lang', 'zh'));
+      await page.goto(new URL('/#charts', process.env.EC_BASE_URL).href);
+      await page.reload();
+      await page.locator('#settings-view').waitFor({ state: 'visible' });
+      assert.equal(await page.evaluate(() => document.documentElement.lang), 'zh-Hans');
+      await page.waitForFunction(() => !document.getElementById('settings-view').hasAttribute('aria-busy'));
+      assert.equal(await page.locator('#settings-charts-body .saved-problem').textContent(),
+        '这张命盘已无法再排。当天当地没有这个钟表时间：时钟拨快，跳过了它。请更正出生时间。');
+    });
+
     check('a chart saved elsewhere since Settings were drawn is not removed from their old controls', async (page) => {
       await reset(page);
       await saveElsewhere(page, partnerNamed('First'));

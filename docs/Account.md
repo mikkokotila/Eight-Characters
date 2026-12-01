@@ -1,6 +1,6 @@
 # Your account
 
-Charts need an account. It is free, and needs no password: a code sent to your email
+The whole chart needs an account. It is free, and needs no password: a code sent to your email
 signs you in. The start page needs none: anyone can open it, choose its language and
 type a birth. Without an account, a birth, or a chart's link, opens its
 [first chart](Standard-First-Chart.md): its four pillars and its Day Master, with the

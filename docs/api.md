@@ -897,6 +897,10 @@ say it in their own language from `clock`; `detail` stays in English:
 }
 ```
 
+A saved chart the engine no longer charts names the same kind in `problem_clock`
+(`GET /api/account/settings`), and an address an admin cannot add names its kind in
+`refusal`: `account_exists` or `bad_email` (`POST /api/admin/accounts`).
+
 Common status codes:
 
 - `400` invalid input, request schema validation errors, invalid stem/branch characters, unresolved city, DST ambiguity without `fold`, nonexistent local time, or convention validation errors
