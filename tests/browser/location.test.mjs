@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { before, after, describe } from 'node:test';
 import { newAccount, deleteAccount, signInPage } from './account-helpers.mjs';
 import { press } from './bar-helpers.mjs';
+import { REPEATED, SKIPPED, ASKED, question, asked, choose } from './clock-helpers.mjs';
 import { profiles, it } from './profiles.mjs';
 
 const moduleName = process.env.EC_PLAYWRIGHT_MODULE;
@@ -198,32 +199,82 @@ for (const profile of profiles) {
     check('a birth time the clocks skipped or repeated is said in the page’s language', async (page) => {
       await stubSuggestions(page);
       // Helsinki's clocks went forward from 03:00 on 2020-03-29, and back from 04:00 on
-      // 2020-10-25: the API names which, and the page says it in its own words.
-      const said = {
-        en: {
-          skipped: 'That clock time did not happen there that day: the clocks went forward past it. Check the birth time.',
-          repeated: 'That clock time happened twice there that day, as the clocks went back. A chart for such a time cannot be made here yet.',
-        },
-        zh: {
-          skipped: '当天当地没有这个钟表时间：时钟拨快，跳过了它。请检查出生时间。',
-          repeated: '当天当地的这个钟表时间出现了两次，因为时钟往回拨了。这样的出生时间暂时还不能在这里排盘。',
-        },
+      // 2020-10-25: the API names which, and the page says it in its own words. Only a
+      // repeated time is asked which of its two times it was.
+      const skipped = {
+        en: 'That clock time did not happen there that day: the clocks went forward past it. Check the birth time.',
+        zh: '当天当地没有这个钟表时间：时钟拨快，跳过了它。请检查出生时间。',
       };
       for (const lang of ['en', 'zh']) {
         await page.goto(baseURL);
         await page.locator(`[data-lang="${lang}"]`).click();
         await search(page, 'Helsinki', HELSINKI.display);
         await page.locator('.location-suggestion').click();
-        for (const [date, clock] of [['2020-03-29', 'skipped'], ['2020-10-25', 'repeated']]) {
-          await page.locator('#date').fill(date);
-          await page.locator('#time').fill('03:30');
+        for (const [birth, clock] of [[SKIPPED, 'skipped'], [REPEATED, 'repeated']]) {
+          await page.locator('#date').fill(birth.date);
+          await page.locator('#time').fill(birth.time);
           const answer = page.waitForResponse('**/api/four_pillars');
           await page.locator('#create-chart-btn').click();
           assert.equal((await (await answer).json()).clock, clock);
-          await page.waitForFunction((text) => document.getElementById('form-error').textContent === text, said[lang][clock]);
+          const said = clock === 'skipped' ? { text: skipped[lang], passes: null } : ASKED[lang];
+          await page.waitForFunction((text) => document.getElementById('form-error').textContent === text, said.text);
+          assert.deepEqual(await question(page), said);
         }
       }
     });
+
+    // The two times are an hour apart, and so are their charts' hour pillars.
+    for (const [lang, fold] of [['en', 1], ['zh', 0]]) {
+      check(`a birth time the clocks repeated is charted at the time the reader chooses (${lang})`, async (page) => {
+        await stubSuggestions(page);
+        const hours = [];
+        for (const pass of [0, 1]) {
+          const response = await page.request.post(new URL('/api/four_pillars', baseURL).href, {
+            data: { ...REPEATED, location: { ...locationOf(HELSINKI), fold: pass } },
+          });
+          assert.equal(response.status(), 200);
+          const { hour } = (await response.json()).four_pillars;
+          hours.push(`${hour.stem.chinese}${hour.branch.chinese}`);
+        }
+        assert.notEqual(hours[0], hours[1]);
+        await page.goto(baseURL);
+        await page.locator(`[data-lang="${lang}"]`).click();
+        await search(page, 'Helsinki', HELSINKI.display);
+        await page.locator('.location-suggestion').click();
+        await page.locator('#date').fill(REPEATED.date);
+        await page.locator('#time').fill(REPEATED.time);
+        await page.locator('#create-chart-btn').click();
+        await asked(page);
+        assert.deepEqual(await question(page), ASKED[lang]);
+        // In a language chosen meanwhile, the question and its passes are said in it.
+        const other = lang === 'en' ? 'zh' : 'en';
+        await page.locator(`[data-lang="${other}"]`).click();
+        assert.deepEqual(await question(page), ASKED[other]);
+        await page.locator(`[data-lang="${lang}"]`).click();
+        assert.deepEqual(await question(page), ASKED[lang]);
+        // An edit is a new attempt: the question goes with it, as it does when the time is
+        // made unknown, and comes again when the time is charted again.
+        await page.locator('#time').fill(REPEATED.time);
+        assert.deepEqual(await question(page), { text: '', passes: null });
+        await page.locator('#create-chart-btn').click();
+        await asked(page);
+        await page.locator('#time-unknown').click();
+        assert.deepEqual(await question(page), { text: '', passes: null });
+        await page.locator('#time-unknown').click();
+        await page.locator('#time').fill(REPEATED.time);
+        await page.locator('#create-chart-btn').click();
+        await asked(page);
+        // The time chosen charts the same birth at it, and the chart's address names it.
+        const request = page.waitForRequest('**/api/four_pillars');
+        await choose(page, fold);
+        const body = (await request).postDataJSON();
+        assert.deepEqual([body.date, body.time, body.lang, body.location], [REPEATED.date, REPEATED.time, lang, { ...locationOf(HELSINKI), fold }]);
+        await page.locator('#chart-view').waitFor({ state: 'visible' });
+        assert.equal(await hourPillar(page), hours[fold]);
+        assert.equal(await page.evaluate(() => new URLSearchParams(location.hash.split('?')[1]).get('fold')), String(fold));
+        assert.deepEqual(await question(page), { text: '', passes: null });
+      });
+    }
 
     check('places sharing a name are told apart and the picked one is charted', async (page) => {
       await stubSuggestions(page);
