@@ -76,12 +76,18 @@
       } catch (err) {
         throw new Error(t('admin_answer_error', { status: response.status }), { cause: err });
       }
-      if (!response.ok) {
-        const detail = value && typeof value.detail === 'string'
-          ? value.detail : t('account_server_error', { status: response.status });
-        throw new Refused(response.status, detail);
-      }
+      if (!response.ok) throw new Refused(response.status, refusal(response.status, value));
       return { status: response.status, value };
+    };
+    // What a refusal says, in the page's words. The API names the two an address to add
+    // can meet (`refusal`); every other status has one meaning on this page. A status
+    // this page does not expect keeps the API's own words.
+    const REFUSALS = { account_exists: 'admin_account_exists', bad_email: 'account_bad_email' };
+    const STATUSES = { 403: 'admin_only', 404: 'admin_no_such_account', 409: 'account_taken', 502: 'account_mail_failed' };
+    const refusal = (status, value) => {
+      if (Object.hasOwn(REFUSALS, value?.refusal ?? '')) return t(REFUSALS[value.refusal]);
+      if (Object.hasOwn(STATUSES, status)) return t(STATUSES[status]);
+      return value && typeof value.detail === 'string' ? value.detail : t('account_server_error', { status });
     };
 
     const say = (text, isError = false) => {

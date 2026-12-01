@@ -1157,8 +1157,9 @@ for (const profile of profiles) {
       // With the true minus sign the page writes (today.js minus), whatever the day's sign.
       const chinese = new Intl.NumberFormat('zh-Hans', { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero' })
         .format(payload.layers.day.pull.score).replaceAll('-', '\u2212');
-      // In Chinese brackets, unspaced: 扶助（+0.72）.
-      assert.ok((await page.locator('#today-pull-line').textContent()).includes(`（${chinese}）`));
+      // The band's Chinese word, then its score in Chinese brackets, unspaced: 扶助（+0.72）.
+      const bands = { strongly_supportive: '大为扶助', supportive: '扶助', mixed: '参半', draining: '耗泄', strongly_draining: '大为耗泄' };
+      assert.equal(await page.locator('#today-pull-line').textContent(), `这一天：${bands[payload.layers.day.pull.band]}（${chinese}）`);
       assert.equal(await page.evaluate(() => document.documentElement.lang), 'zh-Hans');
       // The schools by the names Settings gives them, in Chinese.
       const notes = await page.locator('#today-detail > .settings-note').allTextContents();
@@ -1236,6 +1237,21 @@ for (const profile of profiles) {
       }).format(new Date(Date.UTC(2026, 9, 11))));
       assert.match(chinese, /^2026年10月11日 ?星期日$/);
       assert.equal(await page.locator('#today-date').textContent(), chinese);
+    });
+
+    check('the health table’s first column is the day on screen, which is not always today', async (page) => {
+      await page.clock.setFixedTime(NOW);
+      await page.goto(new URL('/', process.env.EC_BASE_URL).href);
+      await setSettings(page);
+      const heads = {
+        en: ['Element', 'The day', 'In the chart', 'In the canon’s words'],
+        zh: ['五行', '这一天', '在命盘中', '以经典的话说'],
+      };
+      for (const lang of ['en', 'zh']) {
+        await page.goto(new URL(todayLink({ topic: 'health', day: '2026-10-12' }, { lang }), process.env.EC_BASE_URL).href);
+        await shown(page);
+        assert.deepEqual(await page.locator('.today-health thead th').allTextContents(), heads[lang]);
+      }
     });
 
     check('printed, the day keeps its run with each band as a word, and loses its controls', async (page) => {

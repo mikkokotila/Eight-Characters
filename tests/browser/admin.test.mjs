@@ -112,6 +112,21 @@ for (const profile of profiles) {
       assert.equal((await emailsListed(page)).filter((listed) => listed === email).length, 1);
     });
 
+    check('in Chinese, Admin says the API’s refusals in its own words', async (page) => {
+      await page.addInitScript(() => localStorage.setItem('eight_characters_lang', 'zh'));
+      await openAdmin(page);
+      assert.equal(await page.evaluate(() => document.documentElement.lang), 'zh-Hans');
+      // An address with an account already, and one the browser takes but the API does not.
+      for (const [email, said] of [[ADMIN, '这个地址已经有账户了。'], ['reader@localhost', '请检查邮箱地址。']]) {
+        await page.locator('#admin-email').fill(email);
+        await page.locator('#admin-language input[value="en"]').check();
+        await page.locator('#admin-add-send').click();
+        await page.waitForFunction((words) => document.getElementById('admin-status').textContent.trim() === words, said);
+        await idle(page);
+        assert.equal(await page.locator('#admin-status').evaluate((status) => status.classList.contains('is-error')), true);
+      }
+    });
+
     check('Send the welcome again sends it to the account', async (page) => {
       const email = newAddress('welcomed');
       await addedByAdmin(admin, email, 'en');

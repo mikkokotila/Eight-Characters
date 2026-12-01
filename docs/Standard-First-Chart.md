@@ -52,7 +52,7 @@ Edit finds the birth in the form, its time still unknown, and New chart an empty
 
 ## Without an account
 
-Charts need an account. A visitor without one, who opens a chart's link or creates a
+The whole chart needs an account. A visitor without one, who opens a chart's link or creates a
 chart, sees its first chart instead:
 - all four pillars, at the birth's own moment;
 - the Day Master and its core passage, in full;

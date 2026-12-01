@@ -26,6 +26,43 @@
   start links say why in English and Chinese and keep nothing. Signed in, a start link
   opens my chart's day in its language, the account keeping its own.
 - Version bumped to `0.89.0`; the regression fixture changes only in `engine.version`.
+## 0.88.0
+
+### Changed
+- **Every refusal a reader can meet is said in the page's language.** These reached a
+  Chinese page in the API's English: in Admin, an address that has an account already or
+  that the API does not take (now named in `refusal`: `account_exists`, `bad_email`), not
+  being an admin, an account removed meanwhile, another account signed in, and a welcome
+  that could not be sent; in Settings, another account signed in meanwhile; a visitor past
+  the hourly limit of first charts; and a saved chart the engine no longer charts, whose
+  clock time's kind the settings now name in `problem_clock`: its line says what happened
+  and to correct the birth, in two sentences rather than two colons.
+- **A coherence pass over the English and the Chinese.**
+  - The day's health table headed its column "Today" (今天) on whichever day was shown: it
+    is "The day" (这一天).
+  - A visitor's first chart needs no account, yet the sign-up said "Charts need an
+    account": it is the whole chart that needs one.
+  - English said one thing two ways: birthplace (not "birth place"), the birth time (not
+    "the time of birth"), the four pillars, the sun.
+  - Chinese named the twelve stages both 十二长生 and 十二运: 十二长生, the canon's name.
+    The day's place question reads 这一天以你所在之处来读.
+  - Settings in English quoted the classics in traditional characters (體用, 閒神, 病藥說,
+    論人元司事 …), where the app writes simplified everywhere; a test now holds the
+    English sources to the Chinese ones.
+- **The Chinese Taxonomy, read line by line against the English.** The Water frame called
+  申 Metal's 长生 (申 is Water's Birth point); "Combination as neutralization" read as 合作
+  (cooperation), and a harm's partner as 合伙伴 (a business partner); the Resource a stem
+  is fed by is 印 in the passages that name it so, not generic 资源 (13 places); and
+  calques and awkward passives read as Chinese (版本 for "version", 被从下面温暖, 被沐浴,
+  绝对最大力量, 身体欠安).
+- **The review's deferred findings on 0.86.0** (#195, #196). The page for an address the
+  app does not have read `zh ;q=1` (a space before the semicolon) and `en;Q=0.1` (a Q in
+  capitals) wrongly, as the header allows both, and so answered in English a browser that
+  prefers Chinese; a parameter the header does not have now leaves its language out. The
+  Chinese line on what a luck pillar settles put the natal relationship after a colon, as if
+  it were what the luck pillar brings: 本命盘中的{natal}所等待之物，由这步大运带来. And the
+  Today check of a Chinese pull asks for the whole line, 这一天：扶助（+0.72）.
+- Version bumped to `0.88.0`; the regression fixture changes only in `engine.version`.
 
 ## 0.87.1
 

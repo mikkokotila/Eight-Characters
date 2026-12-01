@@ -110,13 +110,13 @@ from eight_characters.first_chart import (
     FirstChartInputError,
     PillarName,
 )
-from eight_characters.refusals import refused
+from eight_characters.refusals import AccountRefused, refused
 from eight_characters.school_presets import (
     FavourableSchool,
     SeasonSchool,
     TransitSchool,
 )
-from eight_characters.time_convert import Gender
+from eight_characters.time_convert import ClockRefusal, Gender
 from eight_characters.today import TodayInputError, chart_birth
 
 logger = logging.getLogger(__name__)
@@ -728,9 +728,11 @@ class ChartView(TypedDict):
     zi: ZiConvention
     # The chart's four pillars, as /api/four_pillars gives them; None, with the
     # reason in `problem`, if the engine no longer charts it (a time zone update can
-    # make its clock time one the clocks skipped or repeated).
+    # make its clock time one the clocks skipped or repeated, whose kind
+    # `problem_clock` names for the pages to say in their own words).
     pillars: dict[PillarName, ChartPillar] | None
     problem: str | None
+    problem_clock: ClockRefusal | None
 
 
 class SavedChartView(ChartView):
@@ -1291,12 +1293,12 @@ def add_account(
     try:
         address = normalize_email(payload.email)
     except RecordError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        raise AccountRefused('bad_email', str(exc)) from exc
     try:
         user = accounts.store.create_user(address, payload.language)
     except EmailTaken as exc:
-        raise HTTPException(
-            status_code=400, detail='That address has an account already.'
+        raise AccountRefused(
+            'account_exists', 'That address has an account already.'
         ) from exc
     try:
         send_welcome(accounts, user)
@@ -1399,20 +1401,21 @@ CHARTED_KEPT: Final = 1024
 @lru_cache(maxsize=CHARTED_KEPT)
 def _charted_or_problem(
     birth: Birth,
-) -> tuple[dict[PillarName, ChartPillar] | None, str | None]:
-    """A saved birth's four pillars, or why the engine no longer charts it. The engine
-    gives a birth the same chart every time under the pinned time zone data, so it is
-    charted once per process."""
+) -> tuple[dict[PillarName, ChartPillar] | None, str | None, ClockRefusal | None]:
+    """A saved birth's four pillars, or why the engine no longer charts it and, for a
+    clock time the place skipped or repeated, which. The engine gives a birth the
+    same chart every time under the pinned time zone data, so it is charted once per
+    process."""
     try:
-        return charted(birth), None
+        return charted(birth), None, None
     except TodayInputError as exc:
         # Shown with the chart, so the page can ask for its time again; Today
         # refuses the chart with the same reason.
-        return None, str(exc)
+        return None, str(exc), exc.clock
 
 
 def _chart_view(birth: Birth) -> ChartView:
-    kept, problem = _charted_or_problem(birth)
+    kept, problem, problem_clock = _charted_or_problem(birth)
     # A copy: what the cache keeps is never handed out to be changed.
     pillars = copy.deepcopy(kept)
     return {
@@ -1425,6 +1428,7 @@ def _chart_view(birth: Birth) -> ChartView:
         'zi': birth.zi,
         'pillars': pillars,
         'problem': problem,
+        'problem_clock': problem_clock,
     }
 
 

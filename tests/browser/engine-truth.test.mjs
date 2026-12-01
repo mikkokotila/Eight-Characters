@@ -240,7 +240,7 @@ for (const profile of profiles) {
     check('a birthplace above latitude 66° carries a notice', async (page) => {
       await openChart(page, { lang: 'en', place: TROMSO, date: '1988-06-15', time: '12:00' });
       assert.deepEqual(await page.locator('#chart-notices li').allTextContents(), [
-        'The birthplace lies above latitude 66°, near the polar circle, where the Sun can stay above or below'
+        'The birthplace lies above latitude 66°, near the polar circle, where the sun can stay above or below'
           + ' the horizon for days. True solar time is calculated as usual.',
       ]);
       await press(page, '#back-btn');

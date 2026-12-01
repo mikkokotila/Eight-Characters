@@ -140,7 +140,7 @@ class TestToday(unittest.TestCase):
             chart['id']: {
                 key: value
                 for key, value in chart.items()
-                if key not in ('id', 'pillars', 'problem')
+                if key not in ('id', 'pillars', 'problem', 'problem_clock')
             }
             for chart in settings['charts']
         }

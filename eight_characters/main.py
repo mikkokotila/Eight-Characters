@@ -99,7 +99,7 @@ from eight_characters.reading import (
     build_reading,
     check_reading_canon,
 )
-from eight_characters.refusals import ClockTimeRefused, refused
+from eight_characters.refusals import AccountRefused, ClockTimeRefused, refused
 from eight_characters.role_profile import build_role_profile
 from eight_characters.school_catalog import Catalog, school_catalog
 from eight_characters.school_presets import (
@@ -257,12 +257,17 @@ def _asked_language(accept_language: str) -> str:
     1 leaves its language out: the browser's other languages still say what it asks for."""
     asked: list[tuple[float, int, str]] = []
     for index, part in enumerate(accept_language.split(',')):
-        tag, _, rest = part.strip().partition(';')
+        # RFC 9110: a language range, then optionally `;q=` its weight, with space allowed
+        # around the semicolon and the parameter's name in either case.
+        tag, _, rest = part.partition(';')
+        tag = tag.strip()
         weight = 1.0
-        quality = rest.strip()
-        if quality.startswith('q='):
+        if rest.strip():
+            name, _, value = rest.partition('=')
+            if name.strip().lower() != 'q':
+                continue
             try:
-                weight = float(quality[2:])
+                weight = float(value.strip())
             except ValueError:
                 continue
         if tag and 0 < weight <= 1:
@@ -305,6 +310,16 @@ async def clock_time_refused(request: Request, exc: ClockTimeRefused) -> JSONRes
     its kind for the pages to say in their own words (eight_characters/refusals.py)."""
     return JSONResponse(
         status_code=exc.status_code, content={'detail': exc.detail, 'clock': exc.clock}
+    )
+
+
+@app.exception_handler(AccountRefused)
+async def account_refused(request: Request, exc: AccountRefused) -> JSONResponse:
+    """An address an admin cannot add: refused in English, with its kind for the
+    pages to say in their own words (eight_characters/refusals.py)."""
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={'detail': exc.detail, 'refusal': exc.refusal},
     )
 
 

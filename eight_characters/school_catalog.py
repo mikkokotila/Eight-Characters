@@ -105,11 +105,11 @@ _FAVOURABLE: Final = [
             '与忌神。全无扶持的命盘，从其最强之势。',
         },
         [
-            'Di Tian Sui, 體用 Ti Yong '
+            'Di Tian Sui, 体用 Ti Yong '
             '(要在扶之抑之得其宜, '
             '“support or restrain, each where it fits”)',
-            'Ren Tieqiao, Di Tian Sui Chan Wei, 體用 Ti Yong and 閒神 Xian Shen',
-            'Zhang Nan, Shen Feng Tong Kao, 病藥說 Bing Yao Shuo',
+            'Ren Tieqiao, Di Tian Sui Chan Wei, 体用 Ti Yong and 闲神 Xian Shen',
+            'Zhang Nan, Shen Feng Tong Kao, 病药说 Bing Yao Shuo',
         ],
         [
             '《滴天髓》，体用（要在扶之抑之得其宜）',
@@ -194,7 +194,7 @@ _SEASON: Final = [
         },
         [
             'Huainanzi, Shi Ze Xun',
-            'Wu Xing Da Yi (六月則土王, “in the sixth month Earth rules”)',
+            'Wu Xing Da Yi (六月则土王, “in the sixth month Earth rules”)',
         ],
         ['《淮南子·时则训》', '《五行大义》（六月则土王）'],
     ),
@@ -214,7 +214,7 @@ _SEASON: Final = [
             'San Ming Tong Hui’s table gives them.',
             'zh': '依《三命通会》之表，按月中自节气起的日数，由司令之干主事。',
         },
-        ['San Ming Tong Hui, juan 2, 論人元司事 Lun Ren Yuan Si Shi'],
+        ['San Ming Tong Hui, juan 2, 论人元司事 Lun Ren Yuan Si Shi'],
         ['《三命通会》卷二，论人元司事'],
     ),
 ]
@@ -233,9 +233,9 @@ _TRANSITS: Final = [
         },
         [
             'San Ming Tong Hui, juan 2, on luck '
-            '(在干兼用地支之神，在支則棄天干之物, '
+            '(在干兼用地支之神，在支则弃天干之物, '
             '“on the stem the branch is used as well; on the branch the stem is set aside”)',
-            'Di Tian Sui, original notes (太歲……故重天干, “the year… so weighs its stem”)',
+            'Di Tian Sui, original notes (太岁……故重天干, “the year… so weighs its stem”)',
         ],
         [
             '《三命通会》卷二，论大运（在干兼用地支之神，在支则弃天干之物）',
@@ -256,7 +256,7 @@ _TRANSITS: Final = [
         },
         [
             'Di Tian Sui, original notes '
-            '(大運……故重地支，未嘗無天干, '
+            '(大运……故重地支，未尝无天干, '
             '“the luck pillar… so weighs its branch, never without its stem”)'
         ],
         ['《滴天髓》原注（大运……故重地支，未尝无天干）'],

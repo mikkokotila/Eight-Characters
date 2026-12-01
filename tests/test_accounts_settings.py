@@ -1758,6 +1758,8 @@ class TestSettingsApi(unittest.TestCase):
         (chart,) = reply.json()['charts']
         self.assertIsNone(chart['pillars'])
         self.assertIn('skipped', chart['problem'])
+        # Its kind too, for the pages to say it in their own words.
+        self.assertEqual(chart['problem_clock'], 'skipped')
 
     def test_my_chart_and_a_couple_are_kept_by_their_ids(self) -> None:
         mine = self.save(BIRTH)

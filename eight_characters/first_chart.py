@@ -187,7 +187,7 @@ def parse_first_birth(
             raise FirstChartInputError('time must be in HH:MM or HH:MM:SS format.')
         clock = time.fromisoformat(time_text)
         if place is None:
-            raise FirstChartInputError('A birth time needs the birth place.')
+            raise FirstChartInputError('A birth time needs the birthplace.')
     if place is not None:
         try:
             load_timezone(place.timezone)
