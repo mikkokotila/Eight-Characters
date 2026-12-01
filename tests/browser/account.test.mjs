@@ -49,7 +49,7 @@ for (const profile of profiles) {
       await dialogOpens(page);
       assert.equal(await text(page, '#account-title'), 'Create a free account');
       assert.equal(await text(page, '#account-lead'),
-        'Charts need an account. It is free and needs no password: we send a code to your email.');
+        'The whole chart needs an account. It is free and needs no password: we send a code to your email.');
       assert.equal(await page.evaluate(() => document.activeElement.id), 'account-email');
       assert.deepEqual(await links('#account-dialog .account-policies a'), [TERMS, PRIVACY]);
       // No language is chosen for the reader.

@@ -40,7 +40,7 @@ Ming Tong Hui judges a luck cycle by this travel:
 | North · Winter | 亥 Hai, 子 Zi, 丑 Chou |
 
 Today's decade wears a dot, and its bar for today's phase is half dark. Today is the
-browser's own clock. Dates and years are read on the birth place's clock. A birth still
+browser's own clock. Dates and years are read on the birthplace's clock. A birth still
 to come, or a life past its last decade, has no today on the ribbon.
 
 Where the decades do not fit, the ribbon scrolls sideways within itself, never the
