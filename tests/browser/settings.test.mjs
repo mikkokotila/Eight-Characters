@@ -955,6 +955,47 @@ for (const profile of profiles) {
       });
     }
 
+    check('a save refused after its birth was edited asks nothing of the edited birth', async (page) => {
+      await reset(page);
+      await page.route('**/api/location_suggest', (route) => route.fulfill({ json: { suggestions: [HELSINKI] } }));
+      await openSettings(page, 'charts');
+      await page.locator('[data-settings-action="add-new"]').click();
+      await page.locator('#save-note').waitFor({ state: 'visible' });
+      await page.locator('#date').fill(REPEATED.date);
+      await page.locator('#time').fill(REPEATED.time);
+      await page.locator('#location').fill(HELSINKI.city);
+      await page.locator('.location-suggestion').click();
+      await page.locator('#chart-form input[name="gender"][value="female"]').check();
+      // The refusal of 03:30 is held back until the time has been changed to 03:45, which
+      // the clocks repeated too: an answer to it would keep 03:45 at a time asked of 03:30.
+      let release;
+      const held = new Promise((resolve) => { release = resolve; });
+      await page.route('**/api/account/charts', async (route) => {
+        if (route.request().method() !== 'POST') return route.fallback();
+        const response = await route.fetch();
+        await held;
+        return route.fulfill({ response });
+      });
+      const answered = page.waitForResponse((response) => response.request().method() === 'POST'
+        && new URL(response.url()).pathname === '/api/account/charts');
+      await page.locator('#create-chart-btn').click();
+      await page.locator('#chart-form[aria-busy="true"]').waitFor({ state: 'attached' });
+      await page.locator('#time').fill('03:45');
+      release();
+      assert.equal((await (await answered).json()).clock, 'repeated');
+      await page.locator('#chart-form:not([aria-busy])').waitFor({ state: 'attached' });
+      assert.deepEqual(await question(page), { text: '', passes: null });
+      assert.deepEqual((await read(page)).charts, []);
+      // Saved again, the time the form holds is asked of, and kept at the answer chosen.
+      await page.unroute('**/api/account/charts');
+      await page.locator('#create-chart-btn').click();
+      await asked(page);
+      await choose(page, 0);
+      await page.locator('#settings-view').waitFor({ state: 'visible' });
+      const [kept] = (await read(page)).charts;
+      assert.deepEqual([kept.time, kept.fold], ['03:45', 0]);
+    });
+
     check('a chart without a gender is given one where it is saved, and the chart on screen takes it; My own chart marks it as yours', async (page) => {
       await reset(page);
       const genderless = chartLink({ gender: '' }).replace('&gender=', '');
