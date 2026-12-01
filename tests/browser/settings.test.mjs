@@ -1475,6 +1475,30 @@ describeOnce(`${engineName} / settings signed out`, { concurrency: false }, () =
     assert.equal(await page.locator('#start-charts').isHidden(), true);
   }, { signedIn: false }));
 
+  it('signed in, a start link opens my chart\'s day as the bare address does, in the link\'s language', { timeout: 120000 }, () => withPage(desktop, async (page) => {
+    const own = await newAccount(playwright, { language: 'en', label: 'settings-start-link' });
+    await asAccount(playwright, own, async (request) => {
+      const kept = await request.post('/api/account/charts', { data: { ...SCREEN, name: 'Mine', mine: true, key: own.key, updated_at: null } });
+      assert.equal(kept.status(), 201, await kept.text());
+    });
+    await signInPage(page, own);
+    // From eightchord.com's Chinese pages, to an English browser and an English account.
+    await page.goto(new URL('/#start?lang=zh', process.env.EC_BASE_URL).href);
+    await page.locator('#today-view').waitFor({ state: 'visible' });
+    const part = (name) => page.evaluate((name) => new URLSearchParams(location.hash.split('?')[1]).get(name), name);
+    assert.equal(await page.evaluate(() => location.hash.startsWith('#today?')), true);
+    assert.equal(await part('date'), BIRTH.date);
+    assert.equal(await part('lang'), 'zh');
+    assert.equal(await page.evaluate(() => document.documentElement.lang), 'zh-Hans');
+    await page.waitForFunction(() => document.querySelector('#today-library-btn .library-label').textContent === 'Mine');
+    // The page keeps the language, as its switch does; the account keeps its own.
+    assert.equal(await page.evaluate(() => localStorage.getItem('eight_characters_lang')), 'zh');
+    assert.equal((await page.evaluate(async () => (await fetch('/api/account')).json())).language, 'en');
+    // The link gave way to the bare address, and that to the day: Back does not come to it.
+    await page.goBack();
+    assert.equal(page.url().includes('#start'), false, page.url());
+  }, { signedIn: false }));
+
   it('signed in without a chart of my own, the start page begins with my saved charts: each opens its chart, and Mark as yours opens its day', { timeout: 120000 }, () => withPage(desktop, async (page) => {
     const own = await newAccount(playwright, { language: 'en', label: 'settings-start' });
     await signInPage(page, own);

@@ -74,6 +74,36 @@ for (const profile of profiles) {
       finally { await tab.close(); }
     }
 
+    // A visitor, as a link from another site brings one (eightchord.com's): no account,
+    // nothing of the app's kept yet, and a browser in `locale`.
+    async function asVisitor(page, locale, run) {
+      const { name, ...options } = profile;
+      const tab = await page.context().browser().newPage({ ...options, locale });
+      const errors = [];
+      tab.on('pageerror', (error) => errors.push(error.message));
+      try { await run(tab); assert.deepEqual(errors, [], 'Uncaught browser errors in the visitor\'s tab'); }
+      finally { await tab.close(); }
+    }
+    // The start page: its words, its address, the language kept for the next visit, and
+    // what the form says.
+    const startPage = (tab) => tab.evaluate(() => ({
+      lang: document.documentElement.lang,
+      title: document.title,
+      create: document.getElementById('create-chart-btn').textContent,
+      chosen: document.querySelector('.lang-btn.is-active').dataset.lang,
+      address: `${location.pathname}${location.search}${location.hash}`,
+      kept: localStorage.getItem('eight_characters_lang'),
+      error: document.getElementById('form-error').textContent,
+    }));
+    const IN = {
+      en: { lang: 'en', title: 'Eightchord — Four pillars', create: 'Create chart', chosen: 'en' },
+      zh: { lang: 'zh-Hans', title: 'Eightchord — 四柱', create: '排盘', chosen: 'zh' },
+    };
+    const arrive = async (tab, address) => {
+      await tab.goto(new URL(address, process.env.EC_BASE_URL).href);
+      await tab.locator('#input-view').waitFor({ state: 'visible' });
+    };
+
     check('a new chart\'s address names it, and a reload shows the same chart', async (page) => {
       await openChart(page, { lang: 'en' });
       assert.deepEqual(await linkParts(page), CANONICAL);
@@ -276,6 +306,66 @@ for (const profile of profiles) {
       assert.equal(await page.locator('#form-error').textContent(), 'This link does not open a chart: the open topic is not valid.');
       assert.deepEqual(await fields(page), { date: '1988-02-04', time: '16:30', location: 'Chengdu, Sichuan, China' });
       assert.equal(await linkParts(page), '');
+    });
+
+    check('a start link opens the start page in its language, whatever the browser\'s, and keeps it', async (page) => {
+      for (const [locale, own, asked] of [['en-US', 'en', 'zh'], ['zh-CN', 'zh', 'en']]) {
+        await asVisitor(page, locale, async (tab) => {
+          // The browser's own language, at the bare address.
+          await arrive(tab, '/');
+          assert.deepEqual(await startPage(tab), { ...IN[own], address: '/', kept: null, error: '' }, locale);
+          // From another site: the page is in the link's language and keeps it, as the
+          // page's switch keeps one, and the address is the bare one, the start page's.
+          await tab.goto('about:blank');
+          await arrive(tab, `/#start?lang=${asked}`);
+          assert.deepEqual(await startPage(tab), { ...IN[asked], address: '/', kept: asked, error: '' }, locale);
+          await tab.reload();
+          await tab.locator('#input-view').waitFor({ state: 'visible' });
+          assert.deepEqual(await startPage(tab), { ...IN[asked], address: '/', kept: asked, error: '' }, locale);
+          // The page's switch changes it again.
+          await tab.locator(`.lang-btn[data-lang="${own}"]`).click();
+          assert.deepEqual(await startPage(tab), { ...IN[own], address: '/', kept: own, error: '' }, locale);
+          // Followed within the page, as an address typed into the bar is: the link's own
+          // entry becomes the bare address, so Back never comes to it again.
+          const entries = await tab.evaluate(() => history.length);
+          await tab.evaluate((hash) => {
+            history.pushState(null, '', hash);
+            dispatchEvent(new PopStateEvent('popstate'));
+          }, `#start?lang=${asked}`);
+          await tab.waitForFunction((lang) => document.documentElement.lang === lang, IN[asked].lang);
+          assert.deepEqual(await startPage(tab), { ...IN[asked], address: '/', kept: asked, error: '' }, locale);
+          assert.equal(await tab.evaluate(() => history.length), entries + 1, locale);
+        });
+      }
+    });
+
+    check('a start link whose language is wrong says why, and changes nothing', async (page) => {
+      // Its one part is checked as a chart link's parts are, and named in words in the
+      // page's language. The page keeps its language and keeps none for the next visit,
+      // and the address is the bare one.
+      const bad = [
+        ['#start?lang=de', 'the language is not valid'],
+        // Finnish is no longer offered, and no start link was made while it was.
+        ['#start?lang=fi', 'the language is not valid'],
+        ['#start?', 'the language is missing'],
+        ['#start?lang=', 'the language is missing'],
+        ['#start?lang=zh&lang=en', 'it gives the language more than once'],
+        ['#start?lang=zh&colour=red', 'the app does not know its part “colour”'],
+      ];
+      await asVisitor(page, 'en-US', async (tab) => {
+        for (const [address, why] of bad) {
+          await tab.goto('about:blank');
+          await arrive(tab, `/${address}`);
+          await tab.locator('#form-error').waitFor({ state: 'visible' });
+          assert.deepEqual(await startPage(tab),
+            { ...IN.en, address: '/', kept: null, error: `This link does not open a chart: ${why}.` }, address);
+        }
+      });
+      await asVisitor(page, 'zh-CN', async (tab) => {
+        await arrive(tab, '/#start?lang=de');
+        await tab.locator('#form-error').waitFor({ state: 'visible' });
+        assert.deepEqual(await startPage(tab), { ...IN.zh, address: '/', kept: null, error: '这个链接打不开命盘：语言无效。' });
+      });
     });
 
     check('an answer that arrives after a later step is not drawn', async (page) => {
