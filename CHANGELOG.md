@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.89.0
+
+### Added
+- **The bare address takes a language: `#start?lang=en` or `#start?lang=zh`.** The app took
+  a language only inside a chart link, so a visitor who chose Chinese on eightchord.com
+  opened it in the browser's language. A start link opens it in the link's language
+  whatever the browser speaks, and keeps it, as a chart link's is kept; the address becomes
+  the bare one, so Back never comes to the link again. The page is then what the bare
+  address shows: the start page, or, signed in, your chart's day, in that language. The
+  account's own language stays as it was. Its one part is checked as a chart link's are:
+  missing, not valid, given twice or beside a part it does not take, the form says why in
+  the page's language, and nothing changes. It takes the languages the app offers; no link
+  was made in Finnish while it was offered.
+
+### Docs
+- `docs/Standard-Links.md` describes the start link, and says a chart link's `lang` is `en`
+  or `zh` (it still said `fi` or `en`); `docs/Standard-Settings.md` says it opens your
+  chart's day as the bare address does.
+
+### Tests
+- From another site, an English browser opens a Chinese start link in Chinese and a Chinese
+  browser an English one in English: kept over a reload, changed again by the page's
+  switch, and, followed within the page, its entry replaced by the bare address. Wrong
+  start links say why in English and Chinese and keep nothing. Signed in, a start link
+  opens my chart's day in its language, the account keeping its own.
+- Version bumped to `0.89.0`; the regression fixture changes only in `engine.version`.
+
 ## 0.87.1
 
 ### Fixed
