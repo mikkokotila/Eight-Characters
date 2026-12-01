@@ -620,6 +620,21 @@ class TestCatalog(unittest.TestCase):
                     self.assertIsNone(re.search(r'[A-Za-z]', text))
                     self.assertEqual(set(text) & traditional, set())
 
+    def test_the_english_quotes_the_same_characters_as_the_chinese(self) -> None:
+        # One script across the app: the English sources quote the classics in the
+        # simplified characters the Chinese sources (and the canon) write, so every
+        # run of characters an English source gives is in the Chinese ones.
+        runs = 0
+        for setting in school_catalog()['settings']:
+            for preset in setting['presets']:
+                chinese = ''.join(preset['sources']['zh'])
+                for source in preset['sources']['en']:
+                    for run in re.findall(r'[一-鿿，…]+', source):
+                        runs += 1
+                        with self.subTest(source=source, run=run):
+                            self.assertIn(run.strip('，'), chinese)
+        self.assertGreater(runs, 0)
+
 
 if __name__ == '__main__':
     unittest.main()
