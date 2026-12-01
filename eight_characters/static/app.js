@@ -298,14 +298,17 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   // Failures that belong to no single field: the chart request itself, or its evidence.
-  // A birth time the API refused for its clock (`clock`, request.js) is said in each
-  // language the page takes. One the place's clocks repeated asks which of its two passes
-  // the birth was, and each pass makes the chart at it (submitBirth).
+  // A birth time the API refused for its clock (`clock`, request.js) is said in the form's
+  // own words, in each language the page takes. One the place's clocks repeated asks
+  // which of its two times the birth was, and each answer makes the chart at it
+  // (submitBirth).
   let formClock = null;
+  const clockWords = (clock) => t(clock === 'repeated' ? 'clock_repeated_ask' : `clock_${clock}`);
   const setFormError = (text, clock = null) => {
     formClock = clock;
-    formError.textContent = text || '';
-    formError.classList.toggle('hidden', !text);
+    const said = clock === null ? text || '' : clockWords(clock);
+    formError.textContent = said;
+    formError.classList.toggle('hidden', !said);
     formPasses.classList.toggle('hidden', clock !== 'repeated');
   };
   // The message describes the last attempt; any edit starts a new one.
@@ -336,8 +339,8 @@ document.addEventListener('DOMContentLoaded', () => {
         node.textContent = t(key);
       }
     });
-    // A refused clock time is said in it, as the passes that answer it are.
-    if (formClock !== null) formError.textContent = t(`clock_${formClock}`);
+    // A refused clock time is said in it, as the answers to a repeated one are.
+    if (formClock !== null) formError.textContent = clockWords(formClock);
     if (pending) {
       createChartBtn.textContent = t('creating_chart');
     }
