@@ -19,7 +19,8 @@ The chart lives in the address's fragment, the part after `#`:
   name, shown in the chart's heading.
 - `latitude`, `longitude`, `timezone`: the picked place itself. The chart is
   calculated for these, since place names repeat.
-- `lang`: the chart's language, `fi` or `en`.
+- `lang`: the chart's language, `en` or `zh`. A link made in Finnish (`fi`), which the
+  app no longer offers, opens in English.
 - `gender`, only when one was given: `female` or `male`. The chart then has its
   [luck pillars](Standard-Luck-Pillars.md).
 - `zi`, only when it is not the engine's default: the Zi-hour convention,
@@ -76,6 +77,27 @@ wait in the form, each on its own: the date, the time, the place (whole) and the
 gender. A part it gets wrong leaves its field empty. With its whole moment
 and place, the form keeps the link's Zi-hour convention too, so Create chart opens the
 chart the link meant, in the display it opens in by default.
+
+## The start page in a language
+
+The bare address opens the app in the language kept in this browser, or else in the
+browser's own. A link from elsewhere names the language instead, as eightchord.com's
+Chinese pages do, so their visitor reads the app in Chinese whatever the browser speaks:
+
+```
+/#start?lang=zh
+```
+
+- `lang`, the link's one part: `en` or `zh`, the languages the app offers. No link was
+  made in Finnish while the app offered it, so `fi` is not one.
+
+The page takes the language and keeps it, as its own switch does, and the address
+becomes the bare one, so Back never comes to the link again. The page is then what the
+bare address shows: the start page, or, signed in, your chart's day
+([Coming back](Standard-Settings.md#coming-back)), in that language. The account's own
+language stays as it was. A start link whose part is missing or not valid, given more
+than once, or beside a part it does not take, opens the start page in the page's
+language, which it leaves as it was; the form says why, as for a chart link (above).
 
 ## Comparisons
 

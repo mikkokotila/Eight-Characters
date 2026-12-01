@@ -1884,6 +1884,22 @@ document.addEventListener('DOMContentLoaded', () => {
     if (a === null) throw linkError('missing', 'a');
     return { a, b: side('b') };
   };
+  // The start page in a language: #start?lang=…, the bare address as a link from
+  // elsewhere names it (eightchord.com's, in the language its reader chose there). Its
+  // one part is checked as a chart link's are, and takes the languages the app offers: no
+  // link was made in Finnish while it was offered. Gives the language.
+  const START_ROUTE = '#start?';
+  const readStartLink = (hash) => {
+    const params = new URLSearchParams(hash.slice(START_ROUTE.length));
+    for (const key of new Set(params.keys())) {
+      if (key !== 'lang') throw linkError('unknown', key);
+      if (params.getAll(key).length > 1) throw linkError('repeated', key);
+    }
+    const lang = params.get('lang');
+    if (lang === null || lang.trim() === '') throw linkError('missing', 'lang');
+    if (!i18n.offered.includes(lang)) throw linkError('invalid', 'lang');
+    return lang;
+  };
   // A birth as the page writes it: its date, its time and its city.
   const birthParts = ({ date, time, place }) => {
     const birth = parseWallClock(`${date}T${time}`);
@@ -2998,6 +3014,31 @@ document.addEventListener('DOMContentLoaded', () => {
       compare.show(pair.a.params, pair.b.params, currentLanguage);
       // The sides are named by the saved charts, as the chart's page names its chart.
       settingsPage.load(() => arrival === arrivals, { signIn: false }).then(() => compare.rename(), (err) => console.error(err));
+      return;
+    }
+    if (location.hash.startsWith(START_ROUTE)) {
+      // The page takes the link's language, as a chart link's, and the address becomes
+      // the bare one: the page is then what the bare address shows on arrival, the start
+      // page or, signed in, your chart's day. A link that names no language leaves the
+      // page's, and says why.
+      askForChart();
+      leaveChart();
+      let lang;
+      try {
+        lang = readStartLink(location.hash);
+      } catch (err) {
+        console.error(err);
+        setFormError(err.message);
+        addressForm('replaceState');
+        return;
+      }
+      if (lang !== currentLanguage) {
+        currentLanguage = i18n.setLanguage(lang);
+        applyLanguage();
+      }
+      addressForm('replaceState');
+      if (!embedded && account.signedIn()) openMyChart();
+      else offerStart();
       return;
     }
     askForChart();

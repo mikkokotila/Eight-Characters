@@ -101,7 +101,8 @@ full, Add a chart, Add your own birth and A new birth say so instead.
 Signed in, a visit to the site's bare address opens your chart's day, today where you
 are ([Today](Standard-Today.md)): what each visit is for. The address is replaced, so
 Back does not come there again. Signing in from the account button on the empty form
-does the same.
+does the same, and so does the bare address's link in a language (`#start?lang=zh`, see
+[Chart links](Standard-Links.md#the-start-page-in-a-language)), in that language.
 
 With no chart marked as yours, the start page begins with the saved charts, as the
 library lists them: each opens its chart, and Back comes to the start page again. Each
