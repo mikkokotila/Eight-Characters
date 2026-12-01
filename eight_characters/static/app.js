@@ -30,6 +30,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const locationSuggestions = document.getElementById('location-suggestions');
   const locationStatus = document.getElementById('location-status');
   const formError = document.getElementById('form-error');
+  const formPasses = document.getElementById('form-passes');
   const languageButtons = [...document.querySelectorAll('.lang-btn')];
   if (
     !inputView ||
@@ -44,7 +45,8 @@ document.addEventListener('DOMContentLoaded', () => {
     !locationInput ||
     !locationSuggestions ||
     !locationStatus ||
-    !formError
+    !formError ||
+    !formPasses
   ) {
     return;
   }
@@ -285,16 +287,26 @@ document.addEventListener('DOMContentLoaded', () => {
     if (unknown) timeInput.value = '';
     setFieldError(timeInput, timeStatus, '');
   };
-  timeUnknown.addEventListener('click', () => setTimeUnknown(!isTimeUnknown()));
+  // An edit of the form's, as typing is: the message of the last attempt goes with it.
+  timeUnknown.addEventListener('click', () => {
+    setTimeUnknown(!isTimeUnknown());
+    setFormError('');
+  });
   const offerTimeUnknown = (offered) => {
     timeUnknown.classList.toggle('hidden', !offered);
     if (!offered) setTimeUnknown(false);
   };
 
   // Failures that belong to no single field: the chart request itself, or its evidence.
-  const setFormError = (text) => {
+  // A birth time the API refused for its clock (`clock`, request.js) is said in each
+  // language the page takes. One the place's clocks repeated asks which of its two passes
+  // the birth was, and each pass makes the chart at it (submitBirth).
+  let formClock = null;
+  const setFormError = (text, clock = null) => {
+    formClock = clock;
     formError.textContent = text || '';
     formError.classList.toggle('hidden', !text);
+    formPasses.classList.toggle('hidden', clock !== 'repeated');
   };
   // The message describes the last attempt; any edit starts a new one.
   form.addEventListener('input', () => setFormError(''));
@@ -324,6 +336,8 @@ document.addEventListener('DOMContentLoaded', () => {
         node.textContent = t(key);
       }
     });
+    // A refused clock time is said in it, as the passes that answer it are.
+    if (formClock !== null) formError.textContent = t(`clock_${formClock}`);
     if (pending) {
       createChartBtn.textContent = t('creating_chart');
     }
@@ -762,8 +776,10 @@ document.addEventListener('DOMContentLoaded', () => {
     setTimeUnknown(false);
   });
 
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
+  // The form's birth, made into its chart (or kept, or compared). `pass` is the pass the
+  // reader chose of a time the place's clocks repeated, when the API asked which
+  // (setFormError), or null: the form's chart keeps its own while its moment is unchanged.
+  const submitBirth = async (pass) => {
     if (pending) {
       return;
     }
@@ -786,7 +802,7 @@ document.addEventListener('DOMContentLoaded', () => {
       date: form.date.value, time: form.time.value, place: resolvedLocation, lang: currentLanguage,
       zi: from?.conventions?.zi_convention ?? ZI_CONVENTIONS[0],
       gender: formGender(),
-      fold: sameMoment ? (from.location.fold ?? null) : null,
+      fold: pass ?? (sameMoment ? (from.location.fold ?? null) : null),
     });
 
     // A birth from Settings is kept, and Settings shown again.
@@ -862,10 +878,19 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     } catch (err) {
       console.error(err);
-      setFormError(err.message || t('chart_create_error'));
+      setFormError(err.message || t('chart_create_error'), err.clock);
     } finally {
       setPending(false);
     }
+  };
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    submitBirth(null);
+  });
+  // A pass chosen of a time the place's clocks repeated: the same birth, at that pass.
+  formPasses.addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-fold]');
+    if (button) submitBirth(Number(button.dataset.fold));
   });
 
   // The next chart starts as a new one: nothing open, characters on every card.
@@ -895,7 +920,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (err) {
       console.error(err);
       leaveChart();
-      setFormError(err.message || t('chart_create_error'));
+      setFormError(err.message || t('chart_create_error'), err.clock);
       addressForm('replaceState');
     } finally {
       chartView.removeAttribute('aria-busy');
@@ -3043,7 +3068,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (err) {
       console.error(err);
       leaveChart();
-      setFormError(err.message || t('chart_create_error'));
+      setFormError(err.message || t('chart_create_error'), err.clock);
       addressForm('replaceState');
     }
   };
