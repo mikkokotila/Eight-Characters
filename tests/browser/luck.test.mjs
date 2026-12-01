@@ -671,7 +671,7 @@ for (const profile of profiles) {
       assert.equal(shown.sequence, '第 5 步大运，共 10 步 · 顺行');
       assert.equal(shown.meta, '2023年12月18日 – 2033年12月18日 · 48–58 岁 · 北方，冬');
       assert.deepEqual(shown.phases.map((phase) => phase.name), ['天干阶段 · 现在', '地支阶段']);
-      assert.equal(shown.stage, '日主在丑：衰，十二运的第 6 阶段');
+      assert.equal(shown.stage, '日主在丑：衰，十二长生的第 6 阶段');
       assert.equal(shown.relationships[0].name, '天干合');
       await click(page, '[data-chart-lang="en"]');
       await page.locator('#chart-view:not([aria-busy])').waitFor();
