@@ -298,15 +298,28 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   // Failures that belong to no single field: the chart request itself, or its evidence.
-  // A birth time the API refused for its clock (`clock`, request.js) is said in each
-  // language the page takes. One the place's clocks repeated asks which of its two passes
-  // the birth was, and each pass makes the chart at it (submitBirth).
+  // A birth time the API refused for its clock (`clock`, request.js) is said in the form's
+  // own words, in each language the page takes. One the place's clocks repeated asks
+  // which of its two times the birth was, and each answer makes the chart at it
+  // (submitBirth). Such a refusal answers the birth it was asked for (`asked`, the
+  // request) only while the form still holds it: one edited while the request was on its
+  // way is a new attempt, and the refusal is not said, so that no answer is ever applied
+  // to a birth it was not asked for.
   let formClock = null;
-  const setFormError = (text, clock = null) => {
-    formClock = clock;
-    formError.textContent = text || '';
-    formError.classList.toggle('hidden', !text);
-    formPasses.classList.toggle('hidden', clock !== 'repeated');
+  const clockWords = (clock) => t(clock === 'repeated' ? 'clock_repeated_ask' : `clock_${clock}`);
+  // Whether the form holds the moment of `asked`, a chart's request: its date, its time
+  // and its place.
+  const formHolds = (asked) => !isTimeUnknown() && form.date.value === asked.date && sameClock(form.time.value, asked.time)
+    && resolvedLocation !== null && resolvedLocation.timezone === asked.location.timezone
+    && resolvedLocation.latitude === asked.location.latitude && resolvedLocation.longitude === asked.location.longitude;
+  const setFormError = (text, clock = null, asked = null) => {
+    if (clock !== null && asked === null) throw new Error('A refused clock time is said with the request it refused.');
+    const held = clock === null || formHolds(asked);
+    formClock = held ? clock : null;
+    const said = !held ? '' : clock === null ? text || '' : clockWords(clock);
+    formError.textContent = said;
+    formError.classList.toggle('hidden', !said);
+    formPasses.classList.toggle('hidden', formClock !== 'repeated');
   };
   // The message describes the last attempt; any edit starts a new one.
   form.addEventListener('input', () => setFormError(''));
@@ -336,8 +349,8 @@ document.addEventListener('DOMContentLoaded', () => {
         node.textContent = t(key);
       }
     });
-    // A refused clock time is said in it, as the passes that answer it are.
-    if (formClock !== null) formError.textContent = t(`clock_${formClock}`);
+    // A refused clock time is said in it, as the answers to a repeated one are.
+    if (formClock !== null) formError.textContent = clockWords(formClock);
     if (pending) {
       createChartBtn.textContent = t('creating_chart');
     }
@@ -839,7 +852,7 @@ document.addEventListener('DOMContentLoaded', () => {
         showToast(done, false);
         leaveSaving(mode, 'replaceState');
       } else {
-        setFormError(problem, clock);
+        setFormError(problem, clock, request);
         // Refused, the settings may have been read again: the next save is made from them.
         saving = { ...mode, basis: settingsPage.basis() };
       }
@@ -881,7 +894,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     } catch (err) {
       console.error(err);
-      setFormError(err.message || t('chart_create_error'), err.clock);
+      setFormError(err.message || t('chart_create_error'), err.clock, request);
     } finally {
       setPending(false);
     }
@@ -915,15 +928,16 @@ document.addEventListener('DOMContentLoaded', () => {
     // The luck pillar standing in the chart stands in it again: the language and the
     // Zi-hour convention leave the decades as they are.
     const standing = luck.standing();
+    const asked = { ...shown.request, ...changes };
     try {
-      if (!(await showChart({ ...shown.request, ...changes }, shown.place))) return;
+      if (!(await showChart(asked, shown.place))) return;
       if (standing !== null && !luck.stand(standing)) throw new Error(t('luck_error'));
       addressChart('replaceState');
       if (focusSelector) chartView.querySelector(focusSelector).focus();
     } catch (err) {
       console.error(err);
       leaveChart();
-      setFormError(err.message || t('chart_create_error'), err.clock);
+      setFormError(err.message || t('chart_create_error'), err.clock, asked);
       addressForm('replaceState');
     } finally {
       chartView.removeAttribute('aria-busy');
@@ -3035,7 +3049,7 @@ document.addEventListener('DOMContentLoaded', () => {
         console.error(err);
         first.hide();
         document.title = t('page_title');
-        setFormError(err.message || t('first_error'), err.clock);
+        setFormError(err.message || t('first_error'), err.clock, chartRequest(link));
         addressForm('replaceState');
       } finally {
         if (arrival === arrivals) setPending(false);
@@ -3073,7 +3087,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (err) {
       console.error(err);
       leaveChart();
-      setFormError(err.message || t('chart_create_error'), err.clock);
+      setFormError(err.message || t('chart_create_error'), err.clock, chartRequest(link));
       addressForm('replaceState');
     }
   };

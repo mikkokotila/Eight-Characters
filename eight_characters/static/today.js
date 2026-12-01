@@ -382,6 +382,14 @@
       else if (action === 'retry') show(state);
       // This chart's own day, with the first couple's partner in view again.
       else if (action === 'self') move({ who: 'self', partner: null, topic: null });
+      // The time chosen of a birth time the place's clocks repeated: the chart's link names
+      // it, and the day is read at it.
+      else if (action === 'fold-0' || action === 'fold-1') {
+        const fold = Number(action.slice('fold-'.length));
+        const params = new URLSearchParams(state.chartParams);
+        params.set('fold', String(fold));
+        move({ chart: { ...state.chart, fold }, chartParams: params.toString() });
+      }
     });
 
     // ── The bar ──
@@ -1431,7 +1439,12 @@
           return;
         }
         if (!response.ok) {
-          instead(window.EC_REQUEST.said(response, value, t('today_answer_error')), [['retry', t('today_retry')]], true);
+          // A birth time the place's clocks repeated, which the link names no time of: the
+          // page asks which it was, as the chart's form does, and reads the day at the time
+          // chosen. Any other refusal can be asked again.
+          if (window.EC_REQUEST.clockOf(response, value) === 'repeated') {
+            instead(t('clock_repeated_ask'), [['fold-0', t('clock_pass_first')], ['fold-1', t('clock_pass_second')]], true);
+          } else instead(window.EC_REQUEST.said(response, value, t('today_answer_error')), [['retry', t('today_retry')]], true);
           return;
         }
         const reply = checked(value);
