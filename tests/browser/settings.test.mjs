@@ -9,6 +9,7 @@ import {
 } from './chart-helpers.mjs';
 import { newAccount, asAccount, signInPage, stubTurnstile } from './account-helpers.mjs';
 import { dialogOpens, signInThroughDialog } from './account-page.mjs';
+import { REPEATED, ASKED, question, asked, choose } from './clock-helpers.mjs';
 import { desktop, describeOnce } from './profiles.mjs';
 
 const PLACE = {
@@ -262,7 +263,7 @@ for (const profile of profiles) {
       assert.equal(await page.evaluate(() => document.documentElement.lang), 'zh-Hans');
       await page.waitForFunction(() => !document.getElementById('settings-view').hasAttribute('aria-busy'));
       assert.equal(await page.locator('#settings-charts-body .saved-problem').textContent(),
-        '这张命盘已无法再排。当天当地没有这个钟表时间：时钟拨快，跳过了它。请检查出生时间。');
+        '这张命盘已无法再排。当天当地没有这个钟表时间：时钟拨快，跳过了它。请更正出生时间。');
     });
 
     check('a chart saved elsewhere since Settings were drawn is not removed from their old controls', async (page) => {
@@ -941,6 +942,46 @@ for (const profile of profiles) {
       // The library knows it by its pass.
       await page.waitForFunction(() => document.querySelector('#library-btn .library-label').textContent === 'Repeated');
     });
+
+    // Added from Settings, then corrected to another time the clocks repeated: each time
+    // the form asks which time it was, and the birth is kept at the time chosen.
+    for (const [lang, folds] of [['en', [1, 0]], ['zh', [0, 1]]]) {
+      check(`a birth saved or corrected at a time the clocks repeated is kept at the time chosen (${lang})`, async (page) => {
+        await reset(page);
+        await page.route('**/api/location_suggest', (route) => route.fulfill({ json: { suggestions: [HELSINKI] } }));
+        await page.locator(`[data-lang="${lang}"]`).click();
+        await goTo(page, '#charts');
+        await page.locator('#settings-view').waitFor({ state: 'visible' });
+        await page.waitForFunction(() => !document.getElementById('settings-view').hasAttribute('aria-busy'));
+        await page.locator('[data-settings-action="add-new"]').click();
+        await page.locator('#save-note').waitFor({ state: 'visible' });
+        await page.locator('#date').fill(REPEATED.date);
+        await page.locator('#time').fill(REPEATED.time);
+        await page.locator('#location').fill(HELSINKI.city);
+        await page.locator('.location-suggestion').click();
+        await page.locator('#chart-form input[name="gender"][value="female"]').check();
+        await page.locator('#create-chart-btn').click();
+        await asked(page);
+        assert.deepEqual(await question(page), ASKED[lang]);
+        assert.deepEqual((await read(page)).charts, []);
+        await choose(page, folds[0]);
+        await page.locator('#settings-view').waitFor({ state: 'visible' });
+        let [kept] = (await read(page)).charts;
+        assert.deepEqual([kept.date, kept.time, kept.place.timezone, kept.fold], [REPEATED.date, REPEATED.time, HELSINKI.timezone, folds[0]]);
+        // Corrected to 03:45, which came twice as well: asked again, and kept at the time chosen.
+        await goTo(page, `#save?as=correct&chart=${kept.id}`);
+        await page.locator('#save-note').waitFor({ state: 'visible' });
+        assert.equal(await page.locator('#time').inputValue(), REPEATED.time);
+        await page.locator('#time').fill('03:45');
+        await page.locator('#create-chart-btn').click();
+        await asked(page);
+        assert.deepEqual(await question(page), ASKED[lang]);
+        await choose(page, folds[1]);
+        await page.locator('#settings-view').waitFor({ state: 'visible' });
+        [kept] = (await read(page)).charts;
+        assert.deepEqual([kept.time, kept.fold], ['03:45', folds[1]]);
+      });
+    }
 
     check('a chart without a gender is given one where it is saved, and the chart on screen takes it; My own chart marks it as yours', async (page) => {
       await reset(page);

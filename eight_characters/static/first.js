@@ -131,8 +131,8 @@
         const payload = await window.EC_REQUEST.read(response, t('first_error'));
         if (mine !== asking) return;
         // A visitor's first charts are counted by the hour (429 past the limit).
-        if (response.status === 429) throw new Error(t('first_too_many'));
-        if (!response.ok) throw new Error(window.EC_REQUEST.said(response, payload, t('first_error')));
+        if (response.status === 429) throw Object.assign(new Error(t('first_too_many')), { clock: null });
+        if (!response.ok) throw window.EC_REQUEST.refusal(response, payload, t('first_error'));
         const { chart, changes: moved, dayMaster } = read(payload, timed);
         // Shown once its answer is in, and drawn at once: while it is asked for, the form
         // says so, as for the whole chart (app.js), and no empty page shows meanwhile.

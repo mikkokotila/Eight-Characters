@@ -112,6 +112,12 @@
     </fieldset>
 
     <p id="form-error" class="form-error hidden" role="alert"></p>
+    <!-- A birth time the place's clocks repeated (the night they go back) happened twice:
+         the error asks which of the two it was, and each pass makes the chart at it. -->
+    <div id="form-passes" class="form-passes hidden" role="group" aria-labelledby="form-error">
+      <button type="button" class="bar-action" data-fold="0" data-i18n="clock_pass_first">The first time, before the clocks went back</button>
+      <button type="button" class="bar-action" data-fold="1" data-i18n="clock_pass_second">The second time, after</button>
+    </div>
 
     <div class="submit-row">
       <button type="submit" class="submit-btn" id="create-chart-btn" data-i18n="create_chart" disabled>Create chart</button>

@@ -8,11 +8,13 @@
   const SETTINGS = ['favourable', 'season', 'transits'];
   const PILLARS = ['hour', 'day', 'month', 'year'];
 
-  // A request the API refused, with its status and its own words.
+  // A request the API refused, with its status, its own words and the kind of a refused
+  // clock time ('skipped' or 'repeated', or null: request.js).
   class Refused extends Error {
-    constructor(status, message) {
+    constructor(status, message, clock) {
       super(message);
       this.status = status;
+      this.clock = clock;
     }
   }
 
@@ -77,7 +79,9 @@
       });
       const unread = t('settings_answer_error', { status: response.status });
       const value = await window.EC_REQUEST.read(response, unread);
-      if (!response.ok) throw new Refused(response.status, window.EC_REQUEST.said(response, value, unread));
+      if (!response.ok) {
+        throw new Refused(response.status, window.EC_REQUEST.said(response, value, unread), window.EC_REQUEST.clockOf(response, value));
+      }
       return value;
     };
     // The answer must be the settings: a malformed one is said, never drawn. Every
@@ -175,9 +179,11 @@
     // A change, made from the settings of basis `from`: null once the API has made it, or
     // why it was not made. Refused because the settings changed elsewhere, because the
     // session ended or because another account is signed in now, the settings are read
-    // again and drawn, and the change is not repeated: the reader decides again.
-    // `made`, given the settings the change was made from and the ones it left, once
-    // the API has made it: in turn, before any later change.
+    // again and drawn, and the change is not repeated: the reader decides again. A birth
+    // refused for its clock time (one the place's clocks skipped or repeated) rejects
+    // instead, with its kind: the form that asked answers it, and asks which pass of a
+    // repeated time it was. `made`, given the settings the change was made from and the
+    // ones it left, once the API has made it: in turn, before any later change.
     const write = (method, path, body, from, made = null) => {
       waiting += 1;
       return inTurn(async () => {
@@ -202,7 +208,7 @@
           // they were made from the settings it was to leave.
           basis += 1;
           replaced = err.message || t('settings_load_error');
-          if (!(err instanceof Refused)) throw err;
+          if (!(err instanceof Refused) || err.clock !== null) throw err;
           // Awaited here, so that the drawing below shows the settings read again.
           if (err.status === 412) return await reread(t('settings_changed_elsewhere'));
           if (settings?.billing && (err.status === 400 || err.status === 503)) return await reread(err.message);

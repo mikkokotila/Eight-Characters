@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.87.0
+## 0.88.0
 
 ### Changed
 - **Every refusal a reader can meet is said in the page's language.** These reached a
@@ -9,8 +9,8 @@
   being an admin, an account removed meanwhile, another account signed in, and a welcome
   that could not be sent; in Settings, another account signed in meanwhile; a visitor past
   the hourly limit of first charts; and a saved chart the engine no longer charts, whose
-  clock time's kind the settings now name in `problem_clock` (its line is two sentences
-  now, not two colons).
+  clock time's kind the settings now name in `problem_clock`: its line says what happened
+  and to correct the birth, in two sentences rather than two colons.
 - **A coherence pass over the English and the Chinese.**
   - The day's health table headed its column "Today" (今天) on whichever day was shown: it
     is "The day" (这一天).
@@ -29,6 +29,35 @@
   is fed by is 印 in the passages that name it so, not generic 资源 (13 places); and
   calques and awkward passives read as Chinese (版本 for "version", 被从下面温暖, 被沐浴,
   绝对最大力量, 身体欠安).
+- Version bumped to `0.88.0`; the regression fixture changes only in `engine.version`.
+
+## 0.87.0
+
+### Added
+- **A birth at a clock time the clocks repeated is charted from the form.** The night the
+  clocks go back, an hour of clock times comes twice, and the form could only say such a
+  chart could not be made yet. It now asks which of the two times it was, under the
+  question: "The first time, before the clocks went back" or "The second time, after"
+  (第一次（时钟回拨之前）or 第二次（回拨之后）). The time chosen makes the same birth's
+  chart at it: a chart, a visitor's first chart, a comparison's second chart (in its own
+  frame) and a birth saved or corrected from Settings. The chart's address names it in
+  `fold`, as a saved birth's link already did, and a language chosen meanwhile says the
+  question and its answers in it.
+
+### Changed
+- A refusal reaches the form with its kind: errors from the chart, the first chart and
+  Settings' writes carry `clock` (`skipped`, `repeated` or null), from `request.js`'s
+  `refusal()` and `clockOf()`. A Settings write refused for its clock time rejects, for
+  the form to answer, and no longer reads the settings again.
+- Pressing Time unknown clears the last attempt's message, as any edit does.
+
+### Tests
+- The form's question and its two answers, in English and Chinese, on each path: a
+  chart (with the question said again in another language, and gone after an edit or
+  Time unknown), a visitor's first chart, a comparison's second chart, and a birth saved
+  and then corrected from Settings. Each checks the pillars against the API's at the
+  time chosen, and the address's or the saved birth's `fold`.
+- Version bumped to `0.87.0`; the regression fixture changes only in `engine.version`.
 
 ## 0.86.0
 

@@ -8,6 +8,7 @@ import {
 } from './chart-helpers.mjs';
 import { newAddress } from './account-helpers.mjs';
 import { BIRTH, link, visit, chartsAskedFor, dialogOpens, text, sendCode, enterCode } from './account-page.mjs';
+import { REPEATED, ASKED, question, asked, choose } from './clock-helpers.mjs';
 
 const ORDER = ['hour', 'day', 'month', 'year'];
 const LOCATION = { timezone: CHENGDU.timezone, latitude: CHENGDU.latitude, longitude: CHENGDU.longitude };
@@ -299,6 +300,46 @@ for (const profile of profiles) {
       assert.equal(await page.locator('#form-error').isVisible(), false);
       assert.equal((await shown(page)).heading, 'October 31, 2021 · 03:30 · Helsinki');
     }, { signedIn: false });
+
+    // The two times are an hour apart, and so are their hour pillars.
+    for (const [lang, fold] of [['en', 0], ['zh', 1]]) {
+      check(`a visitor's birth at a time the clocks repeated opens its first chart at the time chosen (${lang})`, async (page) => {
+        const where = { timezone: HELSINKI.timezone, latitude: HELSINKI.latitude, longitude: HELSINKI.longitude };
+        const charts = [];
+        for (const pass of [0, 1]) {
+          const response = await page.request.post(new URL('/api/first_chart', process.env.EC_BASE_URL).href, {
+            data: { ...REPEATED, location: { ...where, fold: pass } },
+          });
+          assert.equal(response.status(), 200);
+          const { pillars } = await response.json();
+          charts.push(ORDER.map((name) => [name, `${pillars[name].stem.chinese}${pillars[name].branch.chinese}`]));
+        }
+        assert.notDeepEqual(charts[0], charts[1]);
+        const sent = [];
+        page.on('request', (request) => {
+          if (new URL(request.url()).pathname === '/api/first_chart') sent.push(request.postDataJSON());
+        });
+        await visit(page, { lang });
+        // Helsinki, whose clocks went back that night, not the suite's Chengdu.
+        await page.route('**/api/location_suggest', (route) => route.fulfill({ json: { suggestions: [HELSINKI] } }));
+        await page.locator('#date').fill(REPEATED.date);
+        await page.locator('#time').fill(REPEATED.time);
+        await page.locator('#location').fill(HELSINKI.city);
+        await page.locator('.location-suggestion').click();
+        await page.locator('#create-chart-btn').click();
+        // The form asks which time it was; the time chosen goes into the chart's link, and
+        // the first chart opens at it.
+        await asked(page);
+        assert.deepEqual(await question(page), ASKED[lang]);
+        assert.equal(await page.locator('#first-view').isVisible(), false);
+        await choose(page, fold);
+        await firstDrawn(page);
+        assert.equal(await page.evaluate(() => new URLSearchParams(location.hash.split('?')[1]).get('fold')), String(fold));
+        assert.deepEqual(sent.map((body) => body.location), [where, { ...where, fold }]);
+        assert.deepEqual((await shown(page)).pillars.map(([name, chars]) => [name, chars.split(' ')[0]]), charts[fold]);
+        assert.deepEqual(await question(page), { text: '', passes: null });
+      }, { signedIn: false });
+    }
 
     check('a chart made from the form opens at its top, wherever the form was scrolled to', async (page) => {
       await visit(page, { lang: 'en' });
