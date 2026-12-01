@@ -811,11 +811,14 @@ document.addEventListener('DOMContentLoaded', () => {
       const before = settingsPage.current();
       setPending(true);
       let problem;
+      // A clock time the API refused, which the form answers: its kind.
+      let clock = null;
       try {
         problem = await saveBirth(mode, request, resolvedLocation);
       } catch (err) {
         console.error(err);
         problem = err.message || t('settings_load_error');
+        clock = err.clock ?? null;
       } finally {
         setPending(false);
       }
@@ -836,7 +839,7 @@ document.addEventListener('DOMContentLoaded', () => {
         showToast(done, false);
         leaveSaving(mode, 'replaceState');
       } else {
-        setFormError(problem);
+        setFormError(problem, clock);
         // Refused, the settings may have been read again: the next save is made from them.
         saving = { ...mode, basis: settingsPage.basis() };
       }
@@ -2637,9 +2640,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (mode.as !== 'correct' && kept !== null && kept.chart_limit !== null && kept.charts.length >= kept.chart_limit) {
       return requiredTranslation('library_full', { limit: kept.chart_limit });
     }
-    // A corrected birth keeps its Zi-hour convention, and its pass while its day, time
-    // and zone stay as they were.
-    const sameMoment = mode.as === 'correct' && mode.fold !== null;
+    // A pass chosen on the form, of a time the place's clocks repeated, is the birth's. A
+    // corrected birth keeps its Zi-hour convention, and otherwise its pass while its day,
+    // time and zone stay as they were.
+    const chosen = request.location.fold ?? null;
+    const sameMoment = chosen === null && mode.as === 'correct' && mode.fold !== null;
     const birth = {
       ...(name ? { name } : {}),
       date: request.date,
@@ -2651,7 +2656,7 @@ document.addEventListener('DOMContentLoaded', () => {
         latitude: request.location.latitude,
         longitude: request.location.longitude,
       },
-      fold: null,
+      fold: chosen,
       gender: request.gender,
       zi: mode.zi,
     };
