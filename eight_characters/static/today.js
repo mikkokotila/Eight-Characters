@@ -328,11 +328,11 @@
       if (partnerInView(kept) !== null) return t('today_partner_problem');
       return t(partnersOf(kept).length === 0 ? 'today_partner_gone' : 'today_partner_unpaired');
     };
-    // What the API takes of a saved chart: its birth, without the library's id or the
-    // drawn pillars.
+    // What the API takes of a saved chart: its birth, without the library's id, the
+    // drawn pillars, or why it could not be drawn.
     const partnerBirth = (partner) => {
-      const { id, pillars: drawn, problem, ...birth } = partner;
-      if (typeof id !== 'string' || problem !== null || drawn === null) throw new Error(t('today_answer_error'));
+      const { id, pillars: drawn, problem, problem_clock: clock, ...birth } = partner;
+      if (typeof id !== 'string' || problem !== null || clock !== null || drawn === null) throw new Error(t('today_answer_error'));
       return birth;
     };
     const partnerName = (partner) => partner.name ?? t('today_partner');

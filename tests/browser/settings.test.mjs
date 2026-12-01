@@ -253,9 +253,13 @@ for (const profile of profiles) {
         }));
         return route.fulfill({ response, json: value });
       });
-      await page.addInitScript(() => localStorage.setItem('eight_characters_lang', 'zh'));
+      // In Chinese: the page is loaded again, since going to #charts from / only moves
+      // its address.
+      await page.evaluate(() => localStorage.setItem('eight_characters_lang', 'zh'));
       await page.goto(new URL('/#charts', process.env.EC_BASE_URL).href);
+      await page.reload();
       await page.locator('#settings-view').waitFor({ state: 'visible' });
+      assert.equal(await page.evaluate(() => document.documentElement.lang), 'zh-Hans');
       await page.waitForFunction(() => !document.getElementById('settings-view').hasAttribute('aria-busy'));
       assert.equal(await page.locator('#settings-charts-body .saved-problem').textContent(),
         '这张命盘已无法再排。当天当地没有这个钟表时间：时钟拨快，跳过了它。请检查出生时间。');
