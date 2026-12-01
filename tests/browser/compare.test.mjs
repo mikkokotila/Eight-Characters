@@ -3,8 +3,9 @@
 // for the second birth; the pair then shows as two charts, each the chart view embedded in
 // a frame of its own, with its own topics. The pair has an address of its own.
 import {
-  assert, describe, it, engineName, profiles, openChart, settled, withPage, CHENGDU, press,
+  assert, describe, it, engineName, profiles, openChart, settled, withPage, CHENGDU, HELSINKI, press,
 } from './chart-helpers.mjs';
+import { REPEATED, ASKED, question, asked, choose } from './clock-helpers.mjs';
 
 const SECOND = { date: '1990-05-09', time: '12:00' };
 
@@ -195,6 +196,59 @@ for (const profile of profiles) {
       const pair = pairIn(page.url());
       assert.deepEqual([pair.a.get('date'), pair.b.get('date'), pair.b.get('time')], ['1988-02-04', SECOND.date, SECOND.time]);
     });
+
+    // The two times are an hour apart, and so are their hour pillars.
+    for (const [lang, fold] of [['en', 1], ['zh', 0]]) {
+      check(`a second birth at a time the clocks repeated is drawn at the time chosen in its frame (${lang})`, async (page) => {
+        const where = { timezone: HELSINKI.timezone, latitude: HELSINKI.latitude, longitude: HELSINKI.longitude };
+        const charts = [];
+        for (const pass of [0, 1]) {
+          const response = await page.request.post(new URL('/api/four_pillars', process.env.EC_BASE_URL).href, {
+            data: { ...REPEATED, lang, location: { ...where, fold: pass } },
+          });
+          assert.equal(response.status(), 200);
+          const pillars = (await response.json()).four_pillars;
+          const order = ['hour', 'day', 'month', 'year'];
+          charts.push({ stems: order.map((name) => pillars[name].stem.chinese).join(''), branches: order.map((name) => pillars[name].branch.chinese).join('') });
+        }
+        assert.notDeepEqual(charts[0], charts[1]);
+        // The first chart from its link; Compare, and a second birth in Helsinki, whose
+        // clocks went back that night.
+        await page.route('**/api/location_suggest', (route) => route.fulfill({ json: { suggestions: [HELSINKI] } }));
+        const first = new URLSearchParams({
+          date: '1988-02-04', time: '16:30', place: CHENGDU.display, city: CHENGDU.city,
+          latitude: String(CHENGDU.latitude), longitude: String(CHENGDU.longitude), timezone: CHENGDU.timezone, lang,
+        });
+        await page.goto(new URL(`/#chart?${first}`, process.env.EC_BASE_URL).href);
+        await page.locator('#chart-view:not(.hidden) #pillars .card').first().waitFor();
+        await settled(page);
+        await press(page, '#compare-btn');
+        await page.locator('#compare-note').waitFor({ state: 'visible' });
+        await page.locator('#date').fill(REPEATED.date);
+        await page.locator('#time').fill(REPEATED.time);
+        await page.locator('#location').fill(HELSINKI.city);
+        await page.locator('.location-suggestion').click();
+        await page.locator('#create-chart-btn').click();
+        // The second chart's frame asks which time it was, in the pair's language (a narrow
+        // screen shows one chart at a time: the second's, on its switch).
+        await page.locator('#compare-view').waitFor({ state: 'visible' });
+        if (profile.name === 'mobile') await page.locator('#compare-sides button[data-compare-side="b"]').click();
+        const frame = page.frameLocator('#compare-charts .compare-frame[data-side="b"]');
+        await asked(frame);
+        assert.deepEqual(await question(frame), ASKED[lang]);
+        // The time chosen draws the chart at it, and the pair's address names it.
+        await choose(frame, fold);
+        await page.waitForFunction((fold) => new URLSearchParams(new URLSearchParams(location.hash.slice('#compare?'.length)).get('b'))
+          .get('fold') === String(fold), fold);
+        const [a, b] = await bothDrawn(page);
+        assert.deepEqual([b.stems, b.branches], [charts[fold].stems, charts[fold].branches]);
+        const expectedA = await pillarsOf(page, '1988-02-04', '16:30', lang);
+        assert.deepEqual([a.stems, a.branches], [expectedA.stems, expectedA.branches]);
+        const pair = pairIn(page.url());
+        assert.deepEqual([pair.b.get('date'), pair.b.get('time'), pair.a.get('fold')], [REPEATED.date, REPEATED.time, null]);
+        assert.deepEqual(await question(frame), { text: '', passes: null });
+      });
+    }
 
     check('each chart opens its own topics, the pair\'s address follows, and nothing is added to the history', async (page) => {
       await openChart(page, { lang: 'en' });

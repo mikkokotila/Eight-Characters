@@ -32,17 +32,27 @@
       throw new Error(fallback, { cause: err });
     }
   };
-  // What an answer that is not ok says: the API's words for a refusal (`fallback` when it
-  // gives none), the page's for a failure. A birth time the place's clocks skipped or
-  // repeated is a refusal the API names (`clock`), and the page says in its own words.
+  // A birth time the place's clocks skipped or repeated is a refusal the API names
+  // (`clock`): its kind, 'skipped' or 'repeated', or null for any other answer.
   const CLOCK_REFUSALS = ['skipped', 'repeated'];
+  const clockOf = (response, payload) => (response.status < 500 && CLOCK_REFUSALS.includes(payload?.clock) ? payload.clock : null);
+  // What an answer that is not ok says: the API's words for a refusal (`fallback` when it
+  // gives none), the page's for a failure. A refused clock time the page says in its own
+  // words.
   const said = (response, payload, fallback) => {
     if (response.status >= 500) {
       console.error(`${response.url} answered ${response.status}.`, payload?.detail ?? '');
       return text('request_failed');
     }
-    if (CLOCK_REFUSALS.includes(payload?.clock)) return text(`clock_${payload.clock}`);
+    const clock = clockOf(response, payload);
+    if (clock !== null) return text(`clock_${clock}`);
     return typeof payload?.detail === 'string' ? payload.detail : fallback;
   };
-  window.EC_REQUEST = Object.freeze({ send, read, said });
+  // The error an answer that is not ok rejects with: what it says, and the kind of a
+  // refused clock time (`clock`, or null), which the form answers. A repeated time is
+  // charted at the pass the reader chooses.
+  const refusal = (response, payload, fallback) => Object.assign(new Error(said(response, payload, fallback)), {
+    clock: clockOf(response, payload),
+  });
+  window.EC_REQUEST = Object.freeze({ send, read, said, clockOf, refusal });
 })();

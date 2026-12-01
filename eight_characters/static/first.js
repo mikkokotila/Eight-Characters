@@ -130,7 +130,7 @@
         });
         const payload = await window.EC_REQUEST.read(response, t('first_error'));
         if (mine !== asking) return;
-        if (!response.ok) throw new Error(window.EC_REQUEST.said(response, payload, t('first_error')));
+        if (!response.ok) throw window.EC_REQUEST.refusal(response, payload, t('first_error'));
         const { chart, changes: moved, dayMaster } = read(payload, timed);
         // Shown once its answer is in, and drawn at once: while it is asked for, the form
         // says so, as for the whole chart (app.js), and no empty page shows meanwhile.
