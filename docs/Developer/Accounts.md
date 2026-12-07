@@ -159,7 +159,7 @@ so the database alone cannot be used to test guesses or take over a session.
 | `PATCH /api/account` | sets `language`; `key` names the account | `200`; `400`, `401`, `409` |
 | `DELETE /api/account/session` | signs this browser out | `204` |
 | `DELETE /api/account/sessions` | signs the account out everywhere; `{"key": …}` names it | `204`; `400`, `401`, `409` |
-| `POST /api/account/export` | everything kept for the account (`{"key": …}` names it), as `bazi-account.json`: its record, its sessions and a pending sign-in code (when made and when they end, without hashes), and the codes asked for in the last hour with the client addresses they came from | `200`; `400`, `401`, `409` |
+| `POST /api/account/export` | everything kept for the account (`{"key": …}` names it), as `eightchord-account.json`: its record, its sessions and a pending sign-in code (when made and when they end, without hashes), and the codes asked for in the last hour with the client addresses they came from | `200`; `400`, `401`, `409` |
 | `DELETE /api/account` | deletes the account, its sessions and its sign-in code; `{"email": …, "key": …}`: `key` names it, and `email` repeats its address. The codes asked for stay until an hour old, so the hourly limits hold | `204`; `400`, `401`, `409` |
 | `GET /api/account/settings` | your saved charts (each with its `id` and its four pillars, or `pillars: null` and the reason in `problem` if the engine no longer charts it, with `problem_clock` naming a clock time the place skipped or repeated, else `null`), `my_chart`, `couples`, `pending_partner`, `chart_limit` (how many charts the account keeps at most), `couples_per_chart` (how many couples one chart may be in on your plan, `null` for no cap; every settings answer has it), where you are, the schools Today follows and the ones chosen (`null`: the default), `updated_at` (`null` before anything is set) and the account's `key` | `200`; `401` |
 | `POST /api/account/charts` | saves a birth: `{key, updated_at, name?, date, time, place: {name, city, timezone, latitude, longitude}, fold?, gender, zi?, mine?, couple_with?}`, checked by the first chart's rules and charted first. `mine` marks it as your own and `couple_with` (a saved chart's id) pairs it, in the same write | `201`, the settings and `saved` (the new id); `400` (a malformed birth, a time the clocks skipped or repeated without `fold`, a full library, a birth saved already, a partner at its plan's cap), `401`, `403`, `404` (no such partner), `409`, `412` |
@@ -173,6 +173,11 @@ so the database alone cannot be used to test guesses or take over a session.
 | `PUT /api/account/place` | where you are: `{key, updated_at, place}` | `200` and the settings; `400`, `401`, `403`, `409`, `412` |
 | `DELETE /api/account/place` | forgets where you are; `{"key": …, "updated_at": …}` | `200` and the settings; `400`, `401`, `403`, `409`, `412` |
 | `PATCH /api/account/schools` | chooses any of `favourable`, `season`, `transits` (`GET /api/schools`), or `null` to follow the default again; those left out stay. `{key, updated_at, …}` | `200` and the settings; `400` an unknown preset or setting, `401`, `403`, `409`, `412` |
+| `GET /api/account/billing` | the account's plan, while sandbox billing is on: `{tier, status, paid_through, reason, offers, pending, renewal, key}` (see [Private sandbox Plan controls](#private-sandbox-plan-controls)) | `200`; `401`; `503` billing not enabled, or held until it is verified |
+| `POST /api/account/billing/checkout` | starts the hosted test checkout of one offer, or resumes the one pending: `{key, plan, period}`, `plan` one of `basic`, `plus`, `pro` and `period` `monthly` or `yearly` | `200` `{intent_id, status, checkout_url}` (`checkout_url`, on `checkout.stripe.com`, while the checkout is open); `400`, `401`, `403` another origin, `409` another account or a purchase in the way, `503` |
+| `POST /api/account/billing/cancel` | stops the plan's renewal (no refund): `{key}` | `200` and the plan, as `GET` gives it; `400`, `401`, `403`, `409`, `503` |
+| `GET /account/billing/return` | where checkout returns: the signed-in account's purchase is reconciled, and the browser sent to `/#plan`; signed out, it is only sent there | `303` (with `Retry-After` while another worker holds the account's billing); `503` billing not enabled |
+| `POST /api/billing/stripe/webhook` | Stripe's deliveries, checked against their signature and queued for the billing worker | `202` `{status}`; `400` an invalid delivery, `413` too large, `503` not committed or billing not enabled |
 
 ### Plans
 
@@ -373,7 +378,7 @@ or a database it cannot open, stops it with the reason.
 
 | Variable | Production | On a laptop |
 |---|---|---|
-| `EC_APP_ORIGIN` | `https://bazi.nektari.fi` | `http://127.0.0.1:8000` |
+| `EC_APP_ORIGIN` | `https://my.eightchord.com` | `http://127.0.0.1:8000` |
 | `EC_DATABASE_PATH` | `/data/accounts.sqlite3` | any path, made with `init` |
 | `EC_SECRET_KEY` | 32 bytes or more, random | the same |
 | `EC_MAIL_FROM` | `Eightchord <hello@eightchord.com>` | any address |
