@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.89.1
+
+### Fixed
+- **Three corrections to the canon, as their reviews settled them.** The Day Master cycle's
+  note on yin stems names the commentator of 滴天髓阐微 (Di Tian Sui Chan Wei) Ren Tieqiao
+  (任铁樵); it said "Ren Tiezhao" (#90), in `canon/Taxonomy.md` and the packaged copy the
+  readings serve. The first book's map of the Ten Gods counts Wealth in two places, the
+  Windfall on the surface and the Earned Fortune hidden, as its own sentence and every
+  census in the book do; it said three, in English and in Chinese (#91). And its Useful God
+  no longer lets 穷通宝鉴 (Qiong Tong Bao Jian) seem to agree with its own order: the
+  handbook's opening prescription for Yang Water in the Horse month, 取癸为用，取庚为佐,
+  takes Yin Water (癸) to use, to check the Yin Fire (丁) of the month, and Yang Metal (庚)
+  to assist, to generate the Water; the book's Metal first comes from its own assessment of
+  strength, and now says so, in both languages (#92). The app's Climate preset already
+  took the handbook's order.
+
+### Tests
+- The Climate table's cell for 壬 Ren in the 午 Wu month is pinned: 癸 Gui then 庚 Geng in
+  both halves of the month, Water useful and Metal favourable.
+- Version bumped to `0.89.1`; the regression fixture changes only in `engine.version`.
 ## 0.89.0
 
 ### Added
