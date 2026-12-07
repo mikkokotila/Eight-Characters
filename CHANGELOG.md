@@ -1,5 +1,60 @@
 # Changelog
 
+## 0.91.1
+
+### Fixed
+- **Every answer carries security headers.** No answer said how it may be used: any site
+  could frame the app, a browser could guess a file's type, and nothing kept a browser on
+  HTTPS. Every answer, page, API, static file or refusal, now carries `nosniff`, framing
+  by the app's own pages only (`X-Frame-Options: SAMEORIGIN` and the policy's
+  `frame-ancestors 'self'`, which the comparison's frames need), `base-uri 'self'` and
+  `object-src 'none'`, a referrer of the origin only, and a year of HTTPS
+  (`eight_characters/security_headers.py`). A route that sets one itself is an error.
+  Scripts and styles are not restricted yet: Turnstile, Stripe and the edge's own scripts
+  need a list of their own first.
+- **A Chinese note puts no space between its sentences.** The chart panel's notes
+  (Relationships, roles, the Day Master, a luck pillar, a pillar's changes) joined their
+  sentences with a space in Chinese too, "便加以标记。 解读…", where a full stop ends a
+  Chinese sentence without one.
+- **The EN/中文 switch keeps its height where no Chinese face of the page's list is
+  installed.** There, 中文's fallback face set a taller line, and the switch on the start
+  page and in the account's window stood 37px, not 36px (the nightly run's Chromium
+  failure, #193). Its words are now set close, as a chip's are.
+
+### Build
+- **Every runtime dependency is pinned.** Each production build installed that day's
+  versions of FastAPI, Starlette, pydantic and the rest, a combination no test had run.
+  `requirements.lock` pins every package the app runs with, as resolved on Python 3.11
+  today, which the 0.89.1 image and CI ran. The Dockerfile and every gate install the
+  lock and then the app without resolving anything (`--no-deps`), and `pip check` stops
+  the build if the lock misses anything. Ruff and pyright are pinned in their gates.
+
+### CI
+- The gates run on every push to main too, not only on pull requests.
+- Each version that reaches main is tagged `vX.Y.Z` on its commit, with a GitHub release
+  whose notes are its section here (`tests/release_notes.py`).
+
+### Removed
+- `render.yaml`, for a Render service that is suspended, and `docker-compose.yml`, which
+  started the image without its settings or a data volume. Production runs on s0, from
+  s0-control-plane's own compose file.
+
+### Documentation
+- The README and pyproject name the app Eightchord, and the README's dead "Open
+  discussions" link is gone.
+- Seven pages described FI and EN switches, or readings "in an English chart": the
+  switches are EN and 中文, and a Chinese chart reads from the Chinese canon.
+- `docs/Developer/Accounts.md` documents the five billing endpoints, gives
+  `my.eightchord.com` as the production origin and `eightchord-account.json` as the
+  export's name; `docs/README.md` no longer calls the app a "Ba Zi backend".
+
+### Tests
+- Security headers on every kind of answer, once each; the lock against pyproject.toml
+  and against the versions the tests run with; a version's release notes.
+- The panel's measure test reads a line of Chinese in ems, the width its rule is
+  written in, so a digit or a Latin letter, narrower than an em, is no longer counted as a
+  full character (the nightly run's other Chromium failure, #193).
+- Version bumped to `0.91.1`; the regression fixture changes only in `engine.version`.
 ## 0.90.0
 
 ### Fixed
