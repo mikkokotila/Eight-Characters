@@ -163,5 +163,23 @@ for (const profile of profiles) {
       const status = await asAccount(playwright, removed, async (request) => (await request.get('/api/account')).status());
       assert.equal(status, 401);
     });
+
+    check('a list that cannot be read again after a refusal is said on the page, not left unhandled', async (page) => {
+      // The first read is refused (404), so the page reads the list again; that read
+      // cannot reach the server. The page says so, and nothing is left uncaught (#186).
+      let reads = 0;
+      await page.route('**/api/admin/accounts', (route) => {
+        if (route.request().method() !== 'GET') return route.fallback();
+        reads += 1;
+        if (reads === 1) return route.fulfill({ status: 404, json: { detail: 'Not found.' } });
+        return route.abort('internetdisconnected');
+      });
+      await page.goto(new URL('/#admin', process.env.EC_BASE_URL).href);
+      await page.locator('#admin-view').waitFor({ state: 'visible' });
+      await page.locator('#admin-status.is-error').waitFor();
+      assert.equal(await text(page, '#admin-status'), 'The server could not be reached. Try again.');
+      assert.equal(reads, 2);
+      assert.equal(await page.locator('#admin-list .admin-item').count(), 0);
+    });
   });
 }

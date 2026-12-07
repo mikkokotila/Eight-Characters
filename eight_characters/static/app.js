@@ -2805,6 +2805,15 @@ document.addEventListener('DOMContentLoaded', () => {
     today.hide();
     first.hide();
     if (location.hash === '#plan') {
+      // Checkout's return: the account opens at Plan (or asks for a sign-in first) over
+      // what the bare address shows on arrival, the start page or, signed in, your
+      // chart's day; and the address becomes the bare one, as a start link's does, so a
+      // reload, Back or Close lands on that page and not in Plan again.
+      askForChart();
+      leaveChart();
+      addressForm('replaceState');
+      if (!embedded && account.signedIn()) openMyChart();
+      else offerStart();
       account.openPlan();
       return;
     }
@@ -3132,7 +3141,13 @@ document.addEventListener('DOMContentLoaded', () => {
       addressForm('replaceState');
     }
   };
-  window.addEventListener('popstate', followAddress);
+  // Back, Forward or a typed address is the reader's own move to another page: the
+  // account's window, open over the page left, closes with it (a sign-in it asked for
+  // is then no longer wanted, as the page that wanted it is gone).
+  window.addEventListener('popstate', () => {
+    if (account.isOpen()) accountDialog.close();
+    followAddress();
+  });
   // The comparison sets both its charts' language, as the account sets the page's: a
   // chart on its way takes it too, and a frame that shows no chart (its form, saying
   // why) asks for none.

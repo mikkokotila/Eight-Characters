@@ -669,8 +669,10 @@ for (const profile of profiles) {
       assert.deepEqual(await choices(page, first), ['Second']);
       await pairFrom(page, first, second);
       await page.waitForFunction(() => new Set([...document.querySelectorAll('#settings-charts-body [data-settings-action="end"]')].map((end) => end.dataset.couple)).size === 3);
-      // No pair is left to form: the page says so.
-      assert.ok((await page.locator('#settings-charts-body').textContent()).includes('No pair is left to form: each chart is paired with every other it can be.'));
+      // No two saved charts are left to pair: the page says so, and that Pair with…, still
+      // offered, pairs a chart with a new birth.
+      assert.ok((await page.locator('#settings-charts-body').textContent()).includes('No two saved charts are left to pair: Pair with… pairs a chart with a new birth.'));
+      assert.ok(!(await page.locator('#settings-charts-body').textContent()).includes('No pair is left to form'));
       // A new birth can still be the partner of a chart paired with every other.
       await page.locator(`[data-settings-action="pair-start"][data-chart="${mine}"]`).click();
       assert.equal(await page.locator(`#settings-pair-${mine}`).textContent(), 'No other saved chart can pair with Mine.');
