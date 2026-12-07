@@ -221,6 +221,8 @@ class TestWhatABirthSettles(FirstChartTestCase):
         self.assertNotIn('flags', chart)
         # True solar midnight in Chicago that night is 26 seconds before the clock's.
         self.assertEqual(change(chart), [('day', '23:59:34-06:00', '戊寅', '己卯')])
+        # The clocks show 23:59:34 once that day: its offset need not be said.
+        self.assertEqual([entry['repeated'] for entry in chart['changes']], [False])
         self.assertEqual(chart['day_master']['stem'], '戊')
 
     def test_the_day_follows_the_sun_where_she_was_born_not_the_clock(self) -> None:
@@ -252,6 +254,9 @@ class TestWhatABirthSettles(FirstChartTestCase):
                 ('day', '23:39:44-05:00', '乙酉', '丙戌'),
             ],
         )
+        self.assertEqual(
+            [entry['repeated'] for entry in chart['changes']], [False, False]
+        )
 
     def test_a_change_in_an_hour_the_clocks_repeat_is_placed_on_its_pass(self) -> None:
         detroit = {
@@ -264,6 +269,8 @@ class TestWhatABirthSettles(FirstChartTestCase):
         # second (05:10 standard time, 06:10 UTC) has the new day's pillar.
         chart = self.chart(date='2026-11-01', location=detroit)
         self.assertEqual(change(chart), [('day', '01:15:45-04:00', '戊寅', '己卯')])
+        # The clocks show 01:15:45 twice that day: only the offset tells which pass.
+        self.assertEqual([entry['repeated'] for entry in chart['changes']], [True])
         late = self.chart(
             date='2026-11-01', time='01:10', location={**detroit, 'fold': 1}
         )
@@ -289,6 +296,10 @@ class TestWhatABirthSettles(FirstChartTestCase):
                         ('year', '2027-02-04T01:46:18Z', '丙午', '丁未'),
                         ('month', '2027-02-04T01:46:18Z', '辛丑', '壬寅'),
                     ],
+                )
+                # An instant in UTC is no clock's: no pass to tell apart.
+                self.assertTrue(
+                    all('repeated' not in entry for entry in chart['changes'])
                 )
         self.assertEqual(four(self.chart(date='2027-02-05')), ['丁未', '壬寅'])
 

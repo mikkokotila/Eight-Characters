@@ -347,7 +347,8 @@
         settings.charts.length > 0 && mine === null ? t('start_mine_choose') : null,
         pending === null ? null : t('settings_pending', { name: chartName(pending) }),
         capped ? cap() : null,
-        noPairLeft ? t('settings_pair_none') : null,
+        // While a chart still offers Pair with…, it pairs with a new birth: the note says so.
+        noPairLeft ? t(open.length > 0 ? 'settings_pair_none_new' : 'settings_pair_none') : null,
       ].filter((note) => note !== null);
       const tools = { translate: t, escape: esc, format, language };
       chartsBody.innerHTML = `

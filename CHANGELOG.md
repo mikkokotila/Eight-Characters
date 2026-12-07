@@ -55,6 +55,51 @@
   written in, so a digit or a Latin letter, narrower than an em, is no longer counted as a
   full character (the nightly run's other Chromium failure, #193).
 - Version bumped to `0.91.1`; the regression fixture changes only in `engine.version`.
+## 0.91.0
+
+### Added
+- **A first chart's pillar change says whether its clock time comes twice that day.**
+  `/api/first_chart` gives each change with a place `repeated`: `true` when the clocks
+  show its time twice that day (the hour they repeat), so that only its UTC offset tells
+  the two apart; `false` otherwise.
+
+### Fixed
+- **The first chart gives a change's offset only where it is needed.** Each pillar change
+  was written with its UTC offset, "at 22:42:49 (UTC+08:00)", though the offset only
+  tells apart a time the clocks show twice. The page now gives the offset only for such a
+  time, and a change at the same moment as the one before it says "at the same moment"
+  instead of repeating the time: a chart without its birth time read Day, Year, Month,
+  with Year and Month at one moment written twice. The Day Master's note follows the same
+  rule.
+- **The Five Stem Combinations open with their reading.** Their section of the canon, in
+  English and in Chinese, began with an authoring note ("Five Stem Combinations with
+  transformation mechanics."), which Relationships showed as the first line of the
+  family's introduction.
+- **Saved charts says how a chart is added, and what Pair with… still pairs.** With no
+  saved chart, Settings told the reader to save one "from the saved charts in its
+  heading": it now names both ways, adding a chart or one's own birth here, or saving an
+  open chart. Where no two saved charts are left to pair but a chart still offers Pair
+  with…, the note no longer says that no pair is left: it says that Pair with… pairs a
+  chart with a new birth.
+- **Admin says why it cannot show the list when its recovery fails.** Opening Admin
+  handled a refusal without the catch a change has, so when the list could not be read
+  again after it (or the sign-in it asked for was closed), the page said nothing and the
+  failure went unhandled. It is now said on the page (#186).
+- **Checkout's return opens the account over a page.** `/#plan` opened the account's
+  window over an empty page, and the window stayed open over any page the reader went to
+  next. It now opens at Plan over what the bare address shows, the start page or your
+  chart's day, and the address becomes the bare one. Signed out, it asks for the
+  account's sign-in, not for an account to be made. Back, Forward or a typed address now
+  closes the account's window with the page it was over.
+
+### Tests
+- The API's `repeated`: false for Chicago and New York, true for Detroit's fall back,
+  and absent without a place. The first chart's lines: the offset only where the time
+  repeats, "at the same moment" for a change with the one before.
+- Browser: Saved charts' notes; Admin, a refused first read and a second that cannot
+  reach the server; `#plan`, signed in and signed out; and the account's window closing
+  on Forward and on a typed address.
+- Version bumped to `0.91.0`; the regression fixture changes only in `engine.version`.
 ## 0.90.0
 
 ### Fixed
