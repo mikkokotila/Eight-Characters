@@ -1185,8 +1185,6 @@ The emotional quality: the person whose pursuit of excellence is undermined by t
 
 # THE FIVE STEM COMBINATIONS (天干五合)
 
-Five Stem Combinations with transformation mechanics.
-
 Two Heavenly Stems magnetically attracted to each other across pillar positions, pulling toward merger and potentially transforming into a new element. Where Branch harmonies operate beneath the surface — hidden, environmental, slow — Stem combinations operate in plain sight. They are the visible attractions between the characters on top of the pillars, the bonds you can see forming across the chart’s skyline.
 
 A Stem combination is not a casual affinity. It is a specific, named magnetic pull between two particular Stems that, under the right conditions, causes both to abandon their original elemental identity and become something new. The transformation requires seasonal support — the Month Branch must empower the target element — and even when transformation fails, the attraction remains: the two Stems are entangled, distracted by each other, partially disabled from performing their original function because their energy is directed toward the bond rather than toward the chart.
