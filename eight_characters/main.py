@@ -353,7 +353,7 @@ class ChartRequest(BaseModel):
     month_branch: str
     year_stem: str
     year_branch: str
-    lang: Language = 'fi'
+    lang: Language = 'en'
 
 
 class LocationInput(BaseModel):
@@ -402,7 +402,7 @@ class FourPillarsRequest(BaseModel):
     include_day_master_context: bool = False
     include_role_profile: bool = False
     include_reading: bool = False
-    lang: Language = 'fi'
+    lang: Language = 'en'
 
     @model_validator(mode='after')
     def validate_luck_gender(self) -> 'FourPillarsRequest':

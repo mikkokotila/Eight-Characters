@@ -569,6 +569,20 @@ class TestApiRefusesInvalidInput(unittest.TestCase):
         response = self.client.post('/api/four_pillars', json=_birth())
         self.assertEqual(response.status_code, 200)
 
+    def test_a_request_without_lang_is_answered_in_english(self) -> None:
+        # Not in Finnish, as it was: the app's languages are English and Chinese.
+        charts = {
+            lang: self.client.post(
+                '/api/four_pillars',
+                json=_birth(include_chart=True)
+                if lang is None
+                else _birth(include_chart=True, lang=lang),
+            ).json()['chart']
+            for lang in (None, 'en', 'fi')
+        }
+        self.assertEqual(charts[None], charts['en'])
+        self.assertNotEqual(charts[None], charts['fi'])
+
     def test_coordinates_that_are_not_finite(self) -> None:
         for key in ('latitude', 'longitude'):
             for value in (float('nan'), float('inf'), float('-inf')):

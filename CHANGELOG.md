@@ -26,10 +26,14 @@
   The place search refuses a `limit` outside 1 to 20 instead of quietly clamping it, and
   the pages' place fields take at most 200 characters. The API's title is Eightchord
   (#60).
+- **A chart asked for without `lang` is in English.** `/api/four_pillars` and
+  `/api/chart` answered such a request in Finnish, which the app no longer offers; the
+  default is now `en`, as the app's own first language.
 
 ### Documentation
 - `docs/api.md`: the request rules above; `lang` takes `zh` too, for the chart and
-  Today, and a Chinese chart's readings come from the Chinese canon.
+  Today, and a Chinese chart's readings come from the Chinese canon; `lang` is `en` by
+  default; and `finnish_provisional` is `false`, the Finnish wording being confirmed.
 
 ### Tests
 - The hour flag: every clock hour, the middle and late parts of a double hour, the Zi
@@ -37,7 +41,7 @@
   hours themselves over 14,000 readings, both hour clocks, and no change from the Zi
   convention or the day clock. The Helsinki chart's flag is 3,044.8 seconds, not 555.
 - Each refusal above, through the API, and a NaN coordinate in the engine's own
-  input check.
+  input check; a chart asked for without `lang` is the English one.
 - Version bumped to `0.90.0`; the regression fixture changes only in `engine.version`.
 ## 0.89.1
 

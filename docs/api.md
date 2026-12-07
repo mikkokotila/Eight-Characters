@@ -82,7 +82,7 @@ Optional request fields:
 - `include_day_master_context` (`false` by default)
 - `include_role_profile` (`false` by default)
 - `include_reading` (`false` by default)
-- `lang` (`fi`, `en` or `zh`; `fi` by default): the language of `chart` and
+- `lang` (`fi`, `en` or `zh`; `en` by default): the language of `chart` and
   `luck_chart`, and the canon's for `reading` and `luck_reading`, Chinese for `zh`
   and English otherwise
 
@@ -599,8 +599,7 @@ presets. A preset has an `id`, its `name` and `summary` in English, Chinese and
 Finnish (`en`, `zh`, `fi`), its characters with their pinyin (`han`: `{chinese,
 pinyin}`, or `null`), its `sources` in each language (`{en, zh, fi}`: the Chinese quote
 the classics in their own words, Finnish cites them as English does), and whether it is
-the `default`. `finnish_provisional` is `true` while the
-Finnish wording awaits confirmation.
+the `default`. `finnish_provisional` is `false`: the Finnish wording is confirmed.
 
 ### `POST /api/today`
 
@@ -738,7 +737,7 @@ Request:
 ```
 
 `date` and `time` are written as for `POST /api/four_pillars`, `lang` is `fi`, `en`
-or `zh` (`fi` by default), and a field the request does not know is refused with
+or `zh` (`en` by default), and a field the request does not know is refused with
 `400`.
 
 Success response includes:

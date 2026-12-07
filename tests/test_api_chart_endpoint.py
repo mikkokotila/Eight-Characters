@@ -165,6 +165,17 @@ class TestApiChartRefusesInvalidInput(unittest.TestCase):
     def setUpClass(cls) -> None:
         cls.client = signed_in_client(cls)
 
+    def test_a_request_without_lang_is_answered_in_english(self) -> None:
+        # Not in Finnish, as it was: the app's languages are English and Chinese.
+        answers = {
+            lang: self.client.post(
+                '/api/chart', json=CHART if lang is None else {**CHART, 'lang': lang}
+            ).json()
+            for lang in (None, 'en', 'fi')
+        }
+        self.assertEqual(answers[None], answers['en'])
+        self.assertNotEqual(answers[None], answers['fi'])
+
     def test_a_language_it_does_not_have(self) -> None:
         response = self.client.post('/api/chart', json={**CHART, 'lang': 'xx'})
         self.assertEqual(response.status_code, 400)
