@@ -60,6 +60,8 @@
 - The panel's measure test reads a line of Chinese in ems, the width its rule is
   written in, so a digit or a Latin letter, narrower than an em, is no longer counted as a
   full character (the nightly run's other Chromium failure, #193).
+- The birth fields' shared height is read once the form is at rest: read as its view slid
+  into place, one field measured 47.99994px (the full browser suite's Chromium phone run).
 - The account test that Back, Forward or a typed address closes the account's window
   goes with that behavior; the session tests that go Back and Forward with the window
   open pass in WebKit again.
