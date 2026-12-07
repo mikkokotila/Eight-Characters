@@ -139,8 +139,9 @@ class TestCanonicalChart(unittest.TestCase):
 
 class TestHourChangesAreDoubleHours(unittest.TestCase):
     def test_even_hours_are_not_hour_pillar_changes(self) -> None:
-        # True solar time 16:09: the flag measures the 9 minutes to 16:00, a whole hour
-        # inside the Shen double hour; the hour pillar changes at 15:00 and 17:00.
+        # True solar time 16:09:15, inside the Shen double hour (15:00-17:00): the hour
+        # pillar changes at 15:00 and 17:00, not at 16:00, and the flag measures the
+        # distance on that clock to 17:00, the nearer odd hour (#89).
         payload = compute_engine_payload(
             BirthInput(
                 year=1988,
@@ -157,8 +158,10 @@ class TestHourChangesAreDoubleHours(unittest.TestCase):
         self.assertTrue(
             payload['intermediate']['true_solar_time'].endswith('T16:09:15')
         )
+        # 50 min 44.79 s to 17:00 on the true solar clock; the elapsed time to the
+        # change, `next.seconds` below, differs from it by the equation of time's drift.
         self.assertAlmostEqual(
-            payload['flags']['hour_boundary_proximity_seconds'], 555, delta=1
+            payload['flags']['hour_boundary_proximity_seconds'], 3044.7938, delta=0.01
         )
         hour = payload['pillars']['hour']['changes']
         self.assertEqual(hour['previous']['clock_time'], '1988-06-15T15:00:00')

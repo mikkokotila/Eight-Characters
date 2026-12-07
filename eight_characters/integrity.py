@@ -1,6 +1,4 @@
-from dataclasses import dataclass
 from datetime import datetime
-from typing import Any
 
 from eight_characters.conventions import (
     ZI_CONVENTION_SPLIT_MIDNIGHT,
@@ -8,16 +6,6 @@ from eight_characters.conventions import (
     ConventionSettings,
 )
 from eight_characters.sexagenary import Pillar
-
-
-@dataclass(frozen=True)
-class IntegrityFlags:
-    zi_hour_window: bool
-    solar_term_ambiguous: bool
-    hour_boundary_proximity_seconds: float
-    model_uncertainty_seconds: float
-    high_latitude_warning: bool
-    alternative_pillars: dict[str, Any] | None
 
 
 def validate_pillar_set(pillars: dict[str, Pillar]) -> None:
@@ -32,12 +20,17 @@ def model_uncertainty_seconds_for_year(year_value: int) -> float:
 
 
 def hour_boundary_distance_seconds(basis_dt: datetime) -> float:
-    seconds_of_hour = (
-        basis_dt.minute * 60.0 + basis_dt.second + basis_dt.microsecond / 1_000_000.0
+    """Seconds on this clock to the nearest odd hour (23:00, 01:00, 03:00 … 21:00),
+    where the hour's branch changes: 0 at an odd hour, 3600 at an even one. The clock is
+    the one `hour_basis` reads; neither Zi convention moves 23:00, and the stem changes
+    a day boundary brings are the hour pillar's `changes`, not this distance."""
+    seconds_since_odd_hour = (
+        ((basis_dt.hour - 1) % 2) * 3600.0
+        + basis_dt.minute * 60.0
+        + basis_dt.second
+        + basis_dt.microsecond / 1_000_000.0
     )
-    seconds_to_previous_boundary = seconds_of_hour
-    seconds_to_next_boundary = 3600.0 - seconds_of_hour
-    return min(seconds_to_previous_boundary, seconds_to_next_boundary)
+    return min(seconds_since_odd_hour, 7200.0 - seconds_since_odd_hour)
 
 
 def is_zi_hour_window(basis_dt: datetime) -> bool:
