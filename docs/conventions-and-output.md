@@ -69,13 +69,29 @@ changes when the day does, even on the other clock.
 
 ## Warning and Ambiguity Flags
 
-Typical fields:
-- `zi_hour_window`
-- `solar_term_ambiguous`
-- `hour_boundary_proximity_seconds`
-- `model_uncertainty_seconds`
-- `high_latitude_warning`
-- `alternative_pillars` (nullable)
+`flags` has six fields:
+- `zi_hour_window`: whether the clock `day_boundary_basis` reads shows 23:00 to
+  00:59, the Zi double hour, where the two Zi conventions can give different day and
+  hour pillars.
+- `solar_term_ambiguous`: whether the birth is nearer the nearest month boundary term
+  than the larger of `model_uncertainty_seconds` and the request's
+  `birth_time_uncertainty_seconds`.
+- `hour_boundary_proximity_seconds`: the distance, in seconds on the clock
+  `hour_basis` reads, to the nearest odd hour (23:00, 01:00, 03:00 … 21:00), where the
+  hour's branch changes: 0 at an odd hour, 3600 at an even one, never more. Neither
+  `zi_convention` nor `day_boundary_basis` changes it. It counts neither the stem
+  changes a day boundary brings nor the civil clock's jumps, and it is a distance on a
+  clock, not elapsed time: the hour pillar's `changes` give the elapsed time to each
+  actual change.
+- `model_uncertainty_seconds`: the astronomical model's uncertainty for the birth's
+  UTC year, 1.5 seconds before 1972 and 0.5 from 1972.
+- `high_latitude_warning`: whether the latitude is beyond 66° north or south.
+- `alternative_pillars`: when `zi_hour_window` is true, the day and hour pillars
+  under the other Zi convention, with the conventions that give them; otherwise
+  `null`.
+
+The API answers give the flags' numbers as computed; the engine's deterministic JSON
+gives `hour_boundary_proximity_seconds` to a tenth of a second.
 
 ## Astronomical Models
 

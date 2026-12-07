@@ -4,7 +4,7 @@ import re
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from dataclasses import asdict, replace
-from datetime import date, datetime
+from datetime import date
 from pathlib import Path
 from typing import Any, Literal, cast
 
@@ -51,6 +51,7 @@ from eight_characters.data import (
     BRANCHES,
     STEMS,
     ChartPayload,
+    Language,
     build_chart,
     build_luck_chart,
 )
@@ -80,7 +81,9 @@ from eight_characters.first_chart import (
     FirstChart,
     FirstChartInputError,
     Place,
+    birth_date,
     build_first_chart,
+    clock_time,
     parse_first_birth,
 )
 from eight_characters.geocoding import load_geocoding_config
@@ -167,7 +170,7 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
             accounts.billing.native.client.close()
 
 
-app = FastAPI(title='Eight Characters', lifespan=lifespan)
+app = FastAPI(title='Eightchord', lifespan=lifespan)
 app.include_router(account_router)
 app.include_router(admin_router)
 app.include_router(billing_provider_router)
@@ -326,9 +329,22 @@ async def account_refused(request: Request, exc: AccountRefused) -> JSONResponse
 # ── Request / Response models ──
 
 
+# The longest place name sent on to the geocoder, from the place search or the city
+# lookup: well above the longest line a suggestion writes back into the field (city,
+# region and country), which the reader may edit and so send again. The pages' place
+# fields take no more (templates/index.html).
+PLACE_NAME_MAX_LENGTH = 200
+# Asked of the geocoder so that the settlements left after filtering can still fill
+# the requested number of suggestions.
+SUGGEST_CANDIDATE_COUNT = 20
+
+
 class ChartRequest(BaseModel):
+    # A misspelt or unknown field is refused, never dropped without a word.
+    model_config = ConfigDict(extra='forbid')
+
     date: str  # YYYY-MM-DD
-    time: str  # HH:MM
+    time: str  # HH:MM or HH:MM:SS
     hour_stem: str  # Chinese character
     hour_branch: str
     day_stem: str
@@ -337,28 +353,37 @@ class ChartRequest(BaseModel):
     month_branch: str
     year_stem: str
     year_branch: str
-    lang: str = 'fi'
+    lang: Language = 'en'
 
 
 class LocationInput(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+
     timezone: str
-    longitude: float
-    latitude: float
-    fold: int | None = None
+    # Finite and in range: a NaN passes every comparison, and would reach the engine.
+    longitude: float = Field(ge=-180.0, le=180.0, allow_inf_nan=False)
+    latitude: float = Field(ge=-90.0, le=90.0, allow_inf_nan=False)
+    # Which pass of a time the clocks repeat: 0 the first, 1 the second.
+    fold: int | None = Field(default=None, ge=0, le=1, strict=True)
 
 
 class ConventionInput(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+
     zi_convention: str = 'split_midnight'
     hour_basis: str = 'true_solar'
     day_boundary_basis: str = 'true_solar'
 
 
 class FourPillarsRequest(BaseModel):
+    # A misspelt include_ flag would otherwise give a chart without what was meant.
+    model_config = ConfigDict(extra='forbid')
+
     date: str
     time: str
     location: LocationInput | None = None
-    city: str | None = None
-    country: str | None = None
+    city: str | None = Field(default=None, max_length=PLACE_NAME_MAX_LENGTH)
+    country: str | None = Field(default=None, max_length=PLACE_NAME_MAX_LENGTH)
     conventions: ConventionInput = Field(default_factory=ConventionInput)
     birth_time_uncertainty_seconds: float | None = None
     gender: Gender | None = None
@@ -377,7 +402,7 @@ class FourPillarsRequest(BaseModel):
     include_day_master_context: bool = False
     include_role_profile: bool = False
     include_reading: bool = False
-    lang: str = 'fi'
+    lang: Language = 'en'
 
     @model_validator(mode='after')
     def validate_luck_gender(self) -> 'FourPillarsRequest':
@@ -407,8 +432,8 @@ class EvolutionExplorerRequest(BaseModel):
     date: str
     time: str
     location: LocationInput | None = None
-    city: str | None = None
-    country: str | None = None
+    city: str | None = Field(default=None, max_length=PLACE_NAME_MAX_LENGTH)
+    country: str | None = Field(default=None, max_length=PLACE_NAME_MAX_LENGTH)
     conventions: ConventionInput = Field(default_factory=ConventionInput)
     birth_time_uncertainty_seconds: float | None = None
     basin_index: int = 0
@@ -420,8 +445,10 @@ class EvolutionExplorerRequest(BaseModel):
 
 
 class LocationSearchRequest(BaseModel):
-    city: str
-    country: str | None = None
+    model_config = ConfigDict(extra='forbid')
+
+    city: str = Field(max_length=PLACE_NAME_MAX_LENGTH)
+    country: str | None = Field(default=None, max_length=PLACE_NAME_MAX_LENGTH)
 
 
 # The languages a place is looked up in: the page's. In Chinese a place is found by
@@ -430,8 +457,11 @@ PlaceLanguage = Literal['en', 'zh']
 
 
 class LocationSuggestRequest(BaseModel):
-    query: str
-    limit: int = 6
+    model_config = ConfigDict(extra='forbid')
+
+    query: str = Field(max_length=PLACE_NAME_MAX_LENGTH)
+    # As many as the geocoder is asked for, at most: a limit outside is refused.
+    limit: int = Field(default=6, ge=1, le=SUGGEST_CANDIDATE_COUNT)
     language: PlaceLanguage = 'en'
 
 
@@ -536,9 +566,6 @@ class GeocodeResult(TypedDict, total=False):
 # are not offered, since a chart computed for their coordinates is for the wrong
 # place. Every city-state (Hong Kong, Singapore, Monaco) has its own PPLC entry.
 SETTLEMENT_FEATURE_CODE_PREFIXES = ('PPL', 'ADM')
-# Asked of the geocoder so that the settlements left after filtering can still fill
-# the requested number of suggestions.
-SUGGEST_CANDIDATE_COUNT = 20
 # A Chinese city's name is written with 市 or without it (大连市, 大连), and the
 # geocoder knows each city by one of the two, matching a name of two characters only
 # exactly: 大连 finds only villages. A Chinese name is looked up both ways.
@@ -574,30 +601,11 @@ class CityLookupServiceError(RuntimeError):
 def _parse_date_and_time(
     date_value: str, time_value: str
 ) -> tuple[int, int, int, int, int, int]:
-    try:
-        parsed_date = datetime.strptime(date_value, '%Y-%m-%d')
-    except ValueError as exc:
-        raise ValueError('date must be in YYYY-MM-DD format.') from exc
-
-    time_formats = ('%H:%M:%S', '%H:%M')
-    parsed_time = None
-    for time_format in time_formats:
-        try:
-            parsed_time = datetime.strptime(time_value, time_format)
-            break
-        except ValueError:
-            continue
-    if parsed_time is None:
-        raise ValueError('time must be in HH:MM or HH:MM:SS format.')
-
-    return (
-        parsed_date.year,
-        parsed_date.month,
-        parsed_date.day,
-        parsed_time.hour,
-        parsed_time.minute,
-        parsed_time.second,
-    )
+    """The date as YYYY-MM-DD and the time as HH:MM or HH:MM:SS, as the first chart
+    reads them: a date that does not exist is named as such."""
+    day = birth_date(date_value)
+    clock = clock_time(time_value)
+    return (day.year, day.month, day.day, clock.hour, clock.minute, clock.second)
 
 
 async def _resolve_city_location(
@@ -1597,7 +1605,7 @@ async def location_suggest(
     query = payload.query.strip()
     if not query:
         return {'suggestions': []}
-    limit = max(1, min(payload.limit, SUGGEST_CANDIDATE_COUNT))
+    limit = payload.limit
 
     try:
         results = await _suggest_candidates(query, payload.language)

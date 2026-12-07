@@ -168,9 +168,10 @@ def normalize_birth_input(value: BirthInput) -> NormalizedTimeInput:
             'birth_time_uncertainty_seconds must be finite and nonnegative.'
         )
 
-    if value.latitude < -90.0 or value.latitude > 90.0:
+    # A NaN passes every comparison with a range: it is refused as not finite.
+    if not isfinite(value.latitude) or not -90.0 <= value.latitude <= 90.0:
         raise ValueError('Invalid latitude.')
-    if value.longitude < -180.0 or value.longitude > 180.0:
+    if not isfinite(value.longitude) or not -180.0 <= value.longitude <= 180.0:
         raise ValueError('Invalid longitude.')
 
     high_latitude_warning = value.latitude > 66.0 or value.latitude < -66.0
