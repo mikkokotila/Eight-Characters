@@ -75,6 +75,30 @@ class TestInputAndTimeResolution(unittest.TestCase):
         )
         self.assertTrue(normalized.high_latitude_warning)
 
+    def test_coordinates_that_are_not_finite_are_refused(self) -> None:
+        # A NaN passes every comparison with a range, so it is refused as not finite
+        # (#60): it would otherwise give a chart, or fail deep in the computation.
+        for key, message in (
+            ('latitude', 'Invalid latitude.'),
+            ('longitude', 'Invalid longitude.'),
+        ):
+            for value in (float('nan'), float('inf'), float('-inf')):
+                coordinates = {'latitude': 30.658, 'longitude': 104.066, key: value}
+                with self.subTest(key=key, value=value):
+                    with self.assertRaisesRegex(ValueError, f'^{message}$'):
+                        normalize_birth_input(
+                            BirthInput(
+                                year=1988,
+                                month=2,
+                                day=4,
+                                hour=16,
+                                minute=30,
+                                second=0,
+                                timezone_name='Asia/Shanghai',
+                                **coordinates,
+                            )
+                        )
+
     def test_dst_gap_rejected(self) -> None:
         with self.assertRaises(NonexistentTimeError):
             normalize_birth_input(

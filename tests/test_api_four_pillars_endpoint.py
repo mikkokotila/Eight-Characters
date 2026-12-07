@@ -1,3 +1,4 @@
+import json
 import unittest
 from datetime import datetime, timedelta
 from typing import Any
@@ -519,6 +520,207 @@ class TestApiFourPillarsEndpoint(unittest.TestCase):
                 'latitude': 30.66667,
                 'longitude': 104.06667,
             },
+        )
+
+
+CHICAGO_BIRTH: dict[str, Any] = {
+    'date': '1990-03-14',
+    'time': '07:40',
+    'location': {
+        'timezone': 'America/Chicago',
+        'latitude': 41.8781,
+        'longitude': -87.6298,
+    },
+}
+
+
+def _birth(**changes: Any) -> dict[str, Any]:
+    """Chicago's birth with some fields changed: in `location` for the keys it has."""
+    birth = {**CHICAGO_BIRTH, 'location': dict(CHICAGO_BIRTH['location'])}
+    for key, value in changes.items():
+        if key in birth['location'] or key == 'fold':
+            birth['location'][key] = value
+        else:
+            birth[key] = value
+    return birth
+
+
+class TestApiRefusesInvalidInput(unittest.TestCase):
+    """#60: the chart and place endpoints refuse on their own what is not a real birth
+    at a real place, without the app's form, and say what is wrong."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.client = signed_in_client(cls)
+
+    def refused(self, path: str, body: dict[str, Any]) -> str:
+        # Written by hand: Python's JSON writes NaN and Infinity, as some clients do.
+        response = self.client.post(
+            path,
+            content=json.dumps(body),
+            headers={'Content-Type': 'application/json'},
+        )
+        self.assertEqual(response.status_code, 400, body)
+        detail = response.json()['detail']
+        self.assertIsInstance(detail, str)
+        return detail
+
+    def test_the_birth_itself_is_charted(self) -> None:
+        response = self.client.post('/api/four_pillars', json=_birth())
+        self.assertEqual(response.status_code, 200)
+
+    def test_a_request_without_lang_is_answered_in_english(self) -> None:
+        # Not in Finnish, as it was: the app's languages are English and Chinese.
+        charts = {
+            lang: self.client.post(
+                '/api/four_pillars',
+                json=_birth(include_chart=True)
+                if lang is None
+                else _birth(include_chart=True, lang=lang),
+            ).json()['chart']
+            for lang in (None, 'en', 'fi')
+        }
+        self.assertEqual(charts[None], charts['en'])
+        self.assertNotEqual(charts[None], charts['fi'])
+
+    def test_coordinates_that_are_not_finite(self) -> None:
+        for key in ('latitude', 'longitude'):
+            for value in (float('nan'), float('inf'), float('-inf')):
+                detail = self.refused('/api/four_pillars', _birth(**{key: value}))
+                self.assertIn(f'location.{key}', detail)
+
+    def test_coordinates_out_of_range(self) -> None:
+        for key, value in (
+            ('latitude', 95.0),
+            ('latitude', -90.5),
+            ('longitude', 180.5),
+            ('longitude', -181.0),
+        ):
+            detail = self.refused('/api/four_pillars', _birth(**{key: value}))
+            self.assertIn(f'location.{key}', detail)
+
+    def test_unknown_fields_anywhere(self) -> None:
+        bodies = (
+            ({**_birth(), 'include_readings': True}, 'include_readings'),
+            (
+                {
+                    **_birth(),
+                    'location': {**CHICAGO_BIRTH['location'], 'altitude': 120},
+                },
+                'location.altitude',
+            ),
+            (
+                {**_birth(), 'conventions': {'zi_conventions': 'whole_zi_23'}},
+                'zi_conventions',
+            ),
+        )
+        for body, field in bodies:
+            self.assertIn(field, self.refused('/api/four_pillars', body))
+
+    def test_a_language_it_does_not_have(self) -> None:
+        detail = self.refused('/api/four_pillars', _birth(lang='xx'))
+        self.assertIn('lang', detail)
+        for lang in ('fi', 'en', 'zh'):
+            response = self.client.post(
+                '/api/four_pillars', json=_birth(lang=lang, include_chart=True)
+            )
+            self.assertEqual(response.status_code, 200, lang)
+
+    def test_time_only_as_hh_mm_or_hh_mm_ss(self) -> None:
+        for time_text in (
+            '7:5',
+            '7:05',
+            '07:5',
+            '07:05:5',
+            '24:00',
+            '07:60',
+            '07:05:60',
+            '\u0660\u0667:\u0660\u0665',
+            '',
+        ):
+            self.assertEqual(
+                self.refused('/api/four_pillars', _birth(time=time_text)),
+                'time must be in HH:MM or HH:MM:SS format.',
+                time_text,
+            )
+        for time_text in ('07:05', '07:05:09', '00:00', '23:59:59'):
+            response = self.client.post(
+                '/api/four_pillars', json=_birth(time=time_text)
+            )
+            self.assertEqual(response.status_code, 200, time_text)
+
+    def test_a_date_that_does_not_exist_is_named_as_such(self) -> None:
+        for date_text in ('1990-02-30', '1990-13-01', '1991-02-29'):
+            self.assertEqual(
+                self.refused('/api/four_pillars', _birth(date=date_text)),
+                f'{date_text} is not a date that exists.',
+            )
+        for date_text in ('1990-3-14', '1990/03/14', '199\u0660-03-14'):
+            self.assertEqual(
+                self.refused('/api/four_pillars', _birth(date=date_text)),
+                'date must be in YYYY-MM-DD format.',
+                date_text,
+            )
+
+    def test_a_pass_of_the_clock_other_than_0_or_1(self) -> None:
+        for fold in (2, -1, True, '1'):
+            self.assertIn(
+                'location.fold', self.refused('/api/four_pillars', _birth(fold=fold))
+            )
+
+    def test_a_place_name_too_long_for_the_geocoder(self) -> None:
+        name = 'x' * 201
+        with patch(
+            'eight_characters.main._search_city_candidates', new=AsyncMock()
+        ) as lookup:
+            body = {key: value for key, value in _birth().items() if key != 'location'}
+            self.assertIn(
+                'city',
+                self.refused(
+                    '/api/four_pillars', {**body, 'city': name, 'country': 'Finland'}
+                ),
+            )
+            self.assertIn(
+                'country',
+                self.refused(
+                    '/api/location_search', {'city': 'Helsinki', 'country': name}
+                ),
+            )
+            self.assertIn(
+                'query', self.refused('/api/location_suggest', {'query': name})
+            )
+            lookup.assert_not_awaited()
+
+    def test_a_suggestion_limit_outside_1_to_20(self) -> None:
+        with patch(
+            'eight_characters.main._search_city_candidates',
+            new=AsyncMock(return_value=CHENGDU_GEOCODER_RESULTS),
+        ) as lookup:
+            for limit in (-5, 0, 21, 1000):
+                self.assertIn(
+                    'limit',
+                    self.refused(
+                        '/api/location_suggest', {'query': 'Chengdu', 'limit': limit}
+                    ),
+                )
+            lookup.assert_not_awaited()
+            for limit, count in ((1, 1), (20, 3)):
+                response = self.client.post(
+                    '/api/location_suggest', json={'query': 'Chengdu', 'limit': limit}
+                )
+                self.assertEqual(response.status_code, 200, limit)
+                self.assertEqual(len(response.json()['suggestions']), count, limit)
+
+    def test_unknown_fields_in_the_place_search(self) -> None:
+        self.assertIn(
+            'count',
+            self.refused('/api/location_suggest', {'query': 'Chengdu', 'count': 3}),
+        )
+        self.assertIn(
+            'region',
+            self.refused(
+                '/api/location_search', {'city': 'Chengdu', 'region': 'Sichuan'}
+            ),
         )
 
 

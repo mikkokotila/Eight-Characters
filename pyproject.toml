@@ -4,7 +4,7 @@ build-backend = 'setuptools.build_meta'
 
 [project]
 name = 'eight-characters'
-version = '0.89.1'
+version = '0.90.0'
 description = 'Eightchord: the Four Pillars app, with its deterministic engine and API'
 readme = 'README.md'
 requires-python = '>=3.11'
