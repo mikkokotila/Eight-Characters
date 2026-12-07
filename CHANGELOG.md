@@ -3,6 +3,12 @@
 ## 0.91.1
 
 ### Fixed
+- **The account's window stays open over Back and Forward again.** 0.91.0 closed it
+  when the reader went Back, Forward or to a typed address. That raced with what the
+  window was still doing: in Safari, a sign-out everywhere or a language change
+  answered after the move left the window closed, so its answer was never shown (the
+  full browser suite's WebKit runs). Checkout's return keeps its 0.91.0 fix: it still
+  opens over the page the bare address shows.
 - **Every answer carries security headers.** No answer said how it may be used: any site
   could frame the app, a browser could guess a file's type, and nothing kept a browser on
   HTTPS. Every answer, page, API, static file or refusal, now carries `nosniff`, framing
@@ -54,6 +60,9 @@
 - The panel's measure test reads a line of Chinese in ems, the width its rule is
   written in, so a digit or a Latin letter, narrower than an em, is no longer counted as a
   full character (the nightly run's other Chromium failure, #193).
+- The account test that Back, Forward or a typed address closes the account's window
+  goes with that behavior; the session tests that go Back and Forward with the window
+  open pass in WebKit again.
 - Version bumped to `0.91.1`; the regression fixture changes only in `engine.version`.
 ## 0.91.0
 

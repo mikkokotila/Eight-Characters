@@ -243,27 +243,6 @@ for (const profile of profiles) {
       assert.equal(await page.locator('#chart-form').isVisible(), true);
     });
 
-    check('Forward, Back or a typed address closes the account’s window with the page it was over', async (page) => {
-      const account = await newAccount(playwright, { language: 'en', label: 'leave' });
-      await signInPage(page, account);
-      await visit(page);
-      await page.locator('#account-btn').click();
-      await dialogOpens(page);
-      // A typed address is the reader's own move to another page.
-      await page.evaluate(() => { location.hash = '#settings'; });
-      await dialogCloses(page);
-      await page.locator('#settings-view').waitFor({ state: 'visible' });
-      // So are Back and Forward.
-      await page.goBack();
-      await page.locator('#chart-form').waitFor({ state: 'visible' });
-      await page.locator('#account-btn').click();
-      await dialogOpens(page);
-      await page.goForward();
-      await dialogCloses(page);
-      await page.locator('#settings-view').waitFor({ state: 'visible' });
-      assert.equal(await page.evaluate(() => location.hash), '#settings');
-    });
-
     check('signing out leaves nothing of the chart on screen', async (page) => {
       const account = await newAccount(playwright, { language: 'en', label: 'out' });
       await signInPage(page, account);
