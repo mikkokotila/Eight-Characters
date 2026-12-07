@@ -60,6 +60,13 @@ in Jiangxi, up to 13° of longitude apart: about 53 minutes of true solar time),
 so to compute for one particular place, send its coordinates in mode A, for
 example a suggestion from `POST /api/location_suggest`.
 
+`date` is `YYYY-MM-DD`, a date that exists (`1990-02-30` is refused as one that
+does not); `time` is `HH:MM` or `HH:MM:SS`, two digits each. `latitude` and
+`longitude` are finite numbers within ±90 and ±180, and `fold` is `0` or `1`. A
+field the request does not know, at any level, is refused with `400` naming it,
+never dropped: a misspelt `include_` flag would otherwise give a chart without what
+was meant. So is a `city` or `country` longer than 200 characters.
+
 Optional request fields:
 
 - `gender` (`male` or `female`; required when requesting luck pillars)
@@ -75,7 +82,9 @@ Optional request fields:
 - `include_day_master_context` (`false` by default)
 - `include_role_profile` (`false` by default)
 - `include_reading` (`false` by default)
-- `lang` (`fi` by default, used when `include_chart=true`)
+- `lang` (`fi`, `en` or `zh`; `fi` by default): the language of `chart` and
+  `luck_chart`, and the canon's for `reading` and `luck_reading`, Chinese for `zh`
+  and English otherwise
 
 Response always includes:
 
@@ -296,7 +305,8 @@ response, including `support`, remains unchanged. See [Roles](Standard-Roles.md)
 
 Set `include_reading: true` to receive `reading`: the passages of the canon,
 `canon/Taxonomy.md`, that this chart selects. The policy is `canon_taxonomy_v1`.
-The `language` is `en` whatever `lang` is, because the canon is English.
+The `language` is the canon's: `zh` when `lang` is `zh`, read from the Chinese canon
+(`canon/zh/Taxonomy.md`), and `en` otherwise.
 - **A paragraph** is `{ "label": string | null, "text": string }`, in the canon's
   own words.
 - **A label** is the canon's own, such as `Month–Day`.
@@ -596,7 +606,7 @@ Finnish wording awaits confirmation.
 
 Everything Today shows for a date, for the chart the page is on. The body:
 
-- `date` (`YYYY-MM-DD`, a date at where you are) and `lang` (`fi` or `en`);
+- `date` (`YYYY-MM-DD`, a date at where you are) and `lang` (`fi`, `en` or `zh`);
 - `charts`: `self`, the chart the page is on, and optionally `partner`, each a birth
   as `POST /api/account/charts` takes one, without `key` (the API takes births, never
   saved charts' ids);
@@ -727,6 +737,10 @@ Request:
 }
 ```
 
+`date` and `time` are written as for `POST /api/four_pillars`, `lang` is `fi`, `en`
+or `zh` (`fi` by default), and a field the request does not know is refused with
+`400`.
+
 Success response includes:
 
 - `header`
@@ -785,6 +799,10 @@ Request:
   "language": "en"
 }
 ```
+
+`query` is at most 200 characters, and `limit` (default 6) from 1 to 20; either
+outside, or a field the request does not know, is refused with `400`, and nothing is
+asked of the geocoder.
 
 `language` (optional, `en` or `zh`, default `en`) is the page's language: the
 places are found by their names in it and named in it, and `display` joins the
@@ -855,9 +873,10 @@ Request:
 }
 ```
 
-`country` is optional but recommended for disambiguation. The name resolves to
-the first geocoder match (in `country`, when given); the response names the
-place that was used.
+`country` is optional but recommended for disambiguation; each is at most 200
+characters, and a field the request does not know is refused with `400`. The name
+resolves to the first geocoder match (in `country`, when given); the response names
+the place that was used.
 
 Success response:
 
