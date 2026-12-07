@@ -120,7 +120,7 @@
           ${sideMarkup(entry, 'previous')}
           ${sideMarkup(entry, 'next')}
         </div>
-        <p class="relationship-note">${esc(notes.join(' '))}</p>`;
+        <p class="relationship-note">${esc(notes.join(window.EC_I18N.joiner()))}</p>`;
       detail.classList.remove('hidden');
       status.textContent = t('pillar_changes_selected', { pillar: titleFor(name) });
     };

@@ -210,7 +210,7 @@
       );
       // The canon reads a luck pillar's relationship as its entry reads, without pairing.
       const reading = isLuck(relationship) ? canon.luckRelationship(luckSequence, relationship.id) : canon.relationship(relationship.id);
-      const note = [t(noteKey), canon.note()].filter(Boolean).join(' ');
+      const note = [t(noteKey), canon.note()].filter(Boolean).join(window.EC_I18N.joiner());
       // What the canon says of it sits under its finding, before its members.
       detail.innerHTML = `
         <div class="relationship-detail-heading">
