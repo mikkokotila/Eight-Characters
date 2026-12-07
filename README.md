@@ -1,4 +1,4 @@
-<h3 align="center">Eight Characters is a deterministic Four Pillars engine and API.</h3>
+<h3 align="center">Eightchord: the Four Pillars app, with its deterministic engine and API.</h3>
 <p align="center">
 <a href="#value-proposition">Value Proposition</a> •
 <a href="#quick-start">Quick Start</a> •
@@ -9,9 +9,11 @@
 
 # Value Proposition
 
-Eight Characters computes true solar time and Four Pillars (year, month, day, hour)
-with rigorous deterministic conventions and explicit ambiguity flags. It is designed as a
-reliable backend/API foundation for Ba Zi (Four Pillars) applications, integrations, and testing.
+This repository is the app at [my.eightchord.com](https://my.eightchord.com). Its engine
+computes true solar time and the Four Pillars (year, month, day, hour) with rigorous
+deterministic conventions and explicit ambiguity flags, and the app reads each chart from
+its own canon, in English and Chinese: luck pillars, Today, comparisons and saved charts,
+with accounts. The same engine answers through the API.
 
 # Quick Start
 
@@ -51,10 +53,8 @@ For complete setup, configuration, and deployment instructions, see
 
 # Contributing
 
-The simplest way to contribute is by joining open discussions or picking up an issue:
-
-- [Open discussions](https://github.com/mikkokotila/Eight-Characters/discussions)
-- [Open issues](https://github.com/mikkokotila/Eight-Characters/issues)
+The simplest way to contribute is by picking up an
+[open issue](https://github.com/mikkokotila/Eight-Characters/issues).
 
 Before contributing, start with [Get Started](docs/Developer/Get-Started.md).
 
