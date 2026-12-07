@@ -34,7 +34,8 @@ jobs:
             tests.test_production_python \
             tests.test_dependency_lock \
             tests.test_run_checks \
-            tests.test_full_suite_report
+            tests.test_full_suite_report \
+            tests.test_release_notes
 
       - name: Ensure fixtures remain unchanged
         run: |
