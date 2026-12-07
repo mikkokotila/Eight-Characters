@@ -829,8 +829,14 @@
       open,
       openPlan: () => {
         billing.requestReturn();
-        if (dialog.open && step === 'menu') confirmSession();
-        else open();
+        if (dialog.open && step === 'menu') {
+          confirmSession();
+          return;
+        }
+        // Checkout's return is an account's: signed out, it asks for that account's
+        // sign-in, as Sign in does, not for an account to be made.
+        if (!dialog.open && !account && step === 'start') toSide('sign_in');
+        open();
       },
       isOpen: () => dialog.open,
       refresh,

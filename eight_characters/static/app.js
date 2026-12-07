@@ -2805,6 +2805,15 @@ document.addEventListener('DOMContentLoaded', () => {
     today.hide();
     first.hide();
     if (location.hash === '#plan') {
+      // Checkout's return: the account opens at Plan (or asks for a sign-in first) over
+      // what the bare address shows on arrival, the start page or, signed in, your
+      // chart's day; and the address becomes the bare one, as a start link's does, so a
+      // reload, Back or Close lands on that page and not in Plan again.
+      askForChart();
+      leaveChart();
+      addressForm('replaceState');
+      if (!embedded && account.signedIn()) openMyChart();
+      else offerStart();
       account.openPlan();
       return;
     }

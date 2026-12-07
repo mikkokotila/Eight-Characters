@@ -219,6 +219,30 @@ for (const profile of profiles) {
       await dialogOpens(page);
     });
 
+    check('checkout’s return, #plan, opens the account over the page the bare address shows, which it becomes', async (page) => {
+      const account = await newAccount(playwright, { language: 'en', label: 'plan' });
+      await signInPage(page, account);
+      await visit(page, { address: '#plan' });
+      await dialogOpens(page);
+      assert.equal(await text(page, '#account-title'), 'Account');
+      // The address is the bare one: a reload, Back or Close lands on the page, not in Plan again.
+      assert.equal(await page.evaluate(() => location.hash), '');
+      // Behind it, the page the bare address shows: for an account with no chart of its
+      // own, the start page and its form.
+      assert.equal(await page.locator('#chart-form').isVisible(), true);
+      await page.locator('#account-dialog [data-close-dialog]').click();
+      await dialogCloses(page);
+      assert.equal(await page.locator('#chart-form').isVisible(), true);
+      // Signed out, the return asks for a sign-in, over the same page.
+      await page.context().clearCookies();
+      await page.evaluate(() => history.replaceState(null, '', '/#plan'));
+      await page.reload();
+      await dialogOpens(page);
+      assert.equal(await text(page, '#account-title'), 'Sign in');
+      assert.equal(await page.evaluate(() => location.hash), '');
+      assert.equal(await page.locator('#chart-form').isVisible(), true);
+    });
+
     check('signing out leaves nothing of the chart on screen', async (page) => {
       const account = await newAccount(playwright, { language: 'en', label: 'out' });
       await signInPage(page, account);
