@@ -18,18 +18,24 @@ the form saying "Creating chart…" until it is drawn, as for the whole chart:
 
 The engine reads a date without its time at noon, local time. A pillar that changes
 during that day is marked "Changes during the day", and a line under the pillars says
-when, on the place's clock and its offset from UTC, with both of its sides and the one
-the cards show. February 4, 1988 in Chengdu has three: the day pillar at 01:17:31, and
-the year and month at Lichun, 22:42:49, after the noon the cards are read at:
+when, on the place's clock, with both of its sides and the one the cards show. The lines
+come in the order the changes happen, and a pillar that changes at the same moment as
+the one before it says so rather than give the time again. February 4, 1988 in Chengdu
+has three: the day pillar at 01:17:31, and the year and month together at Lichun,
+22:42:49, after the noon the cards are read at:
 
 ```
-The Day pillar changes at 01:17:31 (UTC+08:00). Born before then: 戊子 Wu Zi; from then
-on: 己丑 Ji Chou. The cards show 己丑 Ji Chou.
-The Year pillar changes at 22:42:49 (UTC+08:00). Born before then: 丁卯 Ding Mao; from
-then on: 戊辰 Wu Chen. The cards show 丁卯 Ding Mao.
-The Month pillar changes at 22:42:49 (UTC+08:00). Born before then: 癸丑 Gui Chou; from
-then on: 甲寅 Jia Yin. The cards show 癸丑 Gui Chou.
+The Day pillar changes at 01:17:31. Born before then: 戊子 Wu Zi; from then on: 己丑
+Ji Chou. The cards show 己丑 Ji Chou.
+The Year pillar changes at 22:42:49. Born before then: 丁卯 Ding Mao; from then on:
+戊辰 Wu Chen. The cards show 丁卯 Ding Mao.
+The Month pillar changes at the same moment. Born before then: 癸丑 Gui Chou; from then
+on: 甲寅 Jia Yin. The cards show 癸丑 Gui Chou.
 ```
+
+A time the clocks show twice that day, in the hour they repeat when summer time ends,
+carries its offset from UTC, which alone tells its two passes apart: in Vigo on October
+25, 2020 the day pillar changes at 02:18:57 (UTC+02:00), on the first pass.
 
 The day pillar changes at true solar midnight, so wherever the clock runs ahead of the
 sun or behind it, it changes during the date. The month changes at a solar term, and

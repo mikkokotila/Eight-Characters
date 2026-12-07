@@ -68,20 +68,25 @@ for (const profile of profiles) {
       // during the date, at true solar midnight.
       assert.ok(api.changes.some((change) => change.pillar === 'day'), JSON.stringify(api.changes));
       const dayChange = api.changes.find((change) => change.pillar === 'day');
-      const [, at, offset] = dayChange.at.match(/^(\d{2}:\d{2}:\d{2})([+-]\d{2}:\d{2})$/);
+      const [, at] = dayChange.at.match(/^(\d{2}:\d{2}:\d{2})([+-]\d{2}:\d{2})$/);
       const found = await shown(page);
       assert.deepEqual(found, {
         time: 'unknown',
         heading: 'February 4, 1988 · time unknown · Chengdu',
         lead: 'Without the birth time the hour pillar stays open, and so do the luck pillars and the days, which need it.',
         pillars: [['hour', 'Open'], ...ORDER.slice(1).map((name) => [name, named(api.pillars[name])])],
-        changes: api.changes.map((change) => {
-          const [, time, zone] = change.at.match(/^(\d{2}:\d{2}:\d{2})([+-]\d{2}:\d{2})$/);
+        // In the order they happen: the year and the month change together at Lichun,
+        // and the month says so. No clock time here is shown twice that day, so none
+        // carries its offset.
+        changes: api.changes.map((change, index) => {
+          const [, time] = change.at.match(/^(\d{2}:\d{2}:\d{2})([+-]\d{2}:\d{2})$/);
+          assert.equal(change.repeated, false);
           const pillar = { day: 'Day', month: 'Month', year: 'Year' }[change.pillar];
-          return `The ${pillar} pillar changes at ${time} (UTC${zone}). Born before then: ${named(change.before)}; from then on: ${named(change.after)}. The cards show ${named(api.pillars[change.pillar])}.`;
+          const when = index > 0 && api.changes[index - 1].at === change.at ? 'at the same moment' : `at ${time}`;
+          return `The ${pillar} pillar changes ${when}. Born before then: ${named(change.before)}; from then on: ${named(change.after)}. The cards show ${named(api.pillars[change.pillar])}.`;
         }),
         dayMaster: `Day Master · ${api.day_master.stem} ${api.day_master.pinyin} — ${api.day_master.polarity} ${api.day_master.element[0].toUpperCase()}${api.day_master.element.slice(1)}`,
-        note: `This is the Day Master of a birth from ${at} (UTC${offset}) on; before then it is ${dayChange.before.stem.chinese} ${dayChange.before.stem.pinyin} — ${dayChange.before.stem.polarity} ${dayChange.before.stem.element[0].toUpperCase()}${dayChange.before.stem.element.slice(1)}.`,
+        note: `This is the Day Master of a birth from ${at} on; before then it is ${dayChange.before.stem.chinese} ${dayChange.before.stem.pinyin} — ${dayChange.before.stem.polarity} ${dayChange.before.stem.element[0].toUpperCase()}${dayChange.before.stem.element.slice(1)}.`,
         offer: false,
         overflow: false,
       });

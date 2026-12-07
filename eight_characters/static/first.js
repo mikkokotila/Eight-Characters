@@ -50,8 +50,11 @@
       const chart = Object.fromEntries(names.map((name) => [name, pillarOf(payload.pillars[name], name)]));
       if (!Array.isArray(payload.changes) || (timed && payload.changes.length)) fail('changes');
       const moved = payload.changes.map((change, index) => {
-        if (!names.includes(change?.pillar) || !AT.test(change.at ?? '')) fail(`change ${index}`);
-        return { pillar: change.pillar, at: change.at, before: pillarOf(change.before, `change ${index}`), after: pillarOf(change.after, `change ${index}`) };
+        if (!names.includes(change?.pillar) || !AT.test(change.at ?? '') || typeof change.repeated !== 'boolean') fail(`change ${index}`);
+        return {
+          pillar: change.pillar, at: change.at, repeated: change.repeated,
+          before: pillarOf(change.before, `change ${index}`), after: pillarOf(change.after, `change ${index}`),
+        };
       });
       const dm = payload.day_master;
       if (!dm || dm.stem !== chart.day.stem.chinese || dm.pinyin !== chart.day.stem.pinyin || !ELEMENTS.includes(dm.element)
@@ -89,14 +92,17 @@
           <span class="today-cards is-large">${card('stem', pillar.stem)}${card('branch', pillar.branch)}</span>
           ${changing ? `<p class="first-pillar-note">${esc(t('first_pillar_changes'))}</p>` : ''}
         </div>`);
-    // A change on the place's clock: its time, with its offset when the clocks may repeat it.
-    const clock = (at) => {
-      const [, time, offset] = at.match(AT);
-      return t('first_change_at', { time, offset });
+    // A change on the place's clock: its time, with its offset only when the clocks
+    // show that time twice that day, which the offset alone tells apart.
+    const clock = (change) => {
+      const [, time, offset] = change.at.match(AT);
+      return change.repeated ? t('first_change_at', { time, offset }) : time;
     };
-    const changeLine = (change, shown) => t('first_change', {
+    // A pillar changing at the same moment as the one before it (the year and the month
+    // at Lichun) is said to, without its time again.
+    const changeLine = (change, shown, same) => t(same ? 'first_change_same' : 'first_change', {
       pillar: t('pillar_' + change.pillar),
-      at: clock(change.at),
+      at: clock(change),
       before: named(change.before),
       after: named(change.after),
       shown: named(shown),
@@ -142,7 +148,7 @@
         heading.innerHTML = title;
         lead.textContent = t(visitor ? (timed ? 'first_lead_visitor' : 'first_lead_visitor_unknown') : 'first_lead_unknown');
         pillars.innerHTML = ORDER.map((name) => column(name, chart[name] ?? null, moved.some((change) => change.pillar === name))).join('');
-        changes.innerHTML = moved.map((change) => `<li>${esc(changeLine(change, chart[change.pillar]))}</li>`).join('');
+        changes.innerHTML = moved.map((change, index) => `<li>${esc(changeLine(change, chart[change.pillar], index > 0 && moved[index - 1].at === change.at))}</li>`).join('');
         changes.classList.toggle('hidden', moved.length === 0);
         masterTitle.innerHTML = `${esc(t('ten_god_day_master'))} · <span lang="zh-Hant">${esc(dayMaster.stem)}</span>${i18n.pinyin(dayMaster.pinyin) ? ` ${esc(dayMaster.pinyin)}` : ''}${i18n.dash()}${esc(elementOf(dayMaster))}`;
         // The Day Master is the day pillar's stem: when the day changes during an
@@ -152,7 +158,7 @@
           const other = dayChange.after.stem.chinese === dayMaster.stem ? dayChange.before : dayChange.after;
           const holds = dayChange.after.stem.chinese === dayMaster.stem ? 'first_day_master_from' : 'first_day_master_before';
           masterNote.textContent = t(holds, {
-            at: clock(dayChange.at), other: `${i18n.named(other.stem.chinese, other.stem.pinyin)}${i18n.dash()}${elementOf(other.stem)}`,
+            at: clock(dayChange), other: `${i18n.named(other.stem.chinese, other.stem.pinyin)}${i18n.dash()}${elementOf(other.stem)}`,
           });
         } else masterNote.textContent = '';
         masterNote.classList.toggle('hidden', !dayChange);

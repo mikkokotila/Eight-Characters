@@ -124,8 +124,11 @@ class ChartPillar(TypedDict):
 class PillarChange(TypedDict):
     pillar: PillarName
     # With a place, the clock time on that date and its UTC offset, to the second
-    # (rounded down), such as 01:15:45-04:00; without one, the instant in UTC.
+    # (rounded down), such as 01:15:45-04:00, and whether the clocks show that time
+    # twice that day, which only the offset then tells apart; without one, the instant
+    # in UTC.
     at: NotRequired[str]
+    repeated: NotRequired[bool]
     at_utc: NotRequired[str]
     before: ChartPillar
     after: ChartPillar
@@ -282,10 +285,13 @@ def _changes_within(
             if zone is None:
                 entry['at_utc'] = instant.strftime('%Y-%m-%dT%H:%M:%SZ')
             else:
-                # The offset places a change in an hour the clocks repeat on its pass.
-                entry['at'] = instant.astimezone(zone).isoformat(timespec='seconds')[
-                    11:
-                ]
+                # The offset places a change in an hour the clocks repeat on its pass:
+                # a time is shown twice when its other pass has another offset.
+                local = instant.astimezone(zone)
+                entry['at'] = local.isoformat(timespec='seconds')[11:]
+                entry['repeated'] = (
+                    local.replace(fold=1 - local.fold).utcoffset() != local.utcoffset()
+                )
             found.append((jd, entry))
     found.sort(key=lambda item: item[0])
     return [entry for _, entry in found]
