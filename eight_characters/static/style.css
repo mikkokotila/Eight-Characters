@@ -457,6 +457,10 @@ p, li, .field-status { text-wrap: pretty; }
   background: transparent;
   color: var(--ink-2);
   font-size: var(--text-1);
+  /* Set close, so that 中文's face, whose own line is taller than the Latin's where no
+     Chinese face of the list is installed, never makes the switch taller than its
+     height. */
+  line-height: var(--leading-1);
   letter-spacing: var(--tracking-2);
   text-transform: uppercase;
   padding: var(--space-1) var(--space-2);
