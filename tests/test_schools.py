@@ -376,6 +376,11 @@ class TestClimate(unittest.TestCase):
         self.assertEqual(climate_stems('壬', '亥', False), ['戊', '丙', '庚'])
         # Of two orders as full, the later: 六月壬水，先辛后甲，次取癸水.
         self.assertEqual(climate_stems('壬', '未', False), ['辛', '甲', '癸'])
+        # 壬 Ren in the 午 Wu month, 取癸为用，取庚为佐: 癸 Gui (Yin Water) to use and
+        # 庚 Geng (Yang Metal) to assist, in both halves of the month. Chapter Eight of
+        # canon/Background.md glosses the handbook in this order.
+        self.assertEqual(climate_stems('壬', '午', False), ['癸', '庚'])
+        self.assertEqual(climate_stems('壬', '午', True), ['癸', '庚'])
         # A ranked statement wins over a listing: 丁先庚后 over 耑取庚丁.
         self.assertEqual(climate_stems('甲', '子', False), ['丁', '庚', '丙'])
 
@@ -406,6 +411,9 @@ class TestClimate(unittest.TestCase):
             climate_order(['癸', '丙', '辛', '甲']),
             ['water', 'fire', 'earth', 'wood', 'metal'],
         )
+        # 壬 Ren in the 午 Wu month, 癸 Gui then 庚 Geng: Water useful, Metal
+        # favourable, the handbook's order, not Chapter Eight's Metal first.
+        self.assertEqual(climate_order(['癸', '庚'])[:2], ['water', 'metal'])
         # One element named: the favourable is what generates it.
         self.assertEqual(climate_order(['庚', '辛'])[:2], ['metal', 'earth'])
         self.assertEqual(climate_order(['壬'])[:3], ['water', 'metal', 'earth'])
