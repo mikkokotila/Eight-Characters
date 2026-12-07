@@ -8,7 +8,7 @@ It comes in two ways, and Settings chooses between them for this browser.
 Every switch says what it does, and the actions gather in one menu.
 
 - **The switches** show their words: Chart and Today; Characters, Ten Gods and Hidden
-  stems; Natal and With luck; FI and EN.
+  stems; Natal and With luck; EN and 中文.
 - **The topics** under the chart's name keep their icons and say their names: Roots,
   Roles and Relationships, each with its count (Roots 3, Relationships 3). The season
   already said its month.

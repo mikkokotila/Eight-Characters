@@ -33,7 +33,7 @@ owner, so the window says only that a code is on its way if the address has one.
 
 ## Your language
 
-Signing in sets the app to the account's language. The FI and EN switches still
+Signing in sets the app to the account's language. The EN and 中文 switches still
 change the app's language whenever you like; the account's language, which its emails
 use, is set in the account window, and the app follows it.
 

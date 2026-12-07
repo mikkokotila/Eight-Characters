@@ -194,7 +194,7 @@ Chart card interactions:
   the ten god of every hidden stem, with their qi type. Holding again flips it
   back. A card changed by hand makes the display switch read mixed; pressing
   its choice again shows it on every card.
-- The chart's FI/EN switch requests the same chart again with the other `lang`,
+- The chart's EN/中文 switch requests the same chart again with the other `lang`,
   keeping the display.
 
 Location typing flow:

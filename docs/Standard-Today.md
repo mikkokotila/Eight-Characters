@@ -45,7 +45,7 @@ From the top:
   its day on the date shown (the day offers no save; copied as text, the day names its
   chart before its birth); Chart · Day; the day before, Today (where
   you are) and the day after; whose day, when the chart is in a couple, each side by its
-  name; With, the partner in view, when it is in several; FI · EN; Actions: Copy link,
+  name; With, the partner in view, when it is in several; EN · 中文; Actions: Copy link,
   Copy as text and Print; and the account, whose window holds the saved charts and
   Settings. Below 640px the actions show as their icons.
 - **The days.** The chosen day in the middle, as the chart's cards: a stem card over
