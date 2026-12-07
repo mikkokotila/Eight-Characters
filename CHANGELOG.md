@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.90.0
+
+### Fixed
+- **`hour_boundary_proximity_seconds` measures to the double hours' boundaries.** The flag
+  measured the distance to the nearest clock hour, but the hour's branch changes only at
+  the odd hours, 23:00, 01:00, 03:00 … 21:00: at true solar 16:09 it said 555 seconds,
+  the distance to 16:00, where nothing changes, when 17:00 was 3,045 seconds away. It is
+  now the distance, on the clock `hour_basis` reads, to the nearest odd hour: 0 at an odd
+  hour, 3,600 at an even one, and the same under either Zi convention and either day
+  clock. The flags are now defined one by one in `docs/conventions-and-output.md`, this
+  one as a distance on a clock, apart from the hour pillar's `changes`, which give the
+  elapsed time to each actual change. The unused `IntegrityFlags` dataclass, a second
+  description of the flags that nothing built, is gone (#89).
+- **The chart and place endpoints refuse what is not a real birth at a real place.**
+  `/api/four_pillars`, `/api/chart`, `/api/evolution_explorer`, `/api/location_search`
+  and `/api/location_suggest` now answer `400`, naming the field, for a latitude or
+  longitude that is not a finite number in range (a NaN latitude gave a chart; a NaN
+  longitude failed deep in the computation); a field they do not know, at any level (a
+  misspelt `include_` flag gave a chart without it); a `lang` other than `fi`, `en` or
+  `zh` (it gave a Finnish chart); a clock time other than `HH:MM` or `HH:MM:SS` (`7:5`
+  was read as 07:05); a `fold` other than 0 or 1; and a place name of more than 200
+  characters, which was sent on to the geocoder. A date that does not exist,
+  `1990-02-30`, is named as such, as the first chart names it, not as a wrong format.
+  The place search refuses a `limit` outside 1 to 20 instead of quietly clamping it, and
+  the pages' place fields take at most 200 characters. The API's title is Eightchord
+  (#60).
+
+### Documentation
+- `docs/api.md`: the request rules above; `lang` takes `zh` too, for the chart and
+  Today, and a Chinese chart's readings come from the Chinese canon.
+
+### Tests
+- The hour flag: every clock hour, the middle and late parts of a double hour, the Zi
+  hour across midnight, microseconds either side of an odd hour, agreement with the odd
+  hours themselves over 14,000 readings, both hour clocks, and no change from the Zi
+  convention or the day clock. The Helsinki chart's flag is 3,044.8 seconds, not 555.
+- Each refusal above, through the API, and a NaN coordinate in the engine's own
+  input check.
+- Version bumped to `0.90.0`; the regression fixture changes only in `engine.version`.
 ## 0.89.1
 
 ### Fixed
