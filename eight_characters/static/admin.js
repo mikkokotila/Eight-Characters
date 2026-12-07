@@ -182,6 +182,16 @@
       }
       say(err.message, true);
     };
+    // A refusal settled, or, if settling it fails in turn (the list read again after a
+    // sign-in, say), that failure said: nothing is left unhandled, and the page says why.
+    const settle = async (err, at) => {
+      try {
+        await refused(err, at);
+      } catch (again) {
+        console.error(again);
+        say(again.message, true);
+      }
+    };
 
     // A change, one at a time, its control saying so while it is under way.
     const act = async (control, pendingKey, task) => {
@@ -196,12 +206,7 @@
       try {
         await task(at);
       } catch (err) {
-        try {
-          await refused(err, at);
-        } catch (again) {
-          console.error(again);
-          say(again.message, true);
-        }
+        await settle(err, at);
       } finally {
         busy = false;
         view.removeAttribute('aria-busy');
@@ -307,7 +312,7 @@
         try {
           await load();
         } catch (err) {
-          await refused(err, at);
+          await settle(err, at);
         }
       },
       hide: () => view.classList.add('hidden'),
