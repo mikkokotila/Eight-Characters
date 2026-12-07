@@ -162,6 +162,23 @@ class FirstChart(TypedDict):
     engine: dict[str, Any]
 
 
+def birth_date(date_text: str) -> date:
+    """A date written YYYY-MM-DD, in ASCII digits, that exists."""
+    if _DATE.fullmatch(date_text) is None:
+        raise FirstChartInputError('date must be in YYYY-MM-DD format.')
+    try:
+        return date.fromisoformat(date_text)
+    except ValueError as exc:
+        raise FirstChartInputError(f'{date_text} is not a date that exists.') from exc
+
+
+def clock_time(time_text: str) -> time:
+    """A time written HH:MM or HH:MM:SS, in ASCII digits."""
+    if _TIME.fullmatch(time_text) is None:
+        raise FirstChartInputError('time must be in HH:MM or HH:MM:SS format.')
+    return time.fromisoformat(time_text)
+
+
 def parse_first_birth(
     date_text: str,
     time_text: str | None,
@@ -171,21 +188,14 @@ def parse_first_birth(
     """The birth, checked: a date that exists within the engine's years, a time in
     HH:MM or HH:MM:SS, a zone the engine knows, a time only with a place, and a Zi-hour
     convention the engine has."""
-    if _DATE.fullmatch(date_text) is None:
-        raise FirstChartInputError('date must be in YYYY-MM-DD format.')
-    try:
-        day = date.fromisoformat(date_text)
-    except ValueError as exc:
-        raise FirstChartInputError(f'{date_text} is not a date that exists.') from exc
+    day = birth_date(date_text)
     if not MIN_SUPPORTED_YEAR <= day.year <= MAX_SUPPORTED_YEAR:
         raise FirstChartInputError(
             f'Date out of supported range ({MIN_SUPPORTED_YEAR}-{MAX_SUPPORTED_YEAR}).'
         )
     clock = None
     if time_text is not None:
-        if _TIME.fullmatch(time_text) is None:
-            raise FirstChartInputError('time must be in HH:MM or HH:MM:SS format.')
-        clock = time.fromisoformat(time_text)
+        clock = clock_time(time_text)
         if place is None:
             raise FirstChartInputError('A birth time needs the birthplace.')
     if place is not None:

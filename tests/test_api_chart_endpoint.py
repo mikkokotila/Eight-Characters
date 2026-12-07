@@ -144,5 +144,62 @@ class TestApiChartEndpoint(unittest.TestCase):
         self.assertIn('day_stem', payload['detail'])
 
 
+CHART = {
+    'date': '1988-02-04',
+    'time': '16:30',
+    'hour_stem': '壬',
+    'hour_branch': '申',
+    'day_stem': '己',
+    'day_branch': '丑',
+    'month_stem': '癸',
+    'month_branch': '丑',
+    'year_stem': '丁',
+    'year_branch': '卯',
+}
+
+
+class TestApiChartRefusesInvalidInput(unittest.TestCase):
+    # #60: a language the chart has not, an unknown field and a loose clock time are
+    # refused, not drawn as something else.
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.client = signed_in_client(cls)
+
+    def test_a_request_without_lang_is_answered_in_english(self) -> None:
+        # Not in Finnish, as it was: the app's languages are English and Chinese.
+        answers = {
+            lang: self.client.post(
+                '/api/chart', json=CHART if lang is None else {**CHART, 'lang': lang}
+            ).json()
+            for lang in (None, 'en', 'fi')
+        }
+        self.assertEqual(answers[None], answers['en'])
+        self.assertNotEqual(answers[None], answers['fi'])
+
+    def test_a_language_it_does_not_have(self) -> None:
+        response = self.client.post('/api/chart', json={**CHART, 'lang': 'xx'})
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('lang', response.json()['detail'])
+
+    def test_an_unknown_field(self) -> None:
+        response = self.client.post('/api/chart', json={**CHART, 'language': 'en'})
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('language', response.json()['detail'])
+
+    def test_a_loose_clock_time(self) -> None:
+        response = self.client.post('/api/chart', json={**CHART, 'time': '7:5'})
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(
+            response.json()['detail'], 'time must be in HH:MM or HH:MM:SS format.'
+        )
+
+    def test_a_date_that_does_not_exist(self) -> None:
+        response = self.client.post('/api/chart', json={**CHART, 'date': '1988-02-30'})
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(
+            response.json()['detail'], '1988-02-30 is not a date that exists.'
+        )
+
+
 if __name__ == '__main__':
     unittest.main()

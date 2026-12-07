@@ -92,7 +92,7 @@
       <div class="field-group location-group">
         <label for="location" id="location-label" data-i18n="label_location">Birthplace</label>
         <div class="location-search-wrap">
-          <input type="text" id="location" name="location" placeholder="City" data-i18n-placeholder="placeholder_city" autocomplete="off"
+          <input type="text" id="location" name="location" placeholder="City" data-i18n-placeholder="placeholder_city" autocomplete="off" maxlength="200"
             role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="location-suggestions" aria-describedby="location-status" required>
           <div id="location-suggestions" class="location-suggestions hidden" role="listbox" aria-labelledby="location-label"></div>
         </div>
@@ -410,7 +410,7 @@
         <div class="field-group location-group">
           <label for="today-location" id="today-location-label" data-i18n="settings_place_search">Find a place</label>
           <div class="location-search-wrap">
-            <input type="text" id="today-location" autocomplete="off" spellcheck="false" role="combobox"
+            <input type="text" id="today-location" maxlength="200" autocomplete="off" spellcheck="false" role="combobox"
               aria-autocomplete="list" aria-expanded="false" aria-controls="today-location-suggestions"
               aria-describedby="today-location-status today-place-note">
             <div id="today-location-suggestions" class="location-suggestions hidden" role="listbox"
@@ -504,7 +504,7 @@
         <div class="field-group location-group">
           <label for="settings-location" id="settings-location-label" data-i18n="settings_place_search">Find a place</label>
           <div class="location-search-wrap">
-            <input type="text" id="settings-location" autocomplete="off" spellcheck="false" role="combobox"
+            <input type="text" id="settings-location" maxlength="200" autocomplete="off" spellcheck="false" role="combobox"
               aria-autocomplete="list" aria-expanded="false" aria-controls="settings-location-suggestions"
               aria-describedby="settings-location-status">
             <div id="settings-location-suggestions" class="location-suggestions hidden" role="listbox"
