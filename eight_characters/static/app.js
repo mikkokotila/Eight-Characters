@@ -3141,7 +3141,13 @@ document.addEventListener('DOMContentLoaded', () => {
       addressForm('replaceState');
     }
   };
-  window.addEventListener('popstate', followAddress);
+  // Back, Forward or a typed address is the reader's own move to another page: the
+  // account's window, open over the page left, closes with it (a sign-in it asked for
+  // is then no longer wanted, as the page that wanted it is gone).
+  window.addEventListener('popstate', () => {
+    if (account.isOpen()) accountDialog.close();
+    followAddress();
+  });
   // The comparison sets both its charts' language, as the account sets the page's: a
   // chart on its way takes it too, and a frame that shows no chart (its form, saying
   // why) asks for none.
