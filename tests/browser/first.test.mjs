@@ -385,8 +385,11 @@ for (const profile of profiles) {
       await page.goto(new URL('/#save?as=mine', process.env.EC_BASE_URL).href);
       await page.locator('#save-note').waitFor({ state: 'visible' });
       assert.equal(await page.locator('#time-unknown').isVisible(), false);
-      // The plain form offers it again.
+      // The plain form offers it again. Cancel goes back to Saved charts, which reads the
+      // account's settings and the schools: they are waited for, as another address loaded
+      // with them on their way cuts them off, which WebKit reports as errors.
       await page.locator('#save-cancel').click();
+      await page.locator('#settings-view[data-part="charts"]:not([aria-busy])').waitFor({ state: 'visible' });
       await page.goto(new URL('/', process.env.EC_BASE_URL).href);
       await page.locator('#input-view').waitFor({ state: 'visible' });
       assert.equal(await page.locator('#time-unknown').isVisible(), true);

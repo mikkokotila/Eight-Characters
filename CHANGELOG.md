@@ -62,6 +62,9 @@
   full character (the nightly run's other Chromium failure, #193).
 - The birth fields' shared height is read once the form is at rest: read as its view slid
   into place, one field measured 47.99994px (the full browser suite's Chromium phone run).
+- The first chart's test of a saved birth waits for Saved charts, where Cancel goes, to
+  finish reading before it loads the bare address: loaded with those reads on their way, it
+  cut them off, which WebKit reports as page errors (the full browser suite's WebKit run).
 - The account test that Back, Forward or a typed address closes the account's window
   goes with that behavior; the session tests that go Back and Forward with the window
   open pass in WebKit again.
