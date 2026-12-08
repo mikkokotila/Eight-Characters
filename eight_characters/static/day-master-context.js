@@ -261,7 +261,7 @@
         roots: rootsLabel,
         roles: t('roles_title'),
       };
-      const withReadings = (note) => [note, canon.note()].filter(Boolean).join(' ');
+      const withReadings = (note) => [note, canon.note()].filter(Boolean).join(window.EC_I18N.joiner());
       natal = { data, rootPillars, rootsLabel, withReadings };
       pages = {
         // The month's page is called as its topic is (Chou month), the page each topic

@@ -1,8 +1,0 @@
-services:
-  - type: web
-    name: eight-characters
-    runtime: docker
-    region: frankfurt
-    plan: starter
-    autoDeploy: true
-    healthCheckPath: /

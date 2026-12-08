@@ -110,6 +110,7 @@ from eight_characters.school_presets import (
     SeasonSchool,
     TransitSchool,
 )
+from eight_characters.security_headers import SecurityHeaders
 from eight_characters.ten_gods import (
     DAY_MASTER,
     DayMasterName,
@@ -174,6 +175,7 @@ app = FastAPI(title='Eightchord', lifespan=lifespan)
 app.include_router(account_router)
 app.include_router(admin_router)
 app.include_router(billing_provider_router)
+app.add_middleware(SecurityHeaders)
 
 
 @app.exception_handler(BillingHold)

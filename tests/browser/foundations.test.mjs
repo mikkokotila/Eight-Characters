@@ -536,6 +536,9 @@ for (const profile of profiles) {
     check('the birth-data fields share one height and one text alignment', async (page) => {
       await openChart(page, { lang: 'en' });
       await press(page, '#back-btn');
+      // The form comes in moving (its view slides up into place): its fields are measured
+      // at rest, as a field read mid-slide can measure a float's error from the others.
+      await settled(page);
       const fields = await page.locator('#date, #time, #location').evaluateAll((inputs) => inputs.map((input) => ({
         height: input.getBoundingClientRect().height, align: getComputedStyle(input).textAlign,
       })));

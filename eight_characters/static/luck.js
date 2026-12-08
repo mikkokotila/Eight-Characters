@@ -688,7 +688,7 @@
         ${luck.chart.canon.luckSettles(decade.sequence, labelIn(decade))}
         <h4 id="luck-elements-heading" class="panel-subheading luck-subheading">${esc(t('luck_elements', { count: CHARACTERS[phase] }))}</h4>
         ${elementsMarkup(decade, phase)}
-        <p class="relationship-note">${esc([t('luck_note'), luck.chart.canon.note(), luck.chart.canon.luckNote()].filter(Boolean).join(' '))}</p>`;
+        <p class="relationship-note">${esc([t('luck_note'), luck.chart.canon.note(), luck.chart.canon.luckNote()].filter(Boolean).join(window.EC_I18N.joiner()))}</p>`;
     };
 
     // ── The life grid (life.js) ──

@@ -22,7 +22,7 @@
   const create = ({ root, translate: t, escape: esc, spot, canon, makePage, branchMarkup, evidenceMarkup, show }) => {
     const detail = root.querySelector('#context-detail');
     if (!detail || !spot || !canon || typeof show !== 'function') throw new Error('Roles view is incomplete.');
-    const withReadings = (note) => [note, canon.note()].filter(Boolean).join(' ');
+    const withReadings = (note) => [note, canon.note()].filter(Boolean).join(window.EC_I18N.joiner());
     let profile;
     let chart = {};
     let roleMap = {};

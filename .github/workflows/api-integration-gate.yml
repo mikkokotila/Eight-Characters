@@ -1,6 +1,8 @@
 name: api-integration-gate
 
 on:
+  push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -21,7 +23,9 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -e .
+          python -m pip install --no-deps -r requirements.lock
+          python -m pip install --no-deps -e .
+          python -m pip check
 
       - name: Run API integration tests
         run: |
@@ -46,4 +50,5 @@ jobs:
             tests.test_api_evolution_controls_endpoint \
             tests.test_schools \
             tests.test_structure \
-            tests.test_api_today
+            tests.test_api_today \
+            tests.test_security_headers

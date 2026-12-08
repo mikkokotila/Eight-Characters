@@ -1,6 +1,6 @@
 # User Docs
 
-This folder contains practical user documentation for running and using the Ba Zi backend.
+This folder contains practical user documentation for running and using Eightchord, the app and its API.
 
 ## Start Here
 

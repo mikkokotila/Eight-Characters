@@ -40,7 +40,7 @@ The chart lives in the address's fragment, the part after `#`:
   from a role's page), `relationships`, `relationships/<id>` (the API's
   relationship id), `pillar/<pillar>` (a pillar's exact changes), `luck/before`
   or `luck/<decade>/<stem|branch>` (a decade's page at a phase, in a chart with
-  a gender), or, in an English chart, `day-master` (the Day Master's page of
+  a gender), or, in an English or Chinese chart, `day-master` (the Day Master's page of
   [readings](Standard-Readings.md)). Which readings are open is a reader's own
   and not part of the link.
 

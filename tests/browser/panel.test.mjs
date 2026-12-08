@@ -243,12 +243,15 @@ for (const profile of profiles) {
       it('a note holds 60–75 characters to the line where there is room, never more than 75, and in Chinese 28–35', {
         timeout: 90000,
       }, () => withPage(profile, async (page) => {
-        // A line of Chinese is counted in its full-width characters, which take an em each: the
-        // same 35em holds about half as many as a line of English, and no space ends a line. A
-        // line breaks before punctuation that may not begin one, so it can end a little short.
+        // A line of Chinese is measured in ems, the width a full-width character takes: the
+        // same 35em holds about half as many characters as a line of English. A digit or a
+        // Latin letter in it takes less than an em, so it is measured, not counted, and a
+        // space a line ends on takes no room. A line breaks before punctuation that may not
+        // begin one, so it can end a little short.
         const MEASURE = { en: [60, 75], zh: [28, 35] };
-        const perLine = (page, lang) => page.locator('#chart-panel').evaluate((panel, spaced) => {
+        const perLine = (page, lang) => page.locator('#chart-panel').evaluate((panel, chinese) => {
           const note = [...panel.querySelectorAll('.relationship-note')].find((node) => node.checkVisibility());
+          const em = parseFloat(getComputedStyle(note).fontSize);
           const range = document.createRange();
           const lines = new Map();
           const text = note.firstChild;
@@ -256,11 +259,18 @@ for (const profile of profiles) {
             range.setStart(text, i);
             range.setEnd(text, i + 1);
             const rect = range.getClientRects()[0];
-            if (rect) lines.set(Math.round(rect.top), (lines.get(Math.round(rect.top)) ?? 0) + 1);
+            if (!rect) continue;
+            const line = lines.get(Math.round(rect.top)) ?? { count: 0, ems: 0, endsOnSpace: 0 };
+            line.count += 1;
+            line.ems += rect.width / em;
+            line.endsOnSpace = /\s/.test(text.data[i]) ? rect.width / em : 0;
+            lines.set(Math.round(rect.top), line);
           }
           // In English the count includes the space that ends each line but the last.
-          return [...lines.values()].map((count, i, all) => (spaced && i < all.length - 1 ? count - 1 : count));
-        }, lang === 'en');
+          return [...lines.values()].map((line, i, all) => (chinese
+            ? Math.round((line.ems - line.endsOnSpace) * 10) / 10
+            : (i < all.length - 1 ? line.count - 1 : line.count)));
+        }, lang === 'zh');
         const failures = [];
         for (const lang of ['en', 'zh']) {
           // A sheet the width of a tablet, and the panel beside the chart.

@@ -1,7 +1,7 @@
 # Readings in Standard mode
 
-In an English chart, the pages the chart already has read what the canon,
-`canon/Taxonomy.md`, says of this chart. The engine chooses the passages that
+In an English or Chinese chart, the pages the chart already has read what the canon,
+`canon/Taxonomy.md` (or, in Chinese, `canon/zh/Taxonomy.md`), says of this chart. The engine chooses the passages that
 apply, from the Day Master, each pillar's stem and branch, the life stages and
 the relationships it finds. The words are the canon's: nothing rewrites,
 shortens or rephrases them, and nothing in them assesses strength or predicts.
