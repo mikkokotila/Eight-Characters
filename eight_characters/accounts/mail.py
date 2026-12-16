@@ -24,6 +24,7 @@ from markupsafe import Markup
 
 from eight_characters.accounts.records import Language
 from eight_characters.accounts.signin import CODE_LIFETIME, CodeMessage, MessageKind
+from eight_characters.accounts.store import INVITATION_LIFETIME
 
 SMTP_TIMEOUT_SECONDS: Final = 20.0
 _MINUTES: Final = int(CODE_LIFETIME.total_seconds() // 60)
@@ -162,6 +163,48 @@ def render(message: CodeMessage, sender: str, origin: str) -> EmailMessage:
     email = _addressed(sender, message.email, subject.format(code=shown))
     email.set_content(body.format(code=shown, origin=origin))
     return email
+
+
+_INVITATION: Final[dict[Language, tuple[str, str]]] = {
+    'en': (
+        'An invitation to pair your charts on Eightchord',
+        '{inviter} invited you to pair your charts on Eightchord.\n\n'
+        'Create a free account or sign in with this email address. In Saved charts, '
+        'choose Accept invitation to save both charts with yours marked as your own '
+        'and the other as your partner’s. The two accounts stay independent.\n\n'
+        '{link}\n\nThis invitation expires in {days} days. If you weren’t expecting it, '
+        'you can ignore this email.\n',
+    ),
+    'zh': (
+        '在 Eightchord 上配对命盘的邀请',
+        '{inviter} 邀请你在 Eightchord 上配对命盘。\n\n'
+        '请用此邮箱免费创建账户或登录。在“已保存的命盘”中选择“接受邀请”，'
+        '即可保存两张命盘，自动标记你的命盘，并与对方的命盘配对。两个账户保持独立。\n\n'
+        '{link}\n\n邀请在 {days} 天内有效。如果你没有预期收到这封邮件，可以忽略它。\n',
+    ),
+    'fi': (
+        'Kutsu yhdistää karttanne Eightchordissa',
+        '{inviter} kutsuu sinut yhdistämään karttanne Eightchordissa.\n\n'
+        'Luo ilmainen tili tai kirjaudu tällä sähköpostiosoitteella. Valitse '
+        'tallennetuista kartoista Hyväksy kutsu. Molemmat kartat tallennetaan '
+        'parina ja omasi merkitään omaksi kartaksesi. Tilit pysyvät erillisinä.\n\n'
+        '{link}\n\nKutsu on voimassa {days} päivää. Jos et odottanut kutsua, '
+        'voit jättää viestin huomiotta.\n',
+    ),
+}
+
+
+def render_invitation(
+    sender: str, origin: str, inviter: str, recipient: str, language: Language
+) -> EmailMessage:
+    subject, body = _INVITATION[language]
+    message = _addressed(sender, recipient, subject)
+    message.set_content(
+        body.format(
+            inviter=inviter, link=f'{origin}/#charts', days=INVITATION_LIFETIME.days
+        )
+    )
+    return message
 
 
 # ── The welcome email ──

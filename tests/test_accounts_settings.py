@@ -19,6 +19,7 @@ import pyrage
 
 from eight_characters.accounts import store as store_module
 from eight_characters.accounts.backup import run_backup
+from eight_characters.accounts.mail import MailError
 from eight_characters.accounts.plans import LIMITS, PlanLimits, check_limits
 from eight_characters.accounts.records import (
     CHART_LIMIT,
@@ -1728,6 +1729,16 @@ class TestSettingsApi(unittest.TestCase):
                 {'key': self.key, 'charts': [chart, '5' * 32]},
             ),
             ('DELETE', f'/api/account/couples/{couple}', {'key': self.key}),
+            (
+                'POST',
+                f'/api/account/couples/{couple}/invite',
+                {'key': self.key, 'email': 'new@example.com'},
+            ),
+            (
+                'POST',
+                f'/api/account/invitations/{couple}',
+                {'key': self.key, 'accept': True},
+            ),
             ('DELETE', f'/api/account/charts/{chart}', {'key': self.key}),
             (
                 'PUT',
@@ -1907,6 +1918,98 @@ class TestSettingsApi(unittest.TestCase):
             'DELETE', f'/api/account/charts/{partner}', {'key': self.key}
         )
         self.assertEqual([chart['id'] for chart in removed.json()['charts']], [mine])
+
+    def paired(self) -> str:
+        mine = self.save(BIRTH)
+        partner = self.save(PARTNER)
+        self.write('PUT', '/api/account/my-chart', {'key': self.key, 'chart': mine})
+        pair = self.write(
+            'POST', '/api/account/couples', {'key': self.key, 'charts': [mine, partner]}
+        )
+        return f'/api/account/couples/{pair.json()["couples"][0]["id"]}/invite'
+
+    def test_invite_a_new_account_and_pair_just_these_two_charts(self) -> None:
+        path = self.paired()
+        self.save(born(4))
+        self.accounts.store.put_place(self.user.id, LISBON, self.read())
+        before = self.client.get('/api/account/settings').json()
+        address = 'newpartner@example.com'
+        sent = self.write(
+            'POST', path, {'key': self.key, 'email': ' NewPartner@example.com '}
+        )
+        self.assertEqual(sent.status_code, 200, sent.text)
+        self.assertEqual(sent.json(), before)
+        self.assertIsNone(self.accounts.store.user_by_email(address))
+        (message,) = mails_to(self.accounts.config.database.parent, address)
+        body = message.get_content()
+        self.assertIn(self.user.email, body)
+        self.assertIn(f'{self.accounts.config.origin}/#charts', body)
+        for birth in (BIRTH, PARTNER):
+            self.assertNotIn(birth.date, body)
+        sent_export = self.accounts.store.account_data(self.user.id)[
+            'partner_invitations'
+        ]['sent']
+        self.assertEqual(sent_export[0]['email'], address)
+
+        recipient = site_client()
+        sign_in(recipient, self.accounts, address)
+        initial = recipient.get('/api/account/settings').json()
+        self.assertEqual(initial['charts'], [])
+        (invitation,) = initial['invitations']
+        self.assertEqual(invitation['from'], self.user.email)
+        answer = recipient.post(
+            f'/api/account/invitations/{invitation["id"]}',
+            json={
+                'key': initial['key'],
+                'updated_at': None,
+                'accept': True,
+            },
+        )
+        self.assertEqual(answer.status_code, 200, answer.text)
+        kept = recipient.get('/api/account/settings').json()
+        self.assertEqual(answer.json(), kept)
+        self.assertNotIn('invitations', kept)
+        own, other = kept['charts']
+        self.assertEqual(own['date'], PARTNER.date)
+        self.assertEqual(other['date'], BIRTH.date)
+        self.assertEqual(kept['my_chart'], own['id'])
+        self.assertEqual(kept['couples'][0]['charts'], [own['id'], other['id']])
+        self.assertIsNone(kept['place'])
+        self.assertEqual(self.client.get('/api/account/settings').json(), before)
+
+    def test_invitation_checks_and_mail_failures(self) -> None:
+        path = self.paired()
+        recipient = self.accounts.store.create_user('alreadyhere@example.com', 'zh')
+
+        def invite(address: str) -> Any:
+            return self.write('POST', path, {'key': self.key, 'email': address})
+
+        self.assertEqual(invite('invalid').status_code, 400)
+        self.assertEqual(invite(self.user.email.upper()).status_code, 400)
+        with (
+            patch.object(self.accounts.mailer, 'send', side_effect=MailError('Failed')),
+            self.assertLogs('eight_characters.accounts.web', 'ERROR'),
+        ):
+            self.assertEqual(invite(recipient.email).status_code, 502)
+        self.assertEqual(self.accounts.store.invitations(recipient), [])
+        before = self.client.get('/api/account/settings').json()
+        for _ in range(self.accounts.config.limits.per_address - 1):
+            self.assertEqual(invite(recipient.email).json(), before)
+        self.assertEqual(invite(recipient.email).status_code, 429)
+        self.assertEqual(len(self.accounts.store.invitations(recipient)), 1)
+        self.assertIsNone(self.accounts.store.settings(recipient.id))
+        self.assertIn(
+            '邀请',
+            str(
+                mails_to(self.accounts.config.database.parent, recipient.email)[0][
+                    'Subject'
+                ]
+            ),
+        )
+        # The invitation limit has not used up this person's sign-in codes.
+        sign_in(site_client(), self.accounts, recipient.email)
+        self.write('DELETE', '/api/account/my-chart', {'key': self.key})
+        self.assertEqual(invite('someone@example.com').status_code, 404)
 
     def test_what_the_library_cannot_do_is_refused(self) -> None:
         first = self.save(BIRTH)
@@ -2358,7 +2461,7 @@ class TestSettingsApi(unittest.TestCase):
         ).json()['couples'][0]['id']
         self.write('DELETE', f'/api/account/couples/{couple}', {'key': self.key})
         for method, path, body in self.writes(mine, '6' * 32):
-            if path.startswith('/api/account/couples'):
+            if path.startswith(('/api/account/couples', '/api/account/invitations')):
                 continue
             with self.subTest(method=method, path=path):
                 reply = self.write(method, path, body)
