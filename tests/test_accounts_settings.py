@@ -19,6 +19,7 @@ import pyrage
 
 from eight_characters.accounts import store as store_module
 from eight_characters.accounts.backup import run_backup
+from eight_characters.accounts.mail import MailError
 from eight_characters.accounts.plans import LIMITS, PlanLimits, check_limits
 from eight_characters.accounts.records import (
     CHART_LIMIT,
@@ -49,6 +50,7 @@ from eight_characters.accounts.store import (
     CoupleLimit,
     DuplicateChart,
     DuplicateCouple,
+    InvitationRefused,
     SettingsChanged,
     UnknownChart,
     UnknownCouple,
@@ -566,6 +568,124 @@ class StoreCase(unittest.TestCase):
         finally:
             connection.close()
         return several
+
+
+class TestPartnerInvitations(StoreCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.partner = self.store.create_user('partner@example.com', 'zh')
+        _, self.other = self.store.save_chart(self.user.id, PARTNER, None)
+        settings, self.mine = self.store.save_chart(
+            self.user.id, BIRTH, self.read(), mine=True, couple_with=self.other
+        )
+        assert settings is not None
+        self.couple = settings.couples[0].id
+
+    def invite(self, *, sent: bool = True) -> str:
+        invitation = self.store.invite_partner(
+            self.user,
+            self.couple,
+            self.partner.email,
+            self.read(),
+            address_hash='address',
+            client_hash='client',
+            window_start='2026-10-07T11:00:00Z',
+            per_address=5,
+            per_client=20,
+        )
+        self.store.finish_invitation(invitation, sent=sent)
+        return invitation
+
+    def test_only_the_recipient_can_accept_once_and_without_duplicates(self) -> None:
+        invitation = self.invite()
+        with self.assertRaises(SettingsChanged):
+            self.store.answer_invitation(
+                self.user.id, invitation, self.read(), accept=True
+            )
+        existing, mine = self.store.save_chart(
+            self.partner.id, replace(PARTNER, name='My name'), None, mine=True
+        )
+        assert existing is not None
+        accepted = self.store.answer_invitation(
+            self.partner.id, invitation, existing.updated_at, accept=True
+        )
+        assert accepted is not None
+        self.assertEqual(accepted.my_chart, mine)
+        self.assertEqual(accepted.charts[0], existing.charts[0])
+        self.assertEqual(accepted.charts[1].birth, BIRTH)
+        self.assertNotEqual(accepted.charts[1].id, self.mine)
+        self.assertIsNotNone(accepted.couple_between(mine, accepted.charts[1].id))
+        with self.assertRaises(SettingsChanged):
+            self.store.answer_invitation(
+                self.partner.id, invitation, accepted.updated_at, accept=True
+            )
+        self.assertEqual(
+            self.store.answer_invitation(
+                self.partner.id, self.invite(), accepted.updated_at, accept=True
+            ),
+            accepted,
+        )
+
+    def test_an_existing_own_chart_is_never_replaced(self) -> None:
+        existing, _ = self.store.save_chart(self.partner.id, born(3), None, mine=True)
+        assert existing is not None
+        invitation = self.invite()
+        with self.assertRaises(InvitationRefused):
+            self.store.answer_invitation(
+                self.partner.id, invitation, existing.updated_at, accept=True
+            )
+        self.assertEqual(self.store.settings(self.partner.id), existing)
+        self.store.answer_invitation(
+            self.partner.id, invitation, existing.updated_at, accept=False
+        )
+        self.assertEqual(self.store.invitations(self.partner), [])
+        self.assertEqual(self.store.settings(self.partner.id), existing)
+
+    def test_a_full_library_rolls_back_both_charts_and_keeps_the_invitation(
+        self,
+    ) -> None:
+        limited = AccountStore.open(
+            self.path, clock=self.clock, limits={**LIMITS, 'free': PlanLimits(None, 1)}
+        )
+        invitation = self.invite()
+        with self.assertRaises(ChartLimit):
+            limited.answer_invitation(self.partner.id, invitation, None, accept=True)
+        self.assertIsNone(self.store.settings(self.partner.id))
+        self.assertEqual(self.store.invitations(self.partner)[0]['id'], invitation)
+
+    def test_only_the_latest_live_invitation_can_be_accepted(self) -> None:
+        self.invite(sent=False)
+        self.assertEqual(self.store.invitations(self.partner), [])
+        previous = self.invite()
+        latest = self.invite()
+        with self.assertRaises(SettingsChanged):
+            self.store.answer_invitation(self.partner.id, previous, None, accept=True)
+        self.clock.advance(7 * 86400)
+        self.assertEqual(self.store.invitations(self.partner), [])
+        with self.assertRaises(SettingsChanged):
+            self.store.answer_invitation(self.partner.id, latest, None, accept=True)
+
+    def test_only_changes_to_the_pair_revoke_an_invitation(self) -> None:
+        invitation = self.invite()
+        self.store.put_place(self.user.id, LISBON, self.read())
+        self.assertEqual(self.store.invitations(self.partner)[0]['id'], invitation)
+        self.store.update_chart(self.user.id, self.other, born(3), self.read())
+        self.assertEqual(self.store.invitations(self.partner), [])
+        self.invite()
+        self.store.set_my_chart(self.user.id, self.other, self.read())
+        self.assertEqual(self.store.invitations(self.partner), [])
+        self.invite()
+        self.store.delete_couple(self.user.id, self.couple, self.read())
+        self.assertEqual(self.store.invitations(self.partner), [])
+
+    def test_deleted_accounts_leave_no_invitation(self) -> None:
+        self.invite()
+        self.store.delete_user(self.partner.id)
+        self.partner = self.store.create_user(self.partner.email, 'en')
+        self.assertEqual(self.store.invitations(self.partner), [])
+        self.invite()
+        self.store.delete_user(self.user.id)
+        self.assertEqual(self.store.invitations(self.partner), [])
 
 
 class TestSettingsStore(StoreCase):
@@ -1609,6 +1729,16 @@ class TestSettingsApi(unittest.TestCase):
                 {'key': self.key, 'charts': [chart, '5' * 32]},
             ),
             ('DELETE', f'/api/account/couples/{couple}', {'key': self.key}),
+            (
+                'POST',
+                f'/api/account/couples/{couple}/invite',
+                {'key': self.key, 'email': 'new@example.com'},
+            ),
+            (
+                'POST',
+                f'/api/account/invitations/{couple}',
+                {'key': self.key, 'accept': True},
+            ),
             ('DELETE', f'/api/account/charts/{chart}', {'key': self.key}),
             (
                 'PUT',
@@ -1788,6 +1918,98 @@ class TestSettingsApi(unittest.TestCase):
             'DELETE', f'/api/account/charts/{partner}', {'key': self.key}
         )
         self.assertEqual([chart['id'] for chart in removed.json()['charts']], [mine])
+
+    def paired(self) -> str:
+        mine = self.save(BIRTH)
+        partner = self.save(PARTNER)
+        self.write('PUT', '/api/account/my-chart', {'key': self.key, 'chart': mine})
+        pair = self.write(
+            'POST', '/api/account/couples', {'key': self.key, 'charts': [mine, partner]}
+        )
+        return f'/api/account/couples/{pair.json()["couples"][0]["id"]}/invite'
+
+    def test_invite_a_new_account_and_pair_just_these_two_charts(self) -> None:
+        path = self.paired()
+        self.save(born(4))
+        self.accounts.store.put_place(self.user.id, LISBON, self.read())
+        before = self.client.get('/api/account/settings').json()
+        address = 'newpartner@example.com'
+        sent = self.write(
+            'POST', path, {'key': self.key, 'email': ' NewPartner@example.com '}
+        )
+        self.assertEqual(sent.status_code, 200, sent.text)
+        self.assertEqual(sent.json(), before)
+        self.assertIsNone(self.accounts.store.user_by_email(address))
+        (message,) = mails_to(self.accounts.config.database.parent, address)
+        body = message.get_content()
+        self.assertIn(self.user.email, body)
+        self.assertIn(f'{self.accounts.config.origin}/#charts', body)
+        for birth in (BIRTH, PARTNER):
+            self.assertNotIn(birth.date, body)
+        sent_export = self.accounts.store.account_data(self.user.id)[
+            'partner_invitations'
+        ]['sent']
+        self.assertEqual(sent_export[0]['email'], address)
+
+        recipient = site_client()
+        sign_in(recipient, self.accounts, address)
+        initial = recipient.get('/api/account/settings').json()
+        self.assertEqual(initial['charts'], [])
+        (invitation,) = initial['invitations']
+        self.assertEqual(invitation['from'], self.user.email)
+        answer = recipient.post(
+            f'/api/account/invitations/{invitation["id"]}',
+            json={
+                'key': initial['key'],
+                'updated_at': None,
+                'accept': True,
+            },
+        )
+        self.assertEqual(answer.status_code, 200, answer.text)
+        kept = recipient.get('/api/account/settings').json()
+        self.assertEqual(answer.json(), kept)
+        self.assertNotIn('invitations', kept)
+        own, other = kept['charts']
+        self.assertEqual(own['date'], PARTNER.date)
+        self.assertEqual(other['date'], BIRTH.date)
+        self.assertEqual(kept['my_chart'], own['id'])
+        self.assertEqual(kept['couples'][0]['charts'], [own['id'], other['id']])
+        self.assertIsNone(kept['place'])
+        self.assertEqual(self.client.get('/api/account/settings').json(), before)
+
+    def test_invitation_checks_and_mail_failures(self) -> None:
+        path = self.paired()
+        recipient = self.accounts.store.create_user('alreadyhere@example.com', 'zh')
+
+        def invite(address: str) -> Any:
+            return self.write('POST', path, {'key': self.key, 'email': address})
+
+        self.assertEqual(invite('invalid').status_code, 400)
+        self.assertEqual(invite(self.user.email.upper()).status_code, 400)
+        with (
+            patch.object(self.accounts.mailer, 'send', side_effect=MailError('Failed')),
+            self.assertLogs('eight_characters.accounts.web', 'ERROR'),
+        ):
+            self.assertEqual(invite(recipient.email).status_code, 502)
+        self.assertEqual(self.accounts.store.invitations(recipient), [])
+        before = self.client.get('/api/account/settings').json()
+        for _ in range(self.accounts.config.limits.per_address - 1):
+            self.assertEqual(invite(recipient.email).json(), before)
+        self.assertEqual(invite(recipient.email).status_code, 429)
+        self.assertEqual(len(self.accounts.store.invitations(recipient)), 1)
+        self.assertIsNone(self.accounts.store.settings(recipient.id))
+        self.assertIn(
+            '邀请',
+            str(
+                mails_to(self.accounts.config.database.parent, recipient.email)[0][
+                    'Subject'
+                ]
+            ),
+        )
+        # The invitation limit has not used up this person's sign-in codes.
+        sign_in(site_client(), self.accounts, recipient.email)
+        self.write('DELETE', '/api/account/my-chart', {'key': self.key})
+        self.assertEqual(invite('someone@example.com').status_code, 404)
 
     def test_what_the_library_cannot_do_is_refused(self) -> None:
         first = self.save(BIRTH)
@@ -2239,7 +2461,7 @@ class TestSettingsApi(unittest.TestCase):
         ).json()['couples'][0]['id']
         self.write('DELETE', f'/api/account/couples/{couple}', {'key': self.key})
         for method, path, body in self.writes(mine, '6' * 32):
-            if path.startswith('/api/account/couples'):
+            if path.startswith(('/api/account/couples', '/api/account/invitations')):
                 continue
             with self.subTest(method=method, path=path):
                 reply = self.write(method, path, body)

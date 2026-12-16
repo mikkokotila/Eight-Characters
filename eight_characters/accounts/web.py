@@ -55,6 +55,7 @@ from eight_characters.accounts.mail import (
     MailError,
     SmtpTransport,
     render,
+    render_invitation,
     render_welcome,
 )
 from eight_characters.accounts.person_check import (
@@ -100,6 +101,8 @@ from eight_characters.accounts.store import (
     DuplicateChart,
     DuplicateCouple,
     EmailTaken,
+    InvitationLimit,
+    InvitationRefused,
     SettingsChanged,
     UnknownChart,
     UnknownCouple,
@@ -666,6 +669,14 @@ class SettingsRequest(BaseModel):
     updated_at: str | None
 
 
+class InviteRequest(SettingsRequest):
+    email: str
+
+
+class InvitationAnswer(SettingsRequest):
+    accept: bool
+
+
 # A saved chart's or a couple's id: 32 lowercase hex digits (records.new_id).
 ID_PATTERN: Final = r'^[0-9a-f]{32}$'
 ChartId = Annotated[str, PathPart(pattern=ID_PATTERN)]
@@ -780,6 +791,7 @@ class SettingsView(TypedDict):
     updated_at: str | None
     key: str
     billing: NotRequired[BillingView]
+    invitations: NotRequired[list[dict[str, str]]]
 
 
 class SavedReply(SettingsView):
@@ -830,6 +842,9 @@ def _settings_reply(
 ) -> SettingsView:
     billing, limits = _capacity_view(accounts, user)
     reply = settings_view(user, settings, limits)
+    invitations = accounts.store.invitations(user)
+    if invitations:
+        reply['invitations'] = invitations
     if billing is not None:
         reply['billing'] = billing
     return reply
@@ -1503,7 +1518,13 @@ def _store_change(change: Callable[[], _Changed]) -> _Changed:
         raise HTTPException(status_code=412, detail=SETTINGS_CHANGED) from exc
     except (UnknownChart, UnknownCouple) as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
-    except (ChartLimit, CoupleLimit, DuplicateChart, DuplicateCouple) as exc:
+    except (
+        ChartLimit,
+        CoupleLimit,
+        DuplicateChart,
+        DuplicateCouple,
+        InvitationRefused,
+    ) as exc:
         # Not 409: the page reads a 409 as another account signed in meanwhile.
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -1687,6 +1708,92 @@ def pair_charts(
         user,
         lambda: accounts.store.add_couple(
             user.id, (payload.charts[0], payload.charts[1]), payload.updated_at
+        ),
+    )
+
+
+@router.post('/couples/{couple_id}/invite')
+def invite_partner(
+    couple_id: ChartId,
+    payload: InviteRequest,
+    request: Request,
+    current: SessionDependency,
+    accounts: AccountsDependency,
+) -> SettingsView:
+    """Invite an address without disclosing whether it has an account."""
+    _same_origin(request, accounts)
+    user = _signed_in(current).user
+    _named(user, payload.key)
+    try:
+        address = normalize_email(payload.email)
+    except RecordError as exc:
+        raise AccountRefused('bad_email', str(exc)) from exc
+    config = accounts.config
+    client = client_of(request, accounts)
+
+    # Separate counters so invitations cannot exhaust the recipient's sign-in codes.
+    def digest(kind: str, value: str) -> str:
+        return hmac.new(
+            config.secret_key, f'invite-{kind}\x00{value}'.encode(), hashlib.sha256
+        ).hexdigest()
+
+    try:
+        invitation = _store_change(
+            lambda: accounts.store.invite_partner(
+                user,
+                couple_id,
+                address,
+                payload.updated_at,
+                address_hash=digest('address', address),
+                client_hash=digest('client', client),
+                window_start=timestamp(accounts.clock() - REQUEST_WINDOW),
+                per_address=config.limits.per_address,
+                per_client=config.limits.per_client,
+            )
+        )
+    except InvitationLimit as exc:
+        raise HTTPException(
+            status_code=429,
+            detail=str(exc),
+            headers={'Retry-After': str(int(REQUEST_WINDOW.total_seconds()))},
+        ) from exc
+    recipient = accounts.store.user_by_email(address)
+    try:
+        accounts.mailer.send(
+            render_invitation(
+                config.mail_from,
+                config.origin,
+                user.email,
+                address,
+                user.language if recipient is None else recipient.language,
+            )
+        )
+    except MailError as exc:
+        accounts.store.finish_invitation(invitation, sent=False)
+        logger.error('A partner invitation could not be sent: %s', exc)
+        raise HTTPException(
+            status_code=502, detail='The invitation could not be sent.'
+        ) from exc
+    _store_change(lambda: accounts.store.finish_invitation(invitation, sent=True))
+    return _settings_reply(accounts, user, accounts.store.settings(user.id))
+
+
+@router.post('/invitations/{invitation_id}')
+def answer_invitation(
+    invitation_id: ChartId,
+    payload: InvitationAnswer,
+    request: Request,
+    current: SessionDependency,
+    accounts: AccountsDependency,
+) -> SettingsView:
+    _same_origin(request, accounts)
+    user = _signed_in(current).user
+    _named(user, payload.key)
+    return _changed(
+        accounts,
+        user,
+        lambda: accounts.store.answer_invitation(
+            user.id, invitation_id, payload.updated_at, accept=payload.accept
         ),
     )
 

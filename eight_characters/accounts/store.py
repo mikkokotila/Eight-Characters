@@ -169,10 +169,34 @@ LEGACY_MIGRATIONS: Final[tuple[tuple[str, ...], ...]] = (
 # statements are code (_accept_chinese, _move_finnish_accounts), as schema 5's checks
 # are: none is a statement on its own.
 LANGUAGE_SCHEMA_VERSION: Final = 6
+INVITATION_SCHEMA_VERSION: Final = 7
+INVITATION_LIFETIME: Final = timedelta(days=7)
+_INVITATIONS: Final = (
+    """
+    CREATE TABLE partner_invitations (
+        id TEXT PRIMARY KEY,
+        inviter TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        couple TEXT NOT NULL,
+        email TEXT NOT NULL,
+        expires_at TEXT NOT NULL,
+        sent INTEGER NOT NULL CHECK (sent IN (0, 1)),
+        UNIQUE (inviter, couple)
+    ) STRICT
+    """,
+    'CREATE INDEX invitations_by_email ON partner_invitations (email)',
+    """
+    CREATE TABLE invitation_requests (
+        address_hash TEXT NOT NULL,
+        client_hash TEXT NOT NULL,
+        requested_at TEXT NOT NULL
+    ) STRICT
+    """,
+)
 MIGRATIONS: Final[tuple[tuple[str, ...], ...]] = (
     *LEGACY_MIGRATIONS,
     BILLING_SCHEMA_5,
     (),
+    _INVITATIONS,
 )
 SCHEMA_VERSION: Final = len(MIGRATIONS)
 # The language checks schema 6 widens, as the schema keeps them, and what each becomes.
@@ -236,6 +260,34 @@ class DuplicateCouple(StoreError):
 
 class DuplicateChart(StoreError):
     """The birth is saved already, as another of the account's charts."""
+
+
+class InvitationRefused(StoreError):
+    """The invitation cannot be sent or accepted."""
+
+
+class InvitationLimit(StoreError):
+    """The hourly limit on invitations was reached."""
+
+
+def _partners(settings: Settings | None, couple_id: str) -> tuple[Birth, Birth] | None:
+    """The invited person's birth and the inviter's, in that order."""
+    if settings is None or settings.my_chart is None:
+        return None
+    mine = settings.my_chart
+    for couple in settings.couples_of(mine):
+        if couple.id == couple_id:
+            partner = next(chart for chart in couple.charts if chart != mine)
+            return _saved(settings, partner).birth, _saved(settings, mine).birth
+    return None
+
+
+def _with_chart(settings: Settings, chart: SavedChart, limits: PlanLimits) -> Settings:
+    cap = limits.charts_per_account
+    if cap is not None and len(settings.charts) >= cap:
+        raise ChartLimit(f'An account keeps at most {cap} charts.')
+    _not_saved_elsewhere(settings, chart.birth, None)
+    return replace(settings, charts=(*settings.charts, chart))
 
 
 def _saved(settings: Settings, chart_id: str) -> SavedChart:
@@ -468,8 +520,15 @@ def _move_finnish_accounts(connection: sqlite3.Connection, now: datetime) -> Non
     )
 
 
+def _add_invitations(connection: sqlite3.Connection) -> None:
+    for statement in _INVITATIONS:
+        connection.execute(statement)
+
+
 def _layout_upgrades(version: int) -> tuple[LayoutUpgrade, ...]:
     """The schema changes a database at `version` has had since schema 5."""
+    if version >= INVITATION_SCHEMA_VERSION:
+        return _accept_chinese, _add_invitations
     return (_accept_chinese,) if version >= LANGUAGE_SCHEMA_VERSION else ()
 
 
@@ -500,6 +559,7 @@ def _migrate(
                 if version + 1 == LANGUAGE_SCHEMA_VERSION:
                     _accept_chinese(connection)
                     _move_finnish_accounts(connection, clock())
+                if version + 1 in (LANGUAGE_SCHEMA_VERSION, INVITATION_SCHEMA_VERSION):
                     require_billing_layout(
                         connection, LEGACY_MIGRATIONS, _layout_upgrades(version + 1)
                     )
@@ -595,6 +655,30 @@ def _select_settings(connection: sqlite3.Connection, user_id: str) -> Settings |
         return decode_settings(record)
     except RecordError as exc:
         raise StoreError(f'A settings row is not a valid record: {exc}') from exc
+
+
+def _expire_invitations(
+    connection: sqlite3.Connection, now: str, window_start: str
+) -> None:
+    connection.execute('DELETE FROM partner_invitations WHERE expires_at <= ?', (now,))
+    connection.execute(
+        'DELETE FROM invitation_requests WHERE requested_at < ?', (window_start,)
+    )
+
+
+def _invitations(
+    connection: sqlite3.Connection, user: User, now: str
+) -> list[dict[str, str]]:
+    rows = connection.execute(
+        'SELECT i.id, u.email, i.expires_at FROM partner_invitations i '
+        'JOIN users u ON u.id = i.inviter '
+        'WHERE i.email = ? AND i.sent = 1 AND i.expires_at > ? ORDER BY i.rowid',
+        (user.email, now),
+    )
+    return [
+        dict(zip(('id', 'from', 'expires_at'), _texts(row), strict=True))
+        for row in rows
+    ]
 
 
 def _put_settings(
@@ -1145,6 +1229,10 @@ class AccountStore:
             connection.execute(
                 'DELETE FROM sign_in_codes WHERE email = ?', (user.email,)
             )
+            if _user_version(connection) >= INVITATION_SCHEMA_VERSION:
+                connection.execute(
+                    'DELETE FROM partner_invitations WHERE email = ?', (user.email,)
+                )
             log_record_change(connection, 'user', user.id, user_path(user.id))
 
     # ── Settings ──
@@ -1174,14 +1262,10 @@ class AccountStore:
         CoupleLimit for a chart it cannot pair with: each changes nothing."""
         chart_id = new_id()
 
-        def save(settings: Settings, limits: PlanLimits) -> Settings:
-            cap = limits.charts_per_account
-            if cap is not None and len(settings.charts) >= cap:
-                raise ChartLimit(f'An account keeps at most {cap} charts.')
-            _not_saved_elsewhere(settings, birth, None)
-            saved = replace(
-                settings, charts=(*settings.charts, SavedChart(chart_id, birth))
-            )
+        def save(
+            settings: Settings, limits: PlanLimits, _: sqlite3.Connection
+        ) -> Settings:
+            saved = _with_chart(settings, SavedChart(chart_id, birth), limits)
             if couple_with is not None:
                 saved = _paired(saved, (couple_with, chart_id), limits)
             return _marked(saved, chart_id, limits) if mine else saved
@@ -1264,7 +1348,7 @@ class AccountStore:
         kept charts pairs with it now, unless the two are a couple already or the plan
         allows neither another couple. UnknownChart if there is no such chart."""
         return self._update_settings_in_plan(
-            user_id, read, lambda s, limits: _marked(s, chart_id, limits)
+            user_id, read, lambda s, limits, _: _marked(s, chart_id, limits)
         )
 
     def clear_my_chart(self, user_id: str, read: str | None) -> Settings | None:
@@ -1278,7 +1362,7 @@ class AccountStore:
         they are a couple already, and CoupleLimit if either is in as many couples as
         the account's plan allows."""
         return self._update_settings_in_plan(
-            user_id, read, lambda s, limits: _paired(s, charts, limits)
+            user_id, read, lambda s, limits, _: _paired(s, charts, limits)
         )
 
     def delete_couple(
@@ -1343,14 +1427,14 @@ class AccountStore:
         account left with the defaults it had keeps no settings (None). SettingsChanged
         if the settings are no longer the ones `read` names."""
         return self._update_settings_in_plan(
-            user_id, read, lambda settings, _limits: change(settings)
+            user_id, read, lambda settings, _limits, _: change(settings)
         )
 
     def _update_settings_in_plan(
         self,
         user_id: str,
         read: str | None,
-        change: Callable[[Settings, PlanLimits], Settings],
+        change: Callable[[Settings, PlanLimits, sqlite3.Connection], Settings],
         *,
         adds_chart: bool = False,
     ) -> Settings | None:
@@ -1371,7 +1455,7 @@ class AccountStore:
                 access, limits = self._capacity_in(connection, user, basis)
                 if access is not None and access.status in ('deleting', 'deleted'):
                     raise BillingHold('deleted_owner')
-            changed = change(base, limits)
+            changed = change(base, limits, connection)
             if changed == base:
                 return current
             if current is not None:
@@ -1381,9 +1465,144 @@ class AccountStore:
                     parse_timestamp(current.updated_at) + timedelta(seconds=1)
                 )
                 changed = replace(changed, updated_at=max(now, after))
+            # A pending invitation may share only the two births as invited.
+            if base.couples and _user_version(connection) >= INVITATION_SCHEMA_VERSION:
+                for (couple,) in connection.execute(
+                    'SELECT couple FROM partner_invitations WHERE inviter = ?',
+                    (user.id,),
+                ).fetchall():
+                    if _partners(base, couple) != _partners(changed, couple):
+                        connection.execute(
+                            'DELETE FROM partner_invitations WHERE inviter = ? AND couple = ?',
+                            (user.id, couple),
+                        )
             _put_settings(connection, user.id, changed)
             log_record_change(connection, 'user', user.id, user_path(user.id))
         return changed
+
+    # ── Partner invitations ──
+
+    def invite_partner(
+        self,
+        user: User,
+        couple_id: str,
+        email: str,
+        read: str | None,
+        *,
+        address_hash: str,
+        client_hash: str,
+        window_start: str,
+        per_address: int,
+        per_client: int,
+    ) -> str:
+        """Replace this couple's invitation. It becomes visible only after delivery."""
+        address = normalize_email(email)
+        if address == user.email:
+            raise InvitationRefused('Enter your partner’s email address, not your own.')
+        with self._write() as connection:
+            if user_in(connection, 'id', user.id) is None:
+                raise UnknownUser('No account has that id.')
+            settings = _select_settings(connection, user.id)
+            if (None if settings is None else settings.updated_at) != read:
+                raise SettingsChanged('The settings changed since they were read.')
+            if _partners(settings, couple_id) is None:
+                raise UnknownCouple('Choose a couple that includes your own chart.')
+            now = self._clock()
+            _expire_invitations(connection, timestamp(now), window_start)
+            if (
+                _scalar(
+                    connection,
+                    'SELECT COUNT(*) FROM invitation_requests WHERE address_hash = ?',
+                    address_hash,
+                )
+                >= per_address
+                or _scalar(
+                    connection,
+                    'SELECT COUNT(*) FROM invitation_requests WHERE client_hash = ?',
+                    client_hash,
+                )
+                >= per_client
+            ):
+                raise InvitationLimit('Too many invitations. Try again within an hour.')
+            connection.execute(
+                'INSERT INTO invitation_requests VALUES (?, ?, ?)',
+                (address_hash, client_hash, timestamp(now)),
+            )
+            invitation = new_id()
+            connection.execute(
+                'INSERT OR REPLACE INTO partner_invitations '
+                '(id, inviter, couple, email, expires_at, sent) VALUES (?, ?, ?, ?, ?, 0)',
+                (
+                    invitation,
+                    user.id,
+                    couple_id,
+                    address,
+                    timestamp(now + INVITATION_LIFETIME),
+                ),
+            )
+        return invitation
+
+    def finish_invitation(self, invitation: str, *, sent: bool) -> None:
+        """Mail runs outside the write lock. Never touch a newer invitation."""
+        with self._write() as connection:
+            if not sent:
+                connection.execute(
+                    'DELETE FROM partner_invitations WHERE id = ?', (invitation,)
+                )
+            elif not connection.execute(
+                'UPDATE partner_invitations SET sent = 1 WHERE id = ?', (invitation,)
+            ).rowcount:
+                raise SettingsChanged('The invitation changed while sending.')
+
+    def invitations(self, user: User) -> list[dict[str, str]]:
+        with self.read_transaction() as connection:
+            return _invitations(connection, user, self._now())
+
+    def answer_invitation(
+        self, user_id: str, invitation: str, read: str | None, *, accept: bool
+    ) -> Settings | None:
+        """Consume once, in the same write as both charts and the reciprocal couple."""
+
+        def answer(
+            settings: Settings, limits: PlanLimits, connection: sqlite3.Connection
+        ) -> Settings:
+            row = connection.execute(
+                'DELETE FROM partner_invitations WHERE id = ? '
+                'AND email = (SELECT email FROM users WHERE id = ?) '
+                'AND sent = 1 AND expires_at > ? RETURNING inviter, couple',
+                (invitation, user_id, self._now()),
+            ).fetchone()
+            if row is None:
+                raise SettingsChanged('This invitation is no longer available.')
+            if not accept:
+                return settings
+            inviter, couple = _texts(row)
+            births = _partners(_select_settings(connection, inviter), couple)
+            if births is None:
+                raise StoreError('The invited couple is missing.')
+            mine, partner = births
+            own = settings.chart_of(mine)
+            if settings.my_chart is not None and (
+                own is None or settings.my_chart != own.id
+            ):
+                raise InvitationRefused('The invitation does not match your own chart.')
+            if settings.pending_partner is not None:
+                raise InvitationRefused(
+                    'Mark your own chart before accepting this invitation.'
+                )
+            if own is None:
+                own = SavedChart(new_id(), mine)
+                settings = _with_chart(settings, own, limits)
+            other = settings.chart_of(partner)
+            if other is None:
+                other = SavedChart(new_id(), partner)
+                settings = _with_chart(settings, other, limits)
+            settings = _marked(settings, own.id, limits)
+            if settings.couple_between(own.id, other.id) is not None:
+                return settings
+            return _paired(settings, (own.id, other.id), limits)
+
+        return self._update_settings_in_plan(user_id, read, answer, adds_chart=accept)
 
     # ── Sessions ──
 
@@ -1491,6 +1710,8 @@ class AccountStore:
             connection.execute(
                 'DELETE FROM chart_requests WHERE requested_at < ?', (requests_before,)
             )
+            if _user_version(connection) >= INVITATION_SCHEMA_VERSION:
+                _expire_invitations(connection, now, requests_before)
 
     def account_data(self, user_id: str) -> dict[str, Any]:
         """Everything kept for an account, read at one moment: its record and its
@@ -1516,6 +1737,29 @@ class AccountStore:
                 'ORDER BY requested_at, id',
                 (user.email,),
             ).fetchall()
+            invitations: dict[str, Any] = {}
+            if _user_version(connection) >= INVITATION_SCHEMA_VERSION:
+                now = self._now()
+                received = _invitations(connection, user, now)
+                sent = connection.execute(
+                    'SELECT couple, email, expires_at FROM partner_invitations '
+                    'WHERE inviter = ? AND sent = 1 AND expires_at > ? ORDER BY couple',
+                    (user.id, now),
+                ).fetchall()
+                if received or sent:
+                    invitations['partner_invitations'] = {
+                        'received': received,
+                        'sent': [
+                            dict(
+                                zip(
+                                    ('couple', 'email', 'expires_at'),
+                                    _texts(row),
+                                    strict=True,
+                                )
+                            )
+                            for row in sent
+                        ],
+                    }
         sign_in_code: dict[str, Any] | None = None
         if code is not None:
             created_at, expires_at = _texts(code[:2])
@@ -1525,6 +1769,7 @@ class AccountStore:
                 'expires_at': expires_at,
             }
         return {
+            **invitations,
             'account': {
                 'created_at': user.created_at,
                 'email': user.email,

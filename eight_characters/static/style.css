@@ -381,7 +381,7 @@ button, input, select, textarea { font-family: inherit; }
 .account-field > label,
 .account-field > legend,
 .account-label,
-.settings-rename label,
+:is(.settings-rename, .settings-invite) label,
 .today-partner-label,
 .pillar-plain,
 .life-head-name,
@@ -650,7 +650,7 @@ p, li, .field-status { text-wrap: pretty; }
 .field-group select:focus,
 .account-field input:is([type='email'], [type='text']):focus,
 .palette-input:focus,
-.settings-rename input:focus {
+:is(.settings-rename, .settings-invite) input:focus {
   outline: none;
   border-color: var(--ink-2);
   box-shadow: var(--shadow-1);
@@ -3706,7 +3706,7 @@ body:has(> .compare-container:not(.hidden)) { padding: var(--space-4); }
   width: 46px;
   padding: var(--space-1) 0;
 }
-.settings-rename input {
+:is(.settings-rename, .settings-invite) input {
   min-width: 0;
   max-width: 100%;
   height: var(--control-2);
@@ -3718,13 +3718,18 @@ body:has(> .compare-container:not(.hidden)) { padding: var(--space-4); }
   font: inherit;
   font-size: var(--text-2);
 }
-.settings-rename {
+.settings-rename,
+.settings-invite {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2) var(--space-3);
 }
-.settings-rename label { flex-basis: 100%; }
+:is(.settings-rename, .settings-invite) label,
+.settings-invite,
+.settings-invite .settings-note { flex-basis: 100%; }
+.settings-invite label,
+.settings-pair-choices .settings-note { overflow-wrap: anywhere; }
 
 /* The chart's heading names the chart if it is saved, and opens the library. */
 .library-btn {
@@ -4794,7 +4799,7 @@ body:has(> .compare-container:not(.hidden)) { padding: var(--space-4); }
   .canon-link,
   .gender-option span,
   .today-partner select,
-  .settings-rename input,
+  :is(.settings-rename, .settings-invite) input,
   .time-unknown { min-height: var(--control-touch); }
   /* The Day Master's line opens its readings: a touch target as tall as the others,
      without moving the line itself. */
