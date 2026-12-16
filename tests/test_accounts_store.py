@@ -154,7 +154,7 @@ class TestCreateAndOpen(StoreTestCase):
             logged = _sql(older, 'SELECT record_id FROM changes ORDER BY seq')
         self.clock.advance(30)
         store = AccountStore.open(older, clock=self.clock)
-        self.assertEqual(_sql(older, 'PRAGMA user_version'), [(6,)])
+        self.assertEqual(_sql(older, 'PRAGMA user_version'), [(SCHEMA_VERSION,)])
         self.assertEqual(_sql(older, 'PRAGMA integrity_check'), [('ok',)])
         moved = store.user_by_id(finnish.id)
         assert moved is not None

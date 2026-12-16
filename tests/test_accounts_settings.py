@@ -49,6 +49,7 @@ from eight_characters.accounts.store import (
     CoupleLimit,
     DuplicateChart,
     DuplicateCouple,
+    InvitationRefused,
     SettingsChanged,
     UnknownChart,
     UnknownCouple,
@@ -566,6 +567,124 @@ class StoreCase(unittest.TestCase):
         finally:
             connection.close()
         return several
+
+
+class TestPartnerInvitations(StoreCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.partner = self.store.create_user('partner@example.com', 'zh')
+        _, self.other = self.store.save_chart(self.user.id, PARTNER, None)
+        settings, self.mine = self.store.save_chart(
+            self.user.id, BIRTH, self.read(), mine=True, couple_with=self.other
+        )
+        assert settings is not None
+        self.couple = settings.couples[0].id
+
+    def invite(self, *, sent: bool = True) -> str:
+        invitation = self.store.invite_partner(
+            self.user,
+            self.couple,
+            self.partner.email,
+            self.read(),
+            address_hash='address',
+            client_hash='client',
+            window_start='2026-10-07T11:00:00Z',
+            per_address=5,
+            per_client=20,
+        )
+        self.store.finish_invitation(invitation, sent=sent)
+        return invitation
+
+    def test_only_the_recipient_can_accept_once_and_without_duplicates(self) -> None:
+        invitation = self.invite()
+        with self.assertRaises(SettingsChanged):
+            self.store.answer_invitation(
+                self.user.id, invitation, self.read(), accept=True
+            )
+        existing, mine = self.store.save_chart(
+            self.partner.id, replace(PARTNER, name='My name'), None, mine=True
+        )
+        assert existing is not None
+        accepted = self.store.answer_invitation(
+            self.partner.id, invitation, existing.updated_at, accept=True
+        )
+        assert accepted is not None
+        self.assertEqual(accepted.my_chart, mine)
+        self.assertEqual(accepted.charts[0], existing.charts[0])
+        self.assertEqual(accepted.charts[1].birth, BIRTH)
+        self.assertNotEqual(accepted.charts[1].id, self.mine)
+        self.assertIsNotNone(accepted.couple_between(mine, accepted.charts[1].id))
+        with self.assertRaises(SettingsChanged):
+            self.store.answer_invitation(
+                self.partner.id, invitation, accepted.updated_at, accept=True
+            )
+        self.assertEqual(
+            self.store.answer_invitation(
+                self.partner.id, self.invite(), accepted.updated_at, accept=True
+            ),
+            accepted,
+        )
+
+    def test_an_existing_own_chart_is_never_replaced(self) -> None:
+        existing, _ = self.store.save_chart(self.partner.id, born(3), None, mine=True)
+        assert existing is not None
+        invitation = self.invite()
+        with self.assertRaises(InvitationRefused):
+            self.store.answer_invitation(
+                self.partner.id, invitation, existing.updated_at, accept=True
+            )
+        self.assertEqual(self.store.settings(self.partner.id), existing)
+        self.store.answer_invitation(
+            self.partner.id, invitation, existing.updated_at, accept=False
+        )
+        self.assertEqual(self.store.invitations(self.partner), [])
+        self.assertEqual(self.store.settings(self.partner.id), existing)
+
+    def test_a_full_library_rolls_back_both_charts_and_keeps_the_invitation(
+        self,
+    ) -> None:
+        limited = AccountStore.open(
+            self.path, clock=self.clock, limits={**LIMITS, 'free': PlanLimits(None, 1)}
+        )
+        invitation = self.invite()
+        with self.assertRaises(ChartLimit):
+            limited.answer_invitation(self.partner.id, invitation, None, accept=True)
+        self.assertIsNone(self.store.settings(self.partner.id))
+        self.assertEqual(self.store.invitations(self.partner)[0]['id'], invitation)
+
+    def test_only_the_latest_live_invitation_can_be_accepted(self) -> None:
+        self.invite(sent=False)
+        self.assertEqual(self.store.invitations(self.partner), [])
+        previous = self.invite()
+        latest = self.invite()
+        with self.assertRaises(SettingsChanged):
+            self.store.answer_invitation(self.partner.id, previous, None, accept=True)
+        self.clock.advance(7 * 86400)
+        self.assertEqual(self.store.invitations(self.partner), [])
+        with self.assertRaises(SettingsChanged):
+            self.store.answer_invitation(self.partner.id, latest, None, accept=True)
+
+    def test_only_changes_to_the_pair_revoke_an_invitation(self) -> None:
+        invitation = self.invite()
+        self.store.put_place(self.user.id, LISBON, self.read())
+        self.assertEqual(self.store.invitations(self.partner)[0]['id'], invitation)
+        self.store.update_chart(self.user.id, self.other, born(3), self.read())
+        self.assertEqual(self.store.invitations(self.partner), [])
+        self.invite()
+        self.store.set_my_chart(self.user.id, self.other, self.read())
+        self.assertEqual(self.store.invitations(self.partner), [])
+        self.invite()
+        self.store.delete_couple(self.user.id, self.couple, self.read())
+        self.assertEqual(self.store.invitations(self.partner), [])
+
+    def test_deleted_accounts_leave_no_invitation(self) -> None:
+        self.invite()
+        self.store.delete_user(self.partner.id)
+        self.partner = self.store.create_user(self.partner.email, 'en')
+        self.assertEqual(self.store.invitations(self.partner), [])
+        self.invite()
+        self.store.delete_user(self.user.id)
+        self.assertEqual(self.store.invitations(self.partner), [])
 
 
 class TestSettingsStore(StoreCase):
