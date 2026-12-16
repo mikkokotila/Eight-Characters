@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.92.0
+
+### Added
+- **Invite a partner by email** from your own chart in Saved charts. Your partner
+  can create a free account or sign in and accept. Both charts appear as a couple
+  in their account with their own chart marked. The accounts keep independent copies.
+- Account database schema 7 keeps pending invitations for seven days. The backup
+  format is unchanged.
+
 ## 0.91.1
 
 ### Fixed

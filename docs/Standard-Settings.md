@@ -65,6 +65,10 @@ with **End the couple**, which ends that couple alone and keeps both charts. The
 buttons:
 - **Mark as yours**, or **Unmark** on yours. Signed in, each visit to the site's bare
   address opens your chart's day (see below).
+- **Invite by email** appears beside each partner on your own chart. Enter their
+  email and choose **Send invitation**. They see your email address and have seven
+  days to accept. Sending another invitation for this couple replaces the first.
+  Changing either chart, unmarking yours or ending the couple withdraws the invitation.
 - **Pair with…** opens, under the chart, the charts it can pair with (never itself or
   one of its partners), and **A new birth**, which saves one and pairs it with this
   chart in one write, even for a chart paired with every other. Cancel, or Pair with…
@@ -74,6 +78,12 @@ buttons:
   is, quotes and all. Remove asks once more on its own button, saying what else ends:
   the chart's being yours, each of its couples (naming the other charts), or its wait
   to pair with your chart.
+
+If you receive an invitation, follow its link and create a free account or sign in
+with the address that received it. Choose **Accept invitation** in Saved charts.
+Both charts are saved as a couple, with yours marked as your own. A chart you
+already saved keeps its name. If the invitation conflicts with your own chart or
+exceeds your plan, nothing changes. **Decline** dismisses the invitation.
 
 On a plan that caps how many couples a chart may be in (none does for now), a chart at
 the cap has no Pair with… and is offered to none (its choices, open when it reaches the

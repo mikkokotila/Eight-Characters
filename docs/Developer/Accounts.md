@@ -43,6 +43,17 @@ in with a code sent by email. Charts need an account; the start page does not.
   still restore a Finnish account: the page reads it in English, its emails come in
   Finnish. As with every migration, rolling the app back after it needs a restore.
 
+- **Schema 7** adds `partner_invitations` and `invitation_requests`. A pending
+  invitation names the inviter, couple and destination address. The mailer runs
+  outside the write lock. Only a successful send makes the invitation visible
+  to the signed-in recipient. Resending replaces it. Changing the pair or either
+  birth cancels it, as does deleting either account. Invitations expire in seven
+  days. The hourly limits use the configured code limits with separate counters
+  keyed by HMACs of the address and client. Sends and the usual sign-in sweep
+  prune expired rows. Neither table enters the backup. Download my data includes
+  outstanding invitations. Accepted charts use the ordinary settings record,
+  plan checks and backup log. Rolling back the schema requires a restore.
+
 ### Records
 
 | Record | Fields | Backup path |
@@ -169,6 +180,8 @@ so the database alone cannot be used to test guesses or take over a session.
 | `PUT /api/account/my-chart` | marks a saved chart as your own: `{key, updated_at, chart}`; a waiting partner pairs with it unless the chart is at its plan's cap, and waits no longer either way | `200` and the settings; `400`, `401`, `403`, `404`, `409`, `412` |
 | `DELETE /api/account/my-chart` | no chart is your own any more | `200` and the settings; `400`, `401`, `403`, `409`, `412` |
 | `POST /api/account/couples` | pairs two saved charts: `{key, updated_at, charts: [id, id]}` | `201` and the settings; `400` (one chart twice, the two a couple already, a chart at its plan's cap, named), `401`, `403`, `404`, `409`, `412` |
+| `POST /api/account/couples/{id}/invite` | invites a partner of your marked chart with `{key, updated_at, email}`. New and existing addresses get the same response. | `200` and the settings, `400`, `401`, `403`, `404`, `409`, `412`, `429`, `502` |
+| `POST /api/account/invitations/{id}` | answers an invitation with `{key, updated_at, accept}`. The recipient's settings include pending `invitations` with `id`, `from` and `expires_at`. Acceptance saves both charts and the reciprocal couple in one transaction. | `200` and the settings, `400`, `401`, `403`, `409`, `412` |
 | `DELETE /api/account/couples/{id}` | ends a couple; both charts stay saved | `200` and the settings; `400`, `401`, `403`, `404`, `409`, `412` |
 | `PUT /api/account/place` | where you are: `{key, updated_at, place}` | `200` and the settings; `400`, `401`, `403`, `409`, `412` |
 | `DELETE /api/account/place` | forgets where you are; `{"key": …, "updated_at": …}` | `200` and the settings; `400`, `401`, `403`, `409`, `412` |
