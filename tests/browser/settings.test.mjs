@@ -7,8 +7,8 @@
 import {
   assert, describe, it, engineName, profiles, openLink, settled, withPage, playwright, HELSINKI, TROMSO, press,
 } from './chart-helpers.mjs';
-import { newAccount, asAccount, signInPage, stubTurnstile } from './account-helpers.mjs';
-import { dialogOpens, signInThroughDialog } from './account-page.mjs';
+import { newAccount, newAddress, readMail, asAccount, signInPage, stubTurnstile } from './account-helpers.mjs';
+import { dialogOpens, sendCode, enterCode, signInThroughDialog } from './account-page.mjs';
 import { REPEATED, ASKED, question, asked, choose } from './clock-helpers.mjs';
 import { desktop, describeOnce } from './profiles.mjs';
 
@@ -107,6 +107,40 @@ async function openSettings(page, part = 'settings') {
 for (const profile of profiles) {
   describe(`${engineName} / ${profile.name} / settings`, { concurrency: false }, () => {
     const check = (name, run) => it(name, { timeout: 120000 }, () => withPage(profile, run));
+
+    check('a partner invited by email opens a new account and accepts the reciprocal couple', async (page) => {
+      await reset(page);
+      const mine = await saveElsewhere(page, { ...SCREEN, name: 'Alex' });
+      await saveElsewhere(page, partnerNamed('Chris'), { couple_with: mine });
+      await openSettings(page, 'charts');
+      const invite = page.locator('[data-settings-action="invite"]');
+      assert.equal(await invite.count(), 0);
+      await page.locator(`[data-settings-action="mark"][data-chart="${mine}"]`).click();
+      await invite.click();
+      const field = page.getByLabel('Email address for Chris');
+      const email = newAddress('partner');
+      await field.fill(email);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+      await page.getByRole('button', { name: 'Send invitation' }).click();
+      await field.waitFor({ state: 'hidden' });
+      const { body } = await readMail(email);
+      const link = new URL('/#charts', process.env.EC_BASE_URL).href;
+      assert.ok(body.includes(link), body);
+      await page.goto('about:blank');
+      await page.context().clearCookies();
+      await stubTurnstile(page);
+      await page.goto(link);
+      await dialogOpens(page);
+      await sendCode(page, email, 'en');
+      await enterCode(page, email);
+      await page.getByRole('button', { name: 'Accept invitation' }).click();
+      await page.locator('[data-settings-action="unmark"]').waitFor();
+      const kept = await read(page);
+      assert.deepEqual(kept.charts.map((chart) => chart.name), ['Chris', 'Alex']);
+      assert.equal(kept.my_chart, kept.charts[0].id);
+      assert.deepEqual(kept.couples.map((couple) => couple.charts), [kept.charts.map((chart) => chart.id)]);
+      assert.equal(await page.locator('[data-settings-action="accept"]').count(), 0);
+    });
 
     check('sandbox billing status stays separate from legacy plan and translates held access', async (page) => {
       await reset(page);

@@ -107,6 +107,8 @@
           && couple.charts[0] !== couple.charts[1])
         // A chart can be in any number of couples (#98), each pair once.
         && new Set(value.couples.map((couple) => [...couple.charts].sort().join(' '))).size === value.couples.length
+        && (value.invitations === undefined || (Array.isArray(value.invitations)
+          && value.invitations.every((invite) => isId(invite?.id) && typeof invite.from === 'string')))
         // A future unlimited allowance is null; an omitted or malformed limit is not.
         && (value.chart_limit === null || (Number.isInteger(value.chart_limit) && value.chart_limit > 0))
         // How many couples one chart may be in on the account's plan; null for no cap.
@@ -318,6 +320,22 @@
         </div>
         ${pairing === chart.id ? pairChoices(chart) : ''}`;
     };
+    const inviteForm = (couple, name) => `<form class="settings-invite hidden" data-couple="${esc(couple.id)}" novalidate>
+        <label for="invite-${esc(couple.id)}">${esc(t('settings_invite_email', { name }))}</label>
+        <p class="settings-note" id="invite-note-${esc(couple.id)}">${esc(t('settings_invite_note'))}</p>
+        <input type="email" required autocomplete="off" spellcheck="false" id="invite-${esc(couple.id)}"
+          aria-describedby="invite-note-${esc(couple.id)}">
+        <button type="submit" class="bar-action">${esc(t('settings_invite_send'))}</button>
+        ${action('invite-cancel', null, t('cancel'))}
+      </form>`;
+    const invitations = () => (settings.invitations ?? []).map((invite) => `
+      <div class="settings-pair-choices" role="group" aria-labelledby="invitation-${esc(invite.id)}">
+        <p class="settings-note" id="invitation-${esc(invite.id)}">${esc(t('settings_invitation', { email: invite.from }))}</p>
+        <div class="settings-actions">
+          ${action('accept', null, t('settings_invite_accept'), `data-invitation="${esc(invite.id)}"`)}
+          ${action('decline', null, t('settings_invite_decline'), `data-invitation="${esc(invite.id)}"`)}
+        </div>
+      </div>`).join('');
     // Each couple the chart is in, in the order paired, on a line of its own: with whom,
     // as text that wraps however long the name, and End the couple, which ends that
     // couple alone and keeps both charts. Its End names the partner to a screen reader.
@@ -326,9 +344,12 @@
       if (couples.length === 0) return '';
       return `<ul class="saved-couples">${couples.map((couple) => {
         const name = listName(library.chartWith(settings, couple.charts.find((id) => id !== chart.id)));
+        const mine = chart.id === settings.my_chart;
         return `<li class="saved-couple">
             <span class="saved-couple-with">${esc(t('library_with', { names: name }))}</span>
+            ${mine ? action('invite', chart, t('settings_invite'), `data-couple="${esc(couple.id)}" aria-expanded="false" aria-label="${esc(t('settings_invite_named', { name }))}"`) : ''}
             ${action('end', chart, t('settings_couple_end'), `data-couple="${esc(couple.id)}" aria-label="${esc(t('settings_couple_end_with', { name }))}"`)}
+            ${mine ? inviteForm(couple, name) : ''}
           </li>`;
       }).join('')}</ul>`;
     };
@@ -352,6 +373,7 @@
       ].filter((note) => note !== null);
       const tools = { translate: t, escape: esc, format, language };
       chartsBody.innerHTML = `
+        ${invitations()}
         <div class="settings-actions">${action('add-new', null, t('settings_chart_new_birth'))}${mine === null ? action('add-mine', null, t('settings_mine_new_birth')) : ''}</div>
         ${notes.map((note) => `<p class="settings-note">${esc(note)}</p>`).join('')}
         ${settings.charts.length === 0 ? `<p class="settings-note">${esc(t('settings_charts_none'))}</p>` : `<ul class="saved-list">${charts.map((chart) => `
@@ -499,6 +521,26 @@
           pairing = null;
           onAddBirth({ as: 'partner', with: chart.id });
           break;
+        case 'invite':
+        case 'invite-cancel': {
+          const row = button.closest('.saved-couple');
+          const opener = row.querySelector('[data-settings-action="invite"]');
+          const form = row.querySelector('.settings-invite');
+          const opening = form.classList.contains('hidden');
+          form.classList.toggle('hidden', !opening);
+          opener.setAttribute('aria-expanded', String(opening));
+          if (!opening) form.reset();
+          (opening ? form.querySelector('input') : opener).focus();
+          break;
+        }
+        case 'accept':
+        case 'decline': {
+          const invite = button.dataset.invitation;
+          const accept = button.dataset.settingsAction === 'accept';
+          await once(`answer ${invite}`, () => change('POST', `/api/account/invitations/${encodeURIComponent(invite)}`,
+            { accept }, t(accept ? 'settings_invite_accepted' : 'settings_invite_declined')));
+          break;
+        }
         case 'end': {
           const couple = button.dataset.couple;
           await once(`end ${couple}`, () => change('DELETE', `/api/account/couples/${encodeURIComponent(couple)}`, {}, t('settings_couple_ended')));
@@ -540,6 +582,23 @@
     });
     chartsBody.addEventListener('submit', async (event) => {
       event.preventDefault();
+      const invite = event.target.closest('.settings-invite');
+      if (invite) {
+        const field = invite.querySelector('input');
+        if (!field.validity.valid) {
+          say(t('account_bad_email'), true);
+          field.focus();
+          return;
+        }
+        const couple = invite.dataset.couple;
+        const email = field.value.trim();
+        await once(`invite ${couple}`, async () => {
+          const sent = await change('POST', `/api/account/couples/${encodeURIComponent(couple)}/invite`, { email }, t('settings_invite_sent', { email }));
+          const opener = chartsBody.querySelector(`[data-settings-action="invite"][data-couple="${CSS.escape(couple)}"]`);
+          if (sent) opener?.focus();
+        });
+        return;
+      }
       const formNode = event.target.closest('.settings-rename');
       if (!formNode) return;
       const id = formNode.dataset.chart;
