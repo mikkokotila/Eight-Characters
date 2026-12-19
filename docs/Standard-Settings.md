@@ -5,8 +5,8 @@ where you are, and the schools [Today](Standard-Today.md) follows. They are two 
 of one view:
 - **Saved charts**, at `#charts`: your chart, the couples and the saved charts, the
   people a visit is about;
-- **Settings**, at `#settings`: where you are, the schools and the toolbar, chosen once
-  and changed seldom.
+- **Settings**, at `#settings`: your partner to invite, where you are, the schools and
+  the toolbar, chosen once and changed seldom.
 
 Everything both show comes from the API (`GET /api/account/settings`,
 `GET /api/schools`), but for the toolbar, which this browser keeps.
@@ -65,10 +65,6 @@ with **End the couple**, which ends that couple alone and keeps both charts. The
 buttons:
 - **Mark as yours**, or **Unmark** on yours. Signed in, each visit to the site's bare
   address opens your chart's day (see below).
-- **Invite by email** appears beside each partner on your own chart. Enter their
-  email and choose **Send invitation**. They see your email address and have seven
-  days to accept. Sending another invitation for this couple replaces the first.
-  Changing either chart, unmarking yours or ending the couple withdraws the invitation.
 - **Pair with…** opens, under the chart, the charts it can pair with (never itself or
   one of its partners), and **A new birth**, which saves one and pairs it with this
   chart in one write, even for a chart paired with every other. Cancel, or Pair with…
@@ -79,11 +75,12 @@ buttons:
   the chart's being yours, each of its couples (naming the other charts), or its wait
   to pair with your chart.
 
-If you receive an invitation, follow its link and create a free account or sign in
-with the address that received it. Choose **Accept invitation** in Saved charts.
-Both charts are saved as a couple, with yours marked as your own. A chart you
-already saved keeps its name. If the invitation conflicts with your own chart or
-exceeds your plan, nothing changes. **Decline** dismisses the invitation.
+If you receive an invitation ([Invite your partner](#invite-your-partner)), follow its
+link and create a free account or sign in with the address that received it. Choose
+**Accept invitation** in Saved charts. Both charts are saved as a couple, with yours
+marked as your own. A chart you already saved keeps its name. If the invitation
+conflicts with your own chart or exceeds your plan, nothing changes. **Decline**
+dismisses the invitation.
 
 On a plan that caps how many couples a chart may be in (none does for now), a chart at
 the cap has no Pair with… and is offered to none (its choices, open when it reaches the
@@ -126,6 +123,23 @@ reason to ask for a sign-in.
 Every other address keeps its destination: a chart link, Today, a comparison, Settings,
 and a chart asked for from the form before signing in. New chart, and Edit on a chart
 not saved, open the form alone.
+
+## Invite your partner
+
+Settings begins with **Invite your partner** while your chart has a partner you may
+invite: a chart paired with the chart marked as yours. Each such partner has an email
+field of their own. Enter their email and choose **Send invitation**. They see your
+email address and have seven days to accept; the section then says to whom it was sent
+and until when, and **Send again** sends a new invitation in its place. Changing either
+chart, unmarking yours or ending the couple withdraws the invitation. Something typed
+stays typed while the page is drawn again.
+
+Once one of you accepts the other's invitation, both accounts keep the couple, marked
+joined, and neither is offered to invite the other again: the section leaves both
+accounts' Settings for that partner, and an invitation sent the other way is withdrawn.
+While your partner's invitation to you waits, you are not offered to invite them
+either: you answer theirs in Saved charts. Ending the couple ends the mark with it.
+With no partner to invite, the section is not shown.
 
 ## Where you are
 
