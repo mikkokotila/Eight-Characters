@@ -5,7 +5,7 @@
 // from settings another tab has changed since is refused, and the page shows the
 // settings as they are. The library in a chart's heading saves and opens charts.
 import {
-  assert, describe, it, engineName, profiles, openLink, settled, withPage, playwright, HELSINKI, TROMSO, press,
+  assert, describe, it, engineName, profiles, openLink, settled, withPage, playwright, HELSINKI, TROMSO, press, signIn,
 } from './chart-helpers.mjs';
 import { newAccount, newAddress, readMail, asAccount, signInPage, stubTurnstile } from './account-helpers.mjs';
 import { dialogOpens, sendCode, enterCode, signInThroughDialog } from './account-page.mjs';
@@ -108,21 +108,36 @@ for (const profile of profiles) {
   describe(`${engineName} / ${profile.name} / settings`, { concurrency: false }, () => {
     const check = (name, run) => it(name, { timeout: 120000 }, () => withPage(profile, run));
 
-    check('a partner invited by email opens a new account and accepts the reciprocal couple', async (page) => {
+    check('a partner invited from Settings opens a new account, accepts, and neither is offered it again', async (page) => {
       await reset(page);
       const mine = await saveElsewhere(page, { ...SCREEN, name: 'Alex' });
       await saveElsewhere(page, partnerNamed('Chris'), { couple_with: mine });
+      const section = page.locator('#settings-partner');
+      // No chart of yours, no partner to invite.
+      await openSettings(page);
+      assert.equal(await section.isVisible(), false);
+      await changeElsewhere(page, 'PUT', '/api/account/my-chart', { chart: mine });
+      // Saved charts invites no one: Settings does.
       await openSettings(page, 'charts');
-      const invite = page.locator('[data-settings-action="invite"]');
-      assert.equal(await invite.count(), 0);
-      await page.locator(`[data-settings-action="mark"][data-chart="${mine}"]`).click();
-      await invite.click();
-      const field = page.getByLabel('Email address for Chris');
+      assert.equal(await page.locator('#settings-charts-body .settings-invite').count(), 0);
+      await openSettings(page);
+      await section.waitFor({ state: 'visible' });
+      assert.equal(await section.getByRole('heading').textContent(), 'Invite your partner');
+      const field = section.getByLabel('Email address for Chris');
       const email = newAddress('partner');
       await field.fill(email);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
-      await page.getByRole('button', { name: 'Send invitation' }).click();
-      await field.waitFor({ state: 'hidden' });
+      await section.getByRole('button', { name: 'Send invitation' }).click();
+      // Sent, it waits, and can be sent again; the field is empty for another address.
+      const waiting = section.locator('[data-invite-waiting]');
+      await waiting.waitFor();
+      const { couple, sent } = (await read(page)).partner_invites[0];
+      const until = await page.evaluate((at) => new Intl.DateTimeFormat('en', { dateStyle: 'long' }).format(new Date(at)), sent.expires_at);
+      assert.equal(await waiting.textContent(), `Invitation sent to ${email}. It can be accepted until ${until}.`);
+      assert.equal(await field.inputValue(), '');
+      // The field says to whom it was sent, before what it shares.
+      assert.equal(await field.getAttribute('aria-describedby'), `invite-waiting-${couple} invite-note-${couple}`);
+      await section.getByRole('button', { name: 'Send again' }).waitFor();
       const { body } = await readMail(email);
       const link = new URL('/#charts', process.env.EC_BASE_URL).href;
       assert.ok(body.includes(link), body);
@@ -140,6 +155,15 @@ for (const profile of profiles) {
       assert.equal(kept.my_chart, kept.charts[0].id);
       assert.deepEqual(kept.couples.map((couple) => couple.charts), [kept.charts.map((chart) => chart.id)]);
       assert.equal(await page.locator('[data-settings-action="accept"]').count(), 0);
+      // The partner who joined is never offered to invite back,
+      await openSettings(page);
+      assert.equal(await section.isVisible(), false);
+      // nor is the one who invited them offered it again.
+      await page.context().clearCookies();
+      await signIn(page);
+      await openSettings(page);
+      assert.equal(await section.isVisible(), false);
+      assert.equal((await read(page)).partner_invites, undefined);
     });
 
     check('sandbox billing status stays separate from legacy plan and translates held access', async (page) => {

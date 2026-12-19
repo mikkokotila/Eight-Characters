@@ -82,11 +82,12 @@ the schools you chose. Someone else's chart is their data: save it only with the
 consent. You can rename, correct or remove a saved chart, end a couple, and forget
 where you are at any time; all of it leaves with the account.
 
-When you [invite a partner](Standard-Settings.md), the invitation includes your email
+When you [invite a partner](Standard-Settings.md#invite-your-partner), the invitation includes your email
 address. The site keeps the invitation and their address for up to seven days.
 Accepting copies the two charts, including names and birth details, into their
 account. Each person can then edit or remove their own copies independently.
-Your other saved charts, couples, location and settings stay private.
+Both accounts then mark that couple as joined, so neither is offered to invite the
+other again. Your other saved charts, couples, location and settings stay private.
 
 Accounts, with these settings, are also kept in an encrypted backup, which only the
 site's owner can read. A deleted account, a removed chart or a place you remove leaves it at the

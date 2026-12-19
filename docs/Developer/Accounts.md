@@ -174,7 +174,7 @@ so the database alone cannot be used to test guesses or take over a session.
 | `DELETE /api/account/sessions` | signs the account out everywhere; `{"key": …}` names it | `204`; `400`, `401`, `409` |
 | `POST /api/account/export` | everything kept for the account (`{"key": …}` names it), as `eightchord-account.json`: its record, its sessions and a pending sign-in code (when made and when they end, without hashes), and the codes asked for in the last hour with the client addresses they came from | `200`; `400`, `401`, `409` |
 | `DELETE /api/account` | deletes the account, its sessions and its sign-in code; `{"email": …, "key": …}`: `key` names it, and `email` repeats its address. The codes asked for stay until an hour old, so the hourly limits hold | `204`; `400`, `401`, `409` |
-| `GET /api/account/settings` | your saved charts (each with its `id` and its four pillars, or `pillars: null` and the reason in `problem` if the engine no longer charts it, with `problem_clock` naming a clock time the place skipped or repeated, else `null`), `my_chart`, `couples`, `pending_partner`, `chart_limit` (how many charts the account keeps at most), `couples_per_chart` (how many couples one chart may be in on your plan, `null` for no cap; every settings answer has it), where you are, the schools Today follows and the ones chosen (`null`: the default), `updated_at` (`null` before anything is set) and the account's `key` | `200`; `401` |
+| `GET /api/account/settings` | your saved charts (each with its `id` and its four pillars, or `pillars: null` and the reason in `problem` if the engine no longer charts it, with `problem_clock` naming a clock time the place skipped or repeated, else `null`), `my_chart`, `couples`, `pending_partner`, `chart_limit` (how many charts the account keeps at most), `couples_per_chart` (how many couples one chart may be in on your plan, `null` for no cap; every settings answer has it), where you are, the schools Today follows and the ones chosen (`null`: the default), `updated_at` (`null` before anything is set), the account's `key`, and, while there are any, pending `invitations` and `partner_invites` (below) | `200`; `401` |
 | `POST /api/account/charts` | saves a birth: `{key, updated_at, name?, date, time, place: {name, city, timezone, latitude, longitude}, fold?, gender, zi?, mine?, couple_with?}`, checked by the first chart's rules and charted first. `mine` marks it as your own and `couple_with` (a saved chart's id) pairs it, in the same write | `201`, the settings and `saved` (the new id); `400` (a malformed birth, a time the clocks skipped or repeated without `fold`, a full library, a birth saved already, a partner at its plan's cap), `401`, `403`, `404` (no such partner), `409`, `412` |
 | `PUT /api/account/charts/{id}` | corrects a saved chart's birth, charted first; it keeps its id, its mark and its couples | `200` and the settings; `400`, `401`, `403`, `404`, `409`, `412` |
 | `PUT /api/account/charts/{id}/name` | renames a saved chart (`{key, updated_at, name}`, `null` for none) without charting it again | `200` and the settings; `400`, `401`, `403`, `404`, `409`, `412` |
@@ -182,8 +182,8 @@ so the database alone cannot be used to test guesses or take over a session.
 | `PUT /api/account/my-chart` | marks a saved chart as your own: `{key, updated_at, chart}`; a waiting partner pairs with it unless the chart is at its plan's cap, and waits no longer either way | `200` and the settings; `400`, `401`, `403`, `404`, `409`, `412` |
 | `DELETE /api/account/my-chart` | no chart is your own any more | `200` and the settings; `400`, `401`, `403`, `409`, `412` |
 | `POST /api/account/couples` | pairs two saved charts: `{key, updated_at, charts: [id, id]}` | `201` and the settings; `400` (one chart twice, the two a couple already, a chart at its plan's cap, named), `401`, `403`, `404`, `409`, `412` |
-| `POST /api/account/couples/{id}/invite` | invites a partner of your marked chart with `{key, updated_at, email}`. New and existing addresses get the same response. | `200` and the settings, `400`, `401`, `403`, `404`, `409`, `412`, `429`, `502` |
-| `POST /api/account/invitations/{id}` | answers an invitation with `{key, updated_at, accept}`. The recipient's settings include pending `invitations` with `id`, `from` and `expires_at`. Acceptance saves both charts and the reciprocal couple in one transaction. | `200` and the settings, `400`, `401`, `403`, `409`, `412` |
+| `POST /api/account/couples/{id}/invite` | invites a partner of your marked chart with `{key, updated_at, email}`. New and existing addresses get the same response. A joined couple is refused (`400`). | `200` and the settings, `400`, `401`, `403`, `404`, `409`, `412`, `429`, `502` |
+| `POST /api/account/invitations/{id}` | answers an invitation with `{key, updated_at, accept}`. The recipient's settings include pending `invitations` with `id`, `from` and `expires_at`. Acceptance saves both charts and the reciprocal couple in one transaction, marks the couple joined on both accounts, and withdraws an invitation the recipient sent the inviter for it. | `200` and the settings, `400`, `401`, `403`, `409`, `412` |
 | `DELETE /api/account/couples/{id}` | ends a couple; both charts stay saved | `200` and the settings; `400`, `401`, `403`, `404`, `409`, `412` |
 | `PUT /api/account/place` | where you are: `{key, updated_at, place}` | `200` and the settings; `400`, `401`, `403`, `409`, `412` |
 | `DELETE /api/account/place` | forgets where you are; `{"key": …, "updated_at": …}` | `200` and the settings; `400`, `401`, `403`, `409`, `412` |
@@ -245,10 +245,18 @@ commit made before the first such couple, and loses every account's changes sinc
 ### Joined couples: the rollout
 
 `joined` comes in two releases too. 0.92.1 reads it: the record, the database, the
-backup, the restore and the export keep it, and nothing writes it. The release after
-it marks the couple on both accounts when an invitation is accepted. A release before
-0.92.1 refuses a row with a joined couple, and its backup snapshot reads every changed
-account at once, so once any couple is joined, roll back to 0.92.1 at most.
+backup, the restore and the export keep it, and nothing writes it. 0.93.0 marks the
+couple on both accounts when an invitation is accepted, in the recipient's write: the
+inviter's settings move to a new `updated_at` and are logged for the backup in the same
+transaction. A release before 0.92.1 refuses a row with a joined couple, and its backup
+snapshot reads every changed account at once, so once any couple is joined, roll back
+to 0.92.1 at most.
+
+Every settings answer carries `partner_invites` while your chart has a partner you may
+invite: each a `couple`, its `partner` chart and `sent` (`{email, expires_at}` for the
+invitation still waiting, or `null`), in the order the couples formed. A joined couple
+is never listed, nor one whose partner's invitation to you waits, unless you invited
+them first.
 
 Every request that changes something must carry the site's own `Origin`, or it is
 refused with `403`. An id that is not 32 lowercase hex digits answers `400`; the

@@ -282,6 +282,37 @@ def _partners(settings: Settings | None, couple_id: str) -> tuple[Birth, Birth] 
     return None
 
 
+def _joined(settings: Settings, couple_id: str) -> Settings:
+    """The settings with a couple marked as joined: the partner's own account keeps
+    it too."""
+    return replace(
+        settings,
+        couples=tuple(
+            replace(couple, joined=True) if couple.id == couple_id else couple
+            for couple in settings.couples
+        ),
+    )
+
+
+def _next_version(current: Settings, now: str) -> str:
+    """The updated_at of a change to `current`: as for the account itself, each change
+    moves it past the last, even within one second or with the clock gone back."""
+    return max(
+        now, timestamp(parse_timestamp(current.updated_at) + timedelta(seconds=1))
+    )
+
+
+@dataclass(frozen=True)
+class PartnerInvite:
+    """A couple of the person's own chart whose partner they may invite, and the
+    invitation sent for it and still waiting, if there is one."""
+
+    couple: str
+    partner: str
+    sent_to: str | None
+    expires_at: str | None
+
+
 def _with_chart(settings: Settings, chart: SavedChart, limits: PlanLimits) -> Settings:
     cap = limits.charts_per_account
     if cap is not None and len(settings.charts) >= cap:
@@ -1459,12 +1490,7 @@ class AccountStore:
             if changed == base:
                 return current
             if current is not None:
-                # As for the account itself: each change moves updated_at past the
-                # last, even within one second or with the clock gone back.
-                after = timestamp(
-                    parse_timestamp(current.updated_at) + timedelta(seconds=1)
-                )
-                changed = replace(changed, updated_at=max(now, after))
+                changed = replace(changed, updated_at=_next_version(current, now))
             # A pending invitation may share only the two births as invited.
             if base.couples and _user_version(connection) >= INVITATION_SCHEMA_VERSION:
                 for (couple,) in connection.execute(
@@ -1505,8 +1531,12 @@ class AccountStore:
             settings = _select_settings(connection, user.id)
             if (None if settings is None else settings.updated_at) != read:
                 raise SettingsChanged('The settings changed since they were read.')
-            if _partners(settings, couple_id) is None:
+            if settings is None or _partners(settings, couple_id) is None:
                 raise UnknownCouple('Choose a couple that includes your own chart.')
+            if any(c.id == couple_id and c.joined for c in settings.couples):
+                raise InvitationRefused(
+                    'Your partner has joined already: both accounts keep this couple.'
+                )
             now = self._clock()
             _expire_invitations(connection, timestamp(now), window_start)
             if (
@@ -1577,8 +1607,9 @@ class AccountStore:
             if not accept:
                 return settings
             inviter, couple = _texts(row)
-            births = _partners(_select_settings(connection, inviter), couple)
-            if births is None:
+            theirs = _select_settings(connection, inviter)
+            births = _partners(theirs, couple)
+            if theirs is None or births is None:
                 raise StoreError('The invited couple is missing.')
             mine, partner = births
             own = settings.chart_of(mine)
@@ -1598,11 +1629,86 @@ class AccountStore:
                 other = SavedChart(new_id(), partner)
                 settings = _with_chart(settings, other, limits)
             settings = _marked(settings, own.id, limits)
-            if settings.couple_between(own.id, other.id) is not None:
-                return settings
-            return _paired(settings, (own.id, other.id), limits)
+            if settings.couple_between(own.id, other.id) is None:
+                settings = _paired(settings, (own.id, other.id), limits)
+            ours = settings.couple_between(own.id, other.id)
+            if ours is None:
+                raise StoreError('The accepted couple is missing.')
+            # Both accounts keep the couple now: it is joined on both, so neither is
+            # offered to invite the other again, and an invitation this person sent
+            # the inviter for it is withdrawn.
+            connection.execute(
+                'DELETE FROM partner_invitations WHERE inviter = ? AND couple = ?',
+                (user_id, ours.id),
+            )
+            joined = _joined(theirs, couple)
+            if joined != theirs:
+                _put_settings(
+                    connection,
+                    inviter,
+                    replace(joined, updated_at=_next_version(theirs, self._now())),
+                )
+                log_record_change(connection, 'user', inviter, user_path(inviter))
+            return _joined(settings, ours.id)
 
         return self._update_settings_in_plan(user_id, read, answer, adds_chart=accept)
+
+    def partner_invites(
+        self, user: User, settings: Settings | None
+    ) -> list[PartnerInvite]:
+        """The couples of the person's own chart whose partner they may invite, in the
+        order formed: none joined, and none whose partner has invited them, unless they
+        invited the partner first. Each with the invitation sent for it and still
+        waiting, if there is one."""
+        if settings is None or settings.my_chart is None:
+            return []
+        mine = settings.my_chart
+        own = _saved(settings, mine).birth.chart_key()
+        with self.read_transaction() as connection:
+            now = self._now()
+            sent = {
+                couple: (email, expires_at)
+                for couple, email, expires_at in (
+                    _texts(row)
+                    for row in connection.execute(
+                        'SELECT couple, email, expires_at FROM partner_invitations '
+                        'WHERE inviter = ? AND sent = 1 AND expires_at > ?',
+                        (user.id, now),
+                    )
+                )
+            }
+            # The partner invited this person to this couple: their invitation is the
+            # one to answer, in Saved charts.
+            invited: set[str] = set()
+            for inviter, couple in (
+                _texts(row)
+                for row in connection.execute(
+                    'SELECT inviter, couple FROM partner_invitations '
+                    'WHERE email = ? AND sent = 1 AND expires_at > ?',
+                    (user.email, now),
+                )
+            ):
+                births = _partners(_select_settings(connection, inviter), couple)
+                if births is None or births[0].chart_key() != own:
+                    continue
+                partner = settings.chart_of(births[1])
+                pair = (
+                    None
+                    if partner is None
+                    else settings.couple_between(mine, partner.id)
+                )
+                if pair is not None:
+                    invited.add(pair.id)
+        return [
+            PartnerInvite(
+                couple=couple.id,
+                partner=next(chart for chart in couple.charts if chart != mine),
+                sent_to=sent[couple.id][0] if couple.id in sent else None,
+                expires_at=sent[couple.id][1] if couple.id in sent else None,
+            )
+            for couple in settings.couples_of(mine)
+            if not couple.joined and (couple.id in sent or couple.id not in invited)
+        ]
 
     # ── Sessions ──
 

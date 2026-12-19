@@ -26,6 +26,9 @@
     // Offered when the page could not be read: it is read again, as the day's Try again.
     const retry = view.querySelector('#settings-retry');
     const chartsBody = view.querySelector('#settings-charts-body');
+    // Invite your partner: shown while your chart has a partner you may invite.
+    const partnerSection = view.querySelector('#settings-partner');
+    const partnerBody = view.querySelector('#settings-partner-body');
     const placeNow = view.querySelector('#settings-place-now');
     const placeForm = view.querySelector('#settings-place-form');
     const placeInput = view.querySelector('#settings-location');
@@ -36,7 +39,7 @@
     const toolbarChoice = view.querySelector('#settings-toolbar-choice');
     const closeButton = view.querySelector('#settings-close');
     const accountButton = view.querySelector('#settings-account');
-    if (!statusLine || !chartsBody || !placeNow || !placeForm || !placeInput || !suggestionList || !placeStatus
+    if (!statusLine || !chartsBody || !partnerSection || !partnerBody || !placeNow || !placeForm || !placeInput || !suggestionList || !placeStatus
       || !placeRemove || !schoolsBody || !toolbarChoice || !closeButton || !accountButton) throw new Error('Settings view is incomplete.');
     if (!window.EC_TOOLBAR) throw new Error('Settings need the toolbar.');
 
@@ -109,6 +112,14 @@
         && new Set(value.couples.map((couple) => [...couple.charts].sort().join(' '))).size === value.couples.length
         && (value.invitations === undefined || (Array.isArray(value.invitations)
           && value.invitations.every((invite) => isId(invite?.id) && typeof invite.from === 'string')))
+        // The partners of your chart you may invite, each in a couple of your chart.
+        && (value.partner_invites === undefined || (Array.isArray(value.partner_invites)
+          && value.partner_invites.every((invite) => {
+            const couple = value.couples.find((one) => one.id === invite?.couple);
+            return couple !== undefined && couple.charts.includes(value.my_chart) && couple.charts.includes(invite.partner)
+              && invite.partner !== value.my_chart
+              && (invite.sent === null || (typeof invite.sent?.email === 'string' && typeof invite.sent.expires_at === 'string'));
+          })))
         // A future unlimited allowance is null; an omitted or malformed limit is not.
         && (value.chart_limit === null || (Number.isInteger(value.chart_limit) && value.chart_limit > 0))
         // How many couples one chart may be in on the account's plan; null for no cap.
@@ -320,14 +331,6 @@
         </div>
         ${pairing === chart.id ? pairChoices(chart) : ''}`;
     };
-    const inviteForm = (couple, name) => `<form class="settings-invite hidden" data-couple="${esc(couple.id)}" novalidate>
-        <label for="invite-${esc(couple.id)}">${esc(t('settings_invite_email', { name }))}</label>
-        <p class="settings-note" id="invite-note-${esc(couple.id)}">${esc(t('settings_invite_note'))}</p>
-        <input type="email" required autocomplete="off" spellcheck="false" id="invite-${esc(couple.id)}"
-          aria-describedby="invite-note-${esc(couple.id)}">
-        <button type="submit" class="bar-action">${esc(t('settings_invite_send'))}</button>
-        ${action('invite-cancel', null, t('cancel'))}
-      </form>`;
     const invitations = () => (settings.invitations ?? []).map((invite) => `
       <div class="settings-pair-choices" role="group" aria-labelledby="invitation-${esc(invite.id)}">
         <p class="settings-note" id="invitation-${esc(invite.id)}">${esc(t('settings_invitation', { email: invite.from }))}</p>
@@ -344,12 +347,9 @@
       if (couples.length === 0) return '';
       return `<ul class="saved-couples">${couples.map((couple) => {
         const name = listName(library.chartWith(settings, couple.charts.find((id) => id !== chart.id)));
-        const mine = chart.id === settings.my_chart;
         return `<li class="saved-couple">
             <span class="saved-couple-with">${esc(t('library_with', { names: name }))}</span>
-            ${mine ? action('invite', chart, t('settings_invite'), `data-couple="${esc(couple.id)}" aria-expanded="false" aria-label="${esc(t('settings_invite_named', { name }))}"`) : ''}
             ${action('end', chart, t('settings_couple_end'), `data-couple="${esc(couple.id)}" aria-label="${esc(t('settings_couple_end_with', { name }))}"`)}
-            ${mine ? inviteForm(couple, name) : ''}
           </li>`;
       }).join('')}</ul>`;
     };
@@ -521,18 +521,6 @@
           pairing = null;
           onAddBirth({ as: 'partner', with: chart.id });
           break;
-        case 'invite':
-        case 'invite-cancel': {
-          const row = button.closest('.saved-couple');
-          const opener = row.querySelector('[data-settings-action="invite"]');
-          const form = row.querySelector('.settings-invite');
-          const opening = form.classList.contains('hidden');
-          form.classList.toggle('hidden', !opening);
-          opener.setAttribute('aria-expanded', String(opening));
-          if (!opening) form.reset();
-          (opening ? form.querySelector('input') : opener).focus();
-          break;
-        }
         case 'accept':
         case 'decline': {
           const invite = button.dataset.invitation;
@@ -582,23 +570,6 @@
     });
     chartsBody.addEventListener('submit', async (event) => {
       event.preventDefault();
-      const invite = event.target.closest('.settings-invite');
-      if (invite) {
-        const field = invite.querySelector('input');
-        if (!field.validity.valid) {
-          say(t('account_bad_email'), true);
-          field.focus();
-          return;
-        }
-        const couple = invite.dataset.couple;
-        const email = field.value.trim();
-        await once(`invite ${couple}`, async () => {
-          const sent = await change('POST', `/api/account/couples/${encodeURIComponent(couple)}/invite`, { email }, t('settings_invite_sent', { email }));
-          const opener = chartsBody.querySelector(`[data-settings-action="invite"][data-couple="${CSS.escape(couple)}"]`);
-          if (sent) opener?.focus();
-        });
-        return;
-      }
       const formNode = event.target.closest('.settings-rename');
       if (!formNode) return;
       const id = formNode.dataset.chart;
@@ -613,6 +584,56 @@
         draw();
         view.querySelector(`[data-settings-action="rename"][data-chart="${CSS.escape(id)}"]`)?.focus();
       }
+    });
+
+    // ── Invite your partner: each partner of your own chart, by email, until one of you
+    // has accepted the other's invitation (the couple is joined then, in both accounts,
+    // and neither is offered this again). A partner who has invited you is answered in
+    // Saved charts instead. ──
+    const expiry = (at) => new Intl.DateTimeFormat(language(), { dateStyle: 'long' }).format(new Date(at));
+    const drawPartner = () => {
+      const invites = settings.partner_invites ?? [];
+      // What was typed stays typed when the page is drawn again.
+      const typed = new Map([...partnerBody.querySelectorAll('.settings-invite')]
+        .map((form) => [form.dataset.couple, form.querySelector('input').value]));
+      partnerSection.classList.toggle('hidden', invites.length === 0);
+      partnerBody.innerHTML = invites.map((invite) => {
+        const couple = esc(invite.couple);
+        const name = listName(library.chartWith(settings, invite.partner));
+        return `<form class="settings-invite" data-couple="${couple}" novalidate>
+            ${invite.sent === null ? '' : `<p class="settings-note" id="invite-waiting-${couple}" data-invite-waiting>${esc(t('settings_invite_waiting', { email: invite.sent.email, date: expiry(invite.sent.expires_at) }))}</p>`}
+            <label for="invite-${couple}">${esc(t('settings_invite_email', { name }))}</label>
+            <p class="settings-note" id="invite-note-${couple}">${esc(t('settings_invite_note'))}</p>
+            <input type="email" required autocomplete="off" spellcheck="false" id="invite-${couple}"
+              aria-describedby="${invite.sent === null ? '' : `invite-waiting-${couple} `}invite-note-${couple}">
+            <button type="submit" class="bar-action" id="invite-send-${couple}">${esc(t(invite.sent === null ? 'settings_invite_send' : 'settings_invite_again'))}</button>
+          </form>`;
+      }).join('');
+      for (const [couple, value] of typed) {
+        const field = partnerBody.querySelector(`#invite-${CSS.escape(couple)}`);
+        if (field) field.value = value;
+      }
+    };
+    partnerBody.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const form = event.target.closest('.settings-invite');
+      if (!form || drawn === null) return;
+      const field = form.querySelector('input');
+      if (!field.validity.valid) {
+        say(t('account_bad_email'), true);
+        field.focus();
+        return;
+      }
+      const couple = form.dataset.couple;
+      const email = field.value.trim();
+      await once(`invite ${couple}`, async () => {
+        // Sent, the page says the invitation waits, and the field is emptied: drawn
+        // again by then, it is the one in the form drawn now.
+        if (await change('POST', `/api/account/couples/${encodeURIComponent(couple)}/invite`, { email }, t('settings_invite_sent', { email }))) {
+          const sent = partnerBody.querySelector(`#invite-${CSS.escape(couple)}`);
+          if (sent) sent.value = '';
+        }
+      });
     });
 
     // ── Where you are: the place search, as the form's. A place picked is the place kept,
@@ -717,7 +738,7 @@
     const draw = () => {
       if (settings === null) return;
       const focused = view.contains(document.activeElement) ? document.activeElement : null;
-      const part = focused?.closest('#settings-charts-body, #settings-schools-body') ?? null;
+      const part = focused?.closest('#settings-charts-body, #settings-partner-body, #settings-schools-body') ?? null;
       const row = focused?.closest('.saved-item')?.dataset.chart ?? null;
       const instead = row === null ? null : IN_PLACE_OF[focused.dataset.settingsAction] ?? null;
       let counterpart = null;
@@ -736,6 +757,7 @@
         if (chart === null || !underCap(settings, chart)) pairing = null;
       }
       drawCharts();
+      drawPartner();
       drawPlace();
       if (catalog !== null) drawSchools();
       drawn = settings;
@@ -757,8 +779,9 @@
     // and `note` says why they are shown again, if they are. Each showing is numbered:
     // only the latest draws or says anything, so one that ends late changes nothing of a
     // later one, its failure included. `part` is the page shown: 'charts' (your chart,
-    // the couples, the saved charts) or 'settings' (where you are, the schools, the
-    // toolbar); shown again without one, the page stays the one it was.
+    // the couples, the saved charts) or 'settings' (your partner to invite, where you
+    // are, the schools, the toolbar); shown again without one, the page stays the one
+    // it was.
     let showing = 0;
     const show = async (note = '', part = view.dataset.part) => {
       if (part !== 'charts' && part !== 'settings') throw new Error(`Settings have no part ${part}.`);
@@ -844,6 +867,8 @@
         renaming = null;
         pairing = null;
         chartsBody.innerHTML = '';
+        partnerBody.innerHTML = '';
+        partnerSection.classList.add('hidden');
         placeNow.textContent = '';
         placeRemove.classList.add('hidden');
         schoolsBody.innerHTML = '';

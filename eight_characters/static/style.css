@@ -3730,6 +3730,11 @@ body:has(> .compare-container:not(.hidden)) { padding: var(--space-4); }
 .settings-invite .settings-note { flex-basis: 100%; }
 .settings-invite label,
 .settings-pair-choices .settings-note { overflow-wrap: anywhere; }
+/* Invite your partner: one form for each partner of your chart. */
+.settings-partners {
+  display: grid;
+  gap: var(--space-4);
+}
 
 /* The chart's heading names the chart if it is saved, and opens the library. */
 .library-btn {
