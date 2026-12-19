@@ -388,6 +388,30 @@ class TestSettingsRecords(unittest.TestCase):
             with self.subTest(name), self.assertRaises(RecordError):
                 decode_settings(data)
 
+    def test_a_joined_couple_says_so_and_no_other_does(self) -> None:
+        joined = replace(
+            SETTINGS, couples=(Couple(COUPLE_ID, (MINE_ID, PARTNER_ID), joined=True),)
+        )
+        self.assertEqual(
+            settings_value(joined)['couples'],
+            [{'charts': [MINE_ID, PARTNER_ID], 'id': COUPLE_ID, 'joined': True}],
+        )
+        # A couple not joined is written as before the field came in.
+        self.assertEqual(
+            settings_value(SETTINGS)['couples'],
+            [{'charts': [MINE_ID, PARTNER_ID], 'id': COUPLE_ID}],
+        )
+        self.assertEqual(decode_settings(encode_settings(joined)), joined)
+        self.assertEqual(decode_user(encode_user(USER, joined)), (USER, joined))
+        # Only as true: false, or anything else, is not how a couple is written.
+        for written in (False, 1, None, 'true'):
+            with self.subTest(joined=written), self.assertRaises(RecordError):
+                decode_settings(
+                    self._variant(lambda v, j=written: v['couples'][0].update(joined=j))
+                )
+        with self.assertRaises(RecordError):
+            Couple(COUPLE_ID, (MINE_ID, PARTNER_ID), joined=cast(Any, 1))
+
     def test_settings_kept_with_a_partner_read_it_as_a_saved_chart(self) -> None:
         # The settings of an account from before accounts kept charts: its partner is
         # a saved chart, under the same id every time, waiting to pair with the
@@ -558,16 +582,33 @@ class StoreCase(unittest.TestCase):
                 Couple('6' * 32, (third, mine)),
             ),
         )
+        self.keep_as_written(several)
+        return several
+
+    def keep_joined_couple(self) -> Settings:
+        """Gives the reader a couple joined through a partner invitation, kept as the
+        release that writes the mark writes it: this release reads and keeps it."""
+        _, partner = self.store.save_chart(self.user.id, PARTNER, self.read())
+        kept, _ = self.store.save_chart(
+            self.user.id, BIRTH, self.read(), mine=True, couple_with=partner
+        )
+        assert kept is not None
+        (couple,) = kept.couples
+        joined = replace(kept, couples=(replace(couple, joined=True),))
+        self.keep_as_written(joined)
+        return joined
+
+    def keep_as_written(self, settings: Settings) -> None:
+        """Writes the reader's settings row as given, past the store."""
         connection = sqlite3.connect(self.path)
         try:
             connection.execute(
                 'UPDATE settings SET record = ? WHERE user_id = ?',
-                (encode_settings(several), self.user.id),
+                (encode_settings(settings), self.user.id),
             )
             connection.commit()
         finally:
             connection.close()
-        return several
 
 
 class TestPartnerInvitations(StoreCase):
@@ -1184,6 +1225,31 @@ class TestSettingsStore(StoreCase):
         self.assertEqual(paired.couples[:2], several.couples)
         self.assertEqual(paired.couples[2].charts, (partner, third))
 
+    def test_a_joined_couple_is_read_exported_and_kept(self) -> None:
+        joined = self.keep_joined_couple()
+        self.assertEqual(self.store.settings(self.user.id), joined)
+        exported = self.store.account_data(self.user.id)['settings']
+        self.assertEqual(exported, settings_value(joined))
+        self.assertIs(exported['couples'][0]['joined'], True)
+        # Changes to anything else keep it joined: a place, a correction, a name.
+        partner = joined.charts[0].id
+        for change in (
+            lambda: self.store.put_place(self.user.id, LISBON, self.read()),
+            lambda: self.store.update_chart(
+                self.user.id, partner, replace(PARTNER, time='21:06'), self.read()
+            ),
+            lambda: self.store.rename_chart(self.user.id, partner, 'Love', self.read()),
+        ):
+            changed = change()
+            assert changed is not None
+            self.assertEqual(changed.couples, joined.couples)
+        # Ended, the couple goes, mark and all; both charts stay.
+        parted = self.store.delete_couple(
+            self.user.id, joined.couples[0].id, self.read()
+        )
+        assert parted is not None
+        self.assertEqual((parted.couples, len(parted.charts)), ((), 2))
+
     def test_an_id_the_account_does_not_keep_changes_nothing(self) -> None:
         _, mine = self.save(BIRTH)
         self.store.mark_backed_up(self.store.backup_snapshot().through_seq)
@@ -1626,6 +1692,15 @@ class TestSettingsBackup(StoreCase):
         self.assertEqual(moved.couples, several.couples)
         self.assertEqual(run_backup(restored, self.checkout, self.recipient).written, 1)
         self.assertEqual(decode_user(self._record(self.user.id)), (self.user, moved))
+
+    def test_a_joined_couple_backs_up_and_restores(self) -> None:
+        joined = self.keep_joined_couple()
+        result = run_backup(self.store, self.checkout, self.recipient)
+        self.assertEqual(result.written, 1)
+        self.assertEqual(decode_user(self._record(self.user.id)), (self.user, joined))
+        target = self.directory / 'restored.sqlite3'
+        restore_backup(self.checkout, self.identity, target)
+        self.assertEqual(AccountStore.open(target).settings(self.user.id), joined)
 
     def test_a_backup_from_before_charts_restores_its_partner_as_a_saved_chart(
         self,
