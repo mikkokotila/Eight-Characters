@@ -79,7 +79,9 @@ An account's settings are part of its record:
 - `couples`: each an `id` and `charts`, two different saved charts' ids in the order
   paired; the same two charts at most once, in either order. A chart can be in any
   number of couples: how many a chart may join is its account's plan's (Plans, below),
-  a rule for asking for a couple, never for reading a record.
+  a rule for asking for a couple, never for reading a record. A couple joined through
+  a partner invitation also has `joined: true`; any other has no such field, so it is
+  written in the same bytes as before the field came in.
 - `pending_partner`: the chart kept from a schema 2 partner, waiting to pair with the
   first chart marked as the person's own, or `null`.
 - `place` (where the person is: `name`, `city`, `timezone`, `latitude`, `longitude`,
@@ -239,6 +241,14 @@ account at once: one such row would stop the backup for every account, and that
 release could not restore the newest backup. So once any account has a chart in two
 couples, roll back to 0.53.0 at most. Going further back needs a restore from a backup
 commit made before the first such couple, and loses every account's changes since.
+
+### Joined couples: the rollout
+
+`joined` comes in two releases too. 0.92.1 reads it: the record, the database, the
+backup, the restore and the export keep it, and nothing writes it. The release after
+it marks the couple on both accounts when an invitation is accepted. A release before
+0.92.1 refuses a row with a joined couple, and its backup snapshot reads every changed
+account at once, so once any couple is joined, roll back to 0.92.1 at most.
 
 Every request that changes something must carry the site's own `Origin`, or it is
 refused with `403`. An id that is not 32 lowercase hex digits answers `400`; the

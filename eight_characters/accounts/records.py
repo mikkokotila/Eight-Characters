@@ -101,6 +101,8 @@ _SETTINGS_FIELDS: Final = frozenset(
 )
 _CHART_FIELDS: Final = frozenset({'birth', 'id'})
 _COUPLE_FIELDS: Final = frozenset({'charts', 'id'})
+# A couple joined through a partner invitation says so; any other is written as before.
+_JOINED_COUPLE_FIELDS: Final = _COUPLE_FIELDS | {'joined'}
 _BIRTH_FIELDS: Final = frozenset(
     {'date', 'fold', 'gender', 'name', 'place', 'time', 'zi'}
 )
@@ -388,10 +390,16 @@ class Couple:
 
     id: str
     charts: tuple[str, str]
+    # Whether the partner's own account holds this couple too, because one of the two
+    # invited the other and the invitation was accepted: then neither is offered to
+    # invite the other again.
+    joined: bool = False
 
     def __post_init__(self) -> None:
         if not is_id(self.id):
             raise RecordError('A couple id must be 32 lowercase hex digits.')
+        if type(self.joined) is not bool:
+            raise RecordError('Whether a couple is joined is true or false.')
         if (
             len(self.charts) != 2
             or not all(is_id(chart) for chart in self.charts)
@@ -507,6 +515,15 @@ def _birth_value(birth: Birth) -> dict[str, Any]:
     }
 
 
+def _couple_value(couple: Couple) -> dict[str, Any]:
+    value: dict[str, Any] = {'charts': list(couple.charts), 'id': couple.id}
+    # Only a joined couple has the field, so every couple kept before it came in is
+    # written in the same bytes as before.
+    if couple.joined:
+        value['joined'] = True
+    return value
+
+
 def settings_value(settings: Settings) -> dict[str, Any]:
     """The settings as their records write them, and as the export shows them."""
     return {
@@ -514,10 +531,7 @@ def settings_value(settings: Settings) -> dict[str, Any]:
             {'birth': _birth_value(chart.birth), 'id': chart.id}
             for chart in settings.charts
         ],
-        'couples': [
-            {'charts': list(couple.charts), 'id': couple.id}
-            for couple in settings.couples
-        ],
+        'couples': [_couple_value(couple) for couple in settings.couples],
         'my_chart': settings.my_chart,
         'pending_partner': settings.pending_partner,
         'place': None if settings.place is None else place_value(settings.place),
@@ -665,6 +679,11 @@ def _partner_settings_from(value: object) -> Settings | None:
     )
 
 
+def _says_joined(entry: object) -> bool:
+    """Whether a couple as written names whether it is joined."""
+    return isinstance(entry, dict) and 'joined' in cast(dict[str, Any], entry)
+
+
 def settings_from(value: object) -> Settings:
     """The settings a record's JSON value holds, every part checked. Settings kept
     before accounts kept charts read their partner's chart as a saved chart, waiting to
@@ -685,10 +704,16 @@ def settings_from(value: object) -> Settings:
     )
     couples: list[Couple] = []
     for entry in _list(record, 'couples', 'The settings'):
-        item = _fields(entry, 'A couple', _COUPLE_FIELDS)
+        joined = _says_joined(entry)
+        item = _fields(
+            entry, 'A couple', _JOINED_COUPLE_FIELDS if joined else _COUPLE_FIELDS
+        )
         members = _list(item, 'charts', 'A couple')
         if len(members) != 2:
             raise RecordError('A couple is two saved charts.')
+        # Written only as true: a couple not joined has no such field.
+        if joined and item['joined'] is not True:
+            raise RecordError('A couple is joined only as true.')
         couples.append(
             Couple(
                 id=_id(item['id'], 'A couple id'),
@@ -696,6 +721,7 @@ def settings_from(value: object) -> Settings:
                     _id(members[0], 'A couple chart'),
                     _id(members[1], 'A couple chart'),
                 ),
+                joined=joined,
             )
         )
     mine: object = record['my_chart']
