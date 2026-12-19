@@ -131,10 +131,12 @@ for (const profile of profiles) {
       // Sent, it waits, and can be sent again; the field is empty for another address.
       const waiting = section.locator('[data-invite-waiting]');
       await waiting.waitFor();
-      const { sent } = (await read(page)).partner_invites[0];
+      const { couple, sent } = (await read(page)).partner_invites[0];
       const until = await page.evaluate((at) => new Intl.DateTimeFormat('en', { dateStyle: 'long' }).format(new Date(at)), sent.expires_at);
       assert.equal(await waiting.textContent(), `Invitation sent to ${email}. It can be accepted until ${until}.`);
       assert.equal(await field.inputValue(), '');
+      // The field says to whom it was sent, before what it shares.
+      assert.equal(await field.getAttribute('aria-describedby'), `invite-waiting-${couple} invite-note-${couple}`);
       await section.getByRole('button', { name: 'Send again' }).waitFor();
       const { body } = await readMail(email);
       const link = new URL('/#charts', process.env.EC_BASE_URL).href;

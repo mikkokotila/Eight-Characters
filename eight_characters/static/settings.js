@@ -601,11 +601,11 @@
         const couple = esc(invite.couple);
         const name = listName(library.chartWith(settings, invite.partner));
         return `<form class="settings-invite" data-couple="${couple}" novalidate>
-            ${invite.sent === null ? '' : `<p class="settings-note" data-invite-waiting>${esc(t('settings_invite_waiting', { email: invite.sent.email, date: expiry(invite.sent.expires_at) }))}</p>`}
+            ${invite.sent === null ? '' : `<p class="settings-note" id="invite-waiting-${couple}" data-invite-waiting>${esc(t('settings_invite_waiting', { email: invite.sent.email, date: expiry(invite.sent.expires_at) }))}</p>`}
             <label for="invite-${couple}">${esc(t('settings_invite_email', { name }))}</label>
             <p class="settings-note" id="invite-note-${couple}">${esc(t('settings_invite_note'))}</p>
             <input type="email" required autocomplete="off" spellcheck="false" id="invite-${couple}"
-              aria-describedby="invite-note-${couple}">
+              aria-describedby="${invite.sent === null ? '' : `invite-waiting-${couple} `}invite-note-${couple}">
             <button type="submit" class="bar-action" id="invite-send-${couple}">${esc(t(invite.sent === null ? 'settings_invite_send' : 'settings_invite_again'))}</button>
           </form>`;
       }).join('');
