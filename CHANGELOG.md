@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.93.0
+
+### Changed
+- **Invite your partner is in Settings.** Settings now begins with **Invite your
+  partner** while your own chart has a partner: one email field for each, and once
+  sent, to whom and until when it can be accepted, with **Send again**. Saved charts no
+  longer has **Invite by email** on the couple's line; accepting an invitation stays
+  there.
+- **Accepted, the invitation never comes back.** When your partner accepts, the couple
+  is marked joined in both accounts, in the same write: neither of you is offered to
+  invite the other again, and an invitation sent the other way is withdrawn. While your
+  partner's invitation to you waits, you are not offered to invite them either. A
+  joined couple is refused a new invitation (`400`), and every settings answer lists
+  `partner_invites`. Roll back to 0.92.1 at most once a couple is joined.
+
 ## 0.92.1
 
 ### Changed
