@@ -51,6 +51,7 @@ from eight_characters.accounts.store import (
     DuplicateChart,
     DuplicateCouple,
     InvitationRefused,
+    PartnerInvite,
     SettingsChanged,
     UnknownChart,
     UnknownCouple,
@@ -660,12 +661,103 @@ class TestPartnerInvitations(StoreCase):
             self.store.answer_invitation(
                 self.partner.id, invitation, accepted.updated_at, accept=True
             )
+        # Joined, the couple is never invited again.
+        with self.assertRaises(InvitationRefused):
+            self.invite()
+        self.assertEqual(self.store.settings(self.partner.id), accepted)
+
+    def test_accepting_joins_the_couple_on_both_accounts(self) -> None:
+        def offered(user: User) -> list[PartnerInvite]:
+            return self.store.partner_invites(user, self.store.settings(user.id))
+
         self.assertEqual(
-            self.store.answer_invitation(
-                self.partner.id, self.invite(), accepted.updated_at, accept=True
-            ),
-            accepted,
+            offered(self.user), [PartnerInvite(self.couple, self.other, None, None)]
         )
+        self.assertEqual(offered(self.partner), [])
+        self.invite()
+        (waiting,) = offered(self.user)
+        self.assertEqual(
+            (waiting.couple, waiting.sent_to, waiting.expires_at),
+            (self.couple, self.partner.email, '2026-10-14T12:00:00Z'),
+        )
+        before = self.store.settings(self.user.id)
+        assert before is not None
+        self.store.mark_backed_up(self.store.backup_snapshot().through_seq)
+        (received,) = self.store.invitations(self.partner)
+        accepted = self.store.answer_invitation(
+            self.partner.id, received['id'], None, accept=True
+        )
+        assert accepted is not None
+        # Each account keeps the couple, marked joined, and is offered no invitation.
+        inviter = self.store.settings(self.user.id)
+        assert inviter is not None
+        self.assertEqual([c.joined for c in inviter.couples], [True])
+        self.assertEqual(
+            inviter,
+            replace(before, couples=inviter.couples, updated_at=inviter.updated_at),
+        )
+        self.assertGreater(inviter.updated_at, before.updated_at)
+        self.assertEqual([c.joined for c in accepted.couples], [True])
+        self.assertEqual((offered(self.user), offered(self.partner)), ([], []))
+        # Both records changed in the one write, so the next backup has both.
+        self.assertEqual(
+            {change.path for change in self.store.backup_snapshot().changes},
+            {f'users/{u.id[:2]}/{u.id}/user.json' for u in (self.user, self.partner)},
+        )
+
+    def test_a_declined_invitation_joins_nothing(self) -> None:
+        invitation = self.invite()
+        self.store.answer_invitation(self.partner.id, invitation, None, accept=False)
+        settings = self.store.settings(self.user.id)
+        assert settings is not None
+        self.assertEqual([c.joined for c in settings.couples], [False])
+        self.assertEqual(
+            self.store.partner_invites(self.user, settings),
+            [PartnerInvite(self.couple, self.other, None, None)],
+        )
+        self.invite()
+
+    def test_an_invited_partner_is_not_offered_to_invite_back(self) -> None:
+        # The partner keeps the same two charts already, theirs marked.
+        saved, theirs = self.store.save_chart(self.partner.id, BIRTH, None)
+        assert saved is not None
+        kept, own = self.store.save_chart(
+            self.partner.id, PARTNER, saved.updated_at, mine=True, couple_with=theirs
+        )
+        assert kept is not None
+        (back,) = kept.couples
+        self.assertEqual(
+            self.store.partner_invites(self.partner, kept),
+            [PartnerInvite(back.id, theirs, None, None)],
+        )
+        invitation = self.invite()
+        self.assertEqual(self.store.partner_invites(self.partner, kept), [])
+        # An invitation they sent first stays theirs to see, until they accept.
+        returned = self.store.invite_partner(
+            self.partner,
+            back.id,
+            self.user.email,
+            kept.updated_at,
+            address_hash='back',
+            client_hash='back',
+            window_start='2026-10-07T11:00:00Z',
+            per_address=5,
+            per_client=20,
+        )
+        self.store.finish_invitation(returned, sent=True)
+        self.assertEqual(
+            [i.sent_to for i in self.store.partner_invites(self.partner, kept)],
+            [self.user.email],
+        )
+        accepted = self.store.answer_invitation(
+            self.partner.id, invitation, kept.updated_at, accept=True
+        )
+        assert accepted is not None
+        self.assertEqual(accepted.couples, (replace(back, joined=True),))
+        self.assertEqual(accepted.my_chart, own)
+        # Accepting withdrew the invitation they had sent the other way.
+        self.assertEqual(self.store.invitations(self.user), [])
+        self.assertEqual(self.store.partner_invites(self.partner, accepted), [])
 
     def test_an_existing_own_chart_is_never_replaced(self) -> None:
         existing, _ = self.store.save_chart(self.partner.id, born(3), None, mine=True)
@@ -2003,17 +2095,47 @@ class TestSettingsApi(unittest.TestCase):
         )
         return f'/api/account/couples/{pair.json()["couples"][0]["id"]}/invite'
 
+    def test_partner_invites_follow_my_chart_and_its_couples(self) -> None:
+        def offered() -> Any:
+            return (
+                self.client.get('/api/account/settings').json().get('partner_invites')
+            )
+
+        mine = self.save(BIRTH)
+        partner = self.save(PARTNER)
+        self.assertIsNone(offered())
+        self.write('PUT', '/api/account/my-chart', {'key': self.key, 'chart': mine})
+        self.assertIsNone(offered())
+        pair = self.write(
+            'POST', '/api/account/couples', {'key': self.key, 'charts': [partner, mine]}
+        )
+        couple = pair.json()['couples'][0]['id']
+        self.assertEqual(
+            pair.json()['partner_invites'],
+            [{'couple': couple, 'partner': partner, 'sent': None}],
+        )
+        self.assertEqual(offered(), pair.json()['partner_invites'])
+        # Only your own chart's couples: unmarked, none is offered.
+        self.write('DELETE', '/api/account/my-chart', {'key': self.key})
+        self.assertIsNone(offered())
+
     def test_invite_a_new_account_and_pair_just_these_two_charts(self) -> None:
         path = self.paired()
         self.save(born(4))
         self.accounts.store.put_place(self.user.id, LISBON, self.read())
         before = self.client.get('/api/account/settings').json()
+        (offer,) = before['partner_invites']
+        self.assertIsNone(offer['sent'])
         address = 'newpartner@example.com'
         sent = self.write(
             'POST', path, {'key': self.key, 'email': ' NewPartner@example.com '}
         )
         self.assertEqual(sent.status_code, 200, sent.text)
-        self.assertEqual(sent.json(), before)
+        # The answer says the invitation waits, and nothing else changed.
+        waiting = {'email': address, 'expires_at': '2026-10-14T12:00:00Z'}
+        self.assertEqual(
+            sent.json(), {**before, 'partner_invites': [{**offer, 'sent': waiting}]}
+        )
         self.assertIsNone(self.accounts.store.user_by_email(address))
         (message,) = mails_to(self.accounts.config.database.parent, address)
         body = message.get_content()
@@ -2050,7 +2172,17 @@ class TestSettingsApi(unittest.TestCase):
         self.assertEqual(kept['my_chart'], own['id'])
         self.assertEqual(kept['couples'][0]['charts'], [own['id'], other['id']])
         self.assertIsNone(kept['place'])
-        self.assertEqual(self.client.get('/api/account/settings').json(), before)
+        # Joined, neither account is offered to invite the other, and the inviter's
+        # settings moved on with nothing else changed.
+        self.assertNotIn('partner_invites', kept)
+        after = self.client.get('/api/account/settings').json()
+        self.assertGreater(after['updated_at'], before['updated_at'])
+        self.assertEqual(
+            {**after, 'updated_at': before['updated_at']},
+            {name: v for name, v in before.items() if name != 'partner_invites'},
+        )
+        again = self.write('POST', path, {'key': self.key, 'email': address})
+        self.assertEqual(again.status_code, 400, again.text)
 
     def test_invitation_checks_and_mail_failures(self) -> None:
         path = self.paired()
@@ -2068,8 +2200,15 @@ class TestSettingsApi(unittest.TestCase):
             self.assertEqual(invite(recipient.email).status_code, 502)
         self.assertEqual(self.accounts.store.invitations(recipient), [])
         before = self.client.get('/api/account/settings').json()
+        # A failed send leaves nothing waiting.
+        (offer,) = before['partner_invites']
+        self.assertIsNone(offer['sent'])
         for _ in range(self.accounts.config.limits.per_address - 1):
-            self.assertEqual(invite(recipient.email).json(), before)
+            answer = invite(recipient.email).json()
+            self.assertEqual(
+                answer['partner_invites'][0]['sent']['email'], recipient.email
+            )
+            self.assertEqual({**answer, 'partner_invites': [offer]}, before)
         self.assertEqual(invite(recipient.email).status_code, 429)
         self.assertEqual(len(self.accounts.store.invitations(recipient)), 1)
         self.assertIsNone(self.accounts.store.settings(recipient.id))

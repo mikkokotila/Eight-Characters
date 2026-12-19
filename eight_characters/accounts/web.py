@@ -103,6 +103,7 @@ from eight_characters.accounts.store import (
     EmailTaken,
     InvitationLimit,
     InvitationRefused,
+    PartnerInvite,
     SettingsChanged,
     UnknownChart,
     UnknownCouple,
@@ -767,6 +768,25 @@ class NamedBillingView(BillingView, PlanControls):
     key: str
 
 
+class SentInviteView(TypedDict):
+    email: str
+    expires_at: str
+
+
+class PartnerInviteView(TypedDict):
+    couple: str
+    # The partner's saved chart, of the couple's two.
+    partner: str
+    sent: SentInviteView | None
+
+
+def _invite_view(invite: PartnerInvite) -> PartnerInviteView:
+    sent: SentInviteView | None = None
+    if invite.sent_to is not None and invite.expires_at is not None:
+        sent = {'email': invite.sent_to, 'expires_at': invite.expires_at}
+    return {'couple': invite.couple, 'partner': invite.partner, 'sent': sent}
+
+
 class SettingsView(TypedDict):
     # The charts the account keeps, in the order they were saved: a new one comes
     # last. Each with its pillars, as a partner's chart had them.
@@ -792,6 +812,9 @@ class SettingsView(TypedDict):
     key: str
     billing: NotRequired[BillingView]
     invitations: NotRequired[list[dict[str, str]]]
+    # The partners of the person's own chart they may invite, and the invitation sent
+    # to each and still waiting, if there is one; absent when there are none.
+    partner_invites: NotRequired[list[PartnerInviteView]]
 
 
 class SavedReply(SettingsView):
@@ -845,6 +868,9 @@ def _settings_reply(
     invitations = accounts.store.invitations(user)
     if invitations:
         reply['invitations'] = invitations
+    invites = accounts.store.partner_invites(user, settings)
+    if invites:
+        reply['partner_invites'] = [_invite_view(invite) for invite in invites]
     if billing is not None:
         reply['billing'] = billing
     return reply
