@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.92.1
+
+### Changed
+- **An account's record can say a couple is joined.** A couple joined through a partner
+  invitation will carry `joined: true`. This release reads it and keeps it in the
+  database, the backup, the restore and the export, and writes it nowhere yet: every
+  couple kept so far keeps its bytes. The next release marks the couple on both accounts
+  when an invitation is accepted, so neither is offered to invite the other again. Once
+  it has, roll back to 0.92.1 at most.
+
 ## 0.92.0
 
 ### Added
